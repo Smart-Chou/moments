@@ -1,5 +1,6 @@
 <template>
-  <div class="fixed inset-0 bg-gradient-to-br from-gray-900/80 to-black/90 flex items-center justify-center z-50" @click="closeDialog">
+  <!-- 全屏弹框模式 -->
+  <div v-if="!embedded" class="fixed inset-0 bg-gradient-to-br from-gray-900/80 to-black/90 flex items-center justify-center z-50" @click="closeDialog">
     <div class="bg-white dark:bg-gray-900 rounded-lg w-full max-w-lg overflow-hidden flex flex-col shadow-2xl mx-2" @click.stop>
       <!-- 标题栏 -->
       <div class="p-4 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-gray-800 dark:to-gray-900">
@@ -20,7 +21,7 @@
               :class="!lastAIResponse ? 'text-gray-400 dark:text-gray-600 cursor-not-allowed' : 'text-green-600 dark:text-green-400 hover:text-green-700 dark:hover:text-green-300'" 
               @click="applyToContent" 
               :disabled="!lastAIResponse" />
-            <span class="absolute -bottom-8 left-1/2 transform -translate-x-1/2 bg-gray-800 text-white text-xs rounded px-2 py-1 opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">应用内容</span>
+            <span class="absolute -bottom-8 left-1/2 transform -translate-x-1/2 bg-gray-800 text-white text-xs rounded px-2 py-1 opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">应用</span>
           </div>
           <div class="group relative">
             <UIcon name="i-weui-close-outlined" 
@@ -107,6 +108,88 @@
       </div>
     </div>
   </div>
+
+  <div v-else class="h-full flex flex-col bg-white dark:bg-gray-900">
+    <!-- 对话内容区 -->
+    <div ref="chatContainer" class="flex-1 overflow-y-auto p-4 space-y-4 bg-gray-50 dark:bg-gray-900/50 scrollbar">
+      <div v-for="(message, index) in messages" :key="index" class="flex" :class="message.role === 'user' ? 'justify-end' : 'justify-start'">
+        <div v-if="message.role === 'assistant'" class="flex items-start space-x-2 max-w-[90%]">
+          <div class="w-6 h-6 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 flex-shrink-0 flex items-center justify-center">
+            <UIcon name="i-carbon-bot" class="w-3 h-3 text-white" />
+          </div>
+          <div class="bg-white dark:bg-gray-800 rounded-lg rounded-tl-none px-3 py-2 shadow-sm border border-gray-200 dark:border-gray-700">
+            <p class="text-sm text-gray-800 dark:text-gray-200 whitespace-pre-wrap leading-relaxed">{{ message.content }}</p>
+          </div>
+        </div>
+        
+        <!-- 用户消息 -->
+        <div v-else class="flex items-start space-x-2 max-w-[90%] justify-end">
+          <div class="bg-gradient-to-r from-blue-500 to-indigo-600 rounded-lg rounded-tr-none px-3 py-2 shadow-sm text-white">
+            <p class="text-sm whitespace-pre-wrap leading-relaxed">{{ message.content }}</p>
+          </div>
+          <div class="w-6 h-6 rounded-full bg-gradient-to-br from-gray-400 to-gray-600 flex-shrink-0 flex items-center justify-center">
+            <UIcon name="i-carbon-user" class="w-3 h-3 text-white" />
+          </div>
+        </div>
+      </div>
+
+      <div v-if="isLoading" class="flex items-start space-x-2 max-w-[90%]">
+        <div class="w-6 h-6 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 flex-shrink-0 flex items-center justify-center">
+          <UIcon name="i-carbon-bot" class="w-3 h-3 text-white" />
+        </div>
+        <div class="bg-white dark:bg-gray-800 rounded-lg rounded-tl-none px-3 py-2 shadow-sm border border-gray-200 dark:border-gray-700">
+          <div class="flex space-x-1.5">
+            <div class="w-1.5 h-1.5 bg-gray-400 rounded-full animate-bounce" style="animation-delay: 0ms"></div>
+            <div class="w-1.5 h-1.5 bg-gray-400 rounded-full animate-bounce" style="animation-delay: 150ms"></div>
+            <div class="w-1.5 h-1.5 bg-gray-400 rounded-full animate-bounce" style="animation-delay: 300ms"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 空状态 -->
+      <div v-if="messages.length === 0 && !isLoading" class="flex flex-col items-center justify-center h-32 text-gray-400">
+        <UIcon name="i-carbon-bot" class="w-12 h-12 mb-2 opacity-50"/>
+        <p class="text-sm">开始与 AI 对话</p>
+      </div>
+    </div>
+
+    <!-- 输入区 -->
+    <div class="border-t border-gray-200 dark:border-gray-800 p-4 bg-white dark:bg-gray-900">
+      <!-- 预设指令 -->
+      <div v-if="props.content" class="flex items-center flex-wrap gap-2 mb-3">
+        <UBadge 
+          v-for="(prompt, index) in presetPrompts" 
+          :key="index"
+          @click="applyPresetPromptAndSend(prompt)"
+          class="cursor-pointer bg-gray-100 hover:bg-blue-100 dark:bg-gray-800 dark:hover:bg-blue-900/50 text-gray-700 dark:text-gray-300 transition-colors px-2 py-0.5 text-xs"
+        >
+          {{ prompt.title }}
+        </UBadge>
+      </div>
+
+      <div class="flex gap-2">
+        <UTextarea 
+          v-model="userInput" 
+          placeholder="输入您的指令或内容..." 
+          :rows="2"
+          @keydown.enter.prevent="sendMessage"
+          :disabled="isLoading"
+          class="flex-1 resize-none"
+          :ui="{
+            base: 'focus:ring-2 focus:ring-blue-500'
+          }"
+        />
+        <UButton 
+          @click="sendMessage" 
+          :disabled="!userInput.trim() || isLoading" 
+          color="primary"
+          class="self-end"
+        >
+          <UIcon name="i-carbon-send" class="w-4 h-4" />
+        </UButton>
+      </div>
+    </div>
+  </div>
 </template>
 
 <script setup lang="ts">
@@ -114,6 +197,7 @@ import { toast } from "vue-sonner";
 
 const props = defineProps<{
   content: string
+  embedded?: boolean
 }>();
 
 const emit = defineEmits(['close', 'applyContent']);
@@ -142,9 +226,31 @@ const presetPrompts = ref([
   { title: "续写", prompt: "请基于内容进行逻辑连贯的续写，保持风格一致。" },
 ]);
 
+// 清空对话历史
+const clearHistory = () => {
+  messages.value = [];
+  lastAIResponse.value = '';
+
+  // 添加欢迎消息
+  messages.value.push({
+    role: 'assistant',
+    content: '已清空，开始新的对话吧~'
+  });
+
+  // 滚动到最新消息
+  scrollToBottom();
+};
+
+// 暴露给父组件的属性和方法
+defineExpose({
+  messages,
+  lastAIResponse,
+  clearHistory
+});
+
 // 初始化对话，添加原始内容
 onMounted(() => {
-  if (props.content) {
+  if (props.content && messages.value.length === 0) {
     messages.value.push({
       role: 'user',
       content: `${props.content}`
@@ -153,7 +259,7 @@ onMounted(() => {
     nextTick(() => {
       sendMessage();
     });
-  } else {
+  } else if (messages.value.length === 0) {
     // 添加欢迎消息
     messages.value.push({
       role: 'assistant',
@@ -223,21 +329,6 @@ const applyPresetPrompt = (preset: any) => {
 const applyPresetPromptAndSend = (preset: any) => {
   userInput.value = preset.prompt;
   sendMessage();
-};
-
-// 清空对话历史
-const clearHistory = () => {
-  messages.value = [];
-  lastAIResponse.value = '';
-
-  // 添加欢迎消息
-  messages.value.push({
-    role: 'assistant',
-    content: '已清空，开始新的对话吧~'
-  });
-
-  // 滚动到最新消息
-  scrollToBottom();
 };
 
 // 应用AI回复到内容
