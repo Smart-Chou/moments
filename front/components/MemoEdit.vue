@@ -42,7 +42,7 @@
 
       <!-- 附件预览区域 -->
       <div class="px-4 pb-4 space-y-2">
-        <upload-image-preview :imgs="state.imgs" @remove-image="handleRemoveImage" @drag-image="handleDragImage"/>
+        <upload-image-preview :imgs="state.imgs" :inDrawer="props.inDrawer" @remove-image="handleRemoveImage" @drag-image="handleDragImage"/>
         <music-preview v-if="state.music && state.music.id && state.music.type && state.music.server"
                        v-bind="state.music"/>
         <douban-book-preview :book="doubanData" v-if="doubanType === 'book' && doubanData&& doubanData.title"/>
