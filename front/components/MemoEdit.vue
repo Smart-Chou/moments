@@ -10,11 +10,9 @@
       <UButton @click="saveMemo" :disabled="!hasContent">发表</UButton>
     </div>
 
-    <!-- 主内容卡片：输入区 + 附件预览 + 上传按钮 + 功能按钮 -->
-    <div class="bg-white dark:bg-gray-800 rounded-xl overflow-hidden">
-      <!-- 输入框区域 -->
+    <!-- 输入区 + 附件预览 + 上传按钮 + 功能按钮 -->
+    <div class="bg-white dark:bg-gray-800 rounded-xl overflow-visible">
       <div class="p-4 relative">
-        <!-- 清空按钮 - 有内容时显示在右上角 -->
         <div v-if="state.content" class="absolute right-4 top-4 z-10">
           <UIcon
             name="i-carbon-close-filled"
@@ -40,7 +38,6 @@
             textarea: '!border-0 !bg-transparent !shadow-none !ring-0 focus:!ring-0'
           }"
         />
-        <Emoji v-if="emojiShow" @selected="emojiSelected" @close="emojiShow=false" class="rounded-lg mt-3 bg-gray-50 dark:bg-gray-800 shadow-md"/>
       </div>
 
       <!-- 附件预览区域 -->
@@ -55,22 +52,24 @@
         <external-url-preview :favicon="state.externalFavicon" :title="state.externalTitle" :url="state.externalUrl"/>
       </div>
 
-      <!-- 照片/视频上传按钮 -->
+      <!-- 附件上传 -->
       <div class="px-4 pb-4">
-        <!-- 统一附件上传 -->
         <div @click="isAttachmentSlideoverOpen = true" class="w-20 h-20 bg-gray-100 dark:bg-gray-800 rounded-lg flex flex-col items-center justify-center cursor-pointer hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors relative">
           <UIcon name="i-weui-add-outlined" class="w-8 h-8 text-gray-400"/>
-          <div v-if="attachmentCount > 0" class="absolute -top-1 -right-1 bg-blue-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">
-            {{ attachmentCount }}
-          </div>
         </div>
       </div>
 
       <!-- 在线功能按钮组 -->
-      <div class="px-4 pb-4 flex flex-wrap gap-2">
+      <div class="px-4 pb-4 flex flex-wrap gap-2 relative">
         <UButton color="gray" variant="ghost" size="sm" @click="toggleEmoji" title="表情">
           <UIcon :name="emojiShow ? 'weui-keyboard-outlined' : 'i-weui-sticker-outlined'" class="w-5 h-5 text-[#9fc84a]"/>
         </UButton>
+        <!-- 表情面板 - 在按钮下方展示 -->
+        <div v-if="emojiShow" class="absolute top-full left-0 mt-2 z-50 w-full">
+          <div class="bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-100 dark:border-gray-700 overflow-hidden h-[190px]">
+            <Emoji @selected="emojiSelected" @close="emojiShow=false" class="h-full"/>
+          </div>
+        </div>
         <UButton color="gray" variant="ghost" size="sm" @click="openVideoSlideover" title="视频">
           <UIcon name="i-carbon-video-player" class="w-5 h-5"/>
         </UButton>
@@ -85,13 +84,12 @@
         <UButton color="gray" variant="ghost" size="sm" @click="openLinkSlideover" title="链接">
           <UIcon name="i-carbon-link" class="w-5 h-5"/>
         </UButton>
-        <UButton v-if="aiConfig.enableAI" color="gray" variant="ghost" size="sm" @click="isAISlideoverOpen = true" title="AI润色">
+        <UButton v-if="aiConfig.enableAI" color="gray" variant="ghost" size="sm" @click="isAISlideoverOpen = true" title="AI润文">
           <UIcon name="i-heroicons-sparkles" class="w-5 h-5 text-purple-500"/>
         </UButton>
       </div>
     </div>
 
-    <!-- 设置卡片：标签、位置、权限、发表设置 -->
     <div class="bg-white dark:bg-gray-800 rounded-lg overflow-hidden">
       <div class="divide-y divide-gray-100 dark:divide-gray-700">
         <!-- 添加标签 -->
@@ -130,7 +128,7 @@
           </div>
         </div>
 
-        <!-- 发表设置 -->
+        <!-- 更多设置 -->
         <div class="px-4 py-3 flex items-center justify-between cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors" @click="openPublishSlideover">
           <div class="flex items-center gap-2">
             <UIcon name="i-weui-more-outlined" class="w-5 h-5 text-gray-500"/>
@@ -144,128 +142,37 @@
       </div>
     </div>
 
-    <!-- 在线视频 Slideover -->
-    <USlideover v-model="isVideoSlideoverOpen" :ui="{ width: 'w-full max-w-md' }">
-      <div class="p-4 space-y-4 h-full flex flex-col">
-        <div class="flex items-center justify-between">
-          <h3 class="text-lg font-medium">添加视频</h3>
-          <UButton color="gray" variant="ghost" icon="i-heroicons-x-mark" @click="isVideoSlideoverOpen = false"/>
-        </div>
-        <div class="space-y-4 flex-1">
-          <div class="bg-gray-50 dark:bg-gray-800 rounded-lg p-4 space-y-3">
-            <div class="text-xs text-gray-400">嵌入b站视频</div>
-            <UInput type="text" size="sm" v-model="bilibiliUrl" placeholder="输入B站视频链接">
-              <template #leading>
-                <svg xmlns="http://www.w3.org/2000/svg" x="0px" y="0px" width="20" height="20" viewBox="0 0 48 48">
-                  <path fill="#1e88e5" d="M36.5,12h-7.086l3.793-3.793c0.391-0.391,0.391-1.023,0-1.414s-1.023-0.391-1.414,0L26.586,12 h-5.172l-5.207-5.207c-0.391-0.391-1.023-0.391-1.414,0s-0.391,1.023,0,1.414L18.586,12H12.5C9.467,12,7,14.467,7,17.5v15 c0,3.033,2.467,5.5,5.5,5.5h2c0,0.829,0.671,1.5,1.5,1.5s1.5-0.671,1.5-1.5h14c0,0.829,0.671,1.5,1.5,1.5s1.5-0.671,1.5-1.5h2 c3.033,0,5.5-2.467,5.5-5.5v-15C42,14.467,39.533,12,36.5,12z"/>
-                </svg>
-              </template>
-            </UInput>
-          </div>
-          <div class="bg-gray-50 dark:bg-gray-800 rounded-lg p-4 space-y-3">
-            <div class="text-xs text-gray-400">嵌入Youtube视频</div>
-            <UInput type="text" size="sm" v-model="youtubeUrl" placeholder="输入Youtube视频链接">
-              <template #leading>
-                <svg xmlns="http://www.w3.org/2000/svg" x="0px" y="0px" width="20" height="20" viewBox="0 0 48 48">
-                  <path fill="#FF3D00" d="M43.2,33.9c-0.4,2.1-2.1,3.7-4.2,4c-3.3,0.5-8.8,1.1-15,1.1c-6.1,0-11.6-0.6-15-1.1c-2.1-0.3-3.8-1.9-4.2-4C4.4,31.6,4,28.2,4,24c0-4.2,0.4-7.6,0.8-9.9c0.4-2.1,2.1-3.7,4.2-4C12.3,9.6,17.8,9,24,9c6.2,0,11.6,0.6,15,1.1c2.1,0.3,3.8,1.9,4.2,4c0.4,2.3,0.9,5.7,0.9,9.9C44,28.2,43.6,31.6,43.2,33.9z"/>
-                  <path fill="#FFF" d="M20 31L20 17 32 24z"/>
-                </svg>
-              </template>
-            </UInput>
-          </div>
-        </div>
-        <div class="flex gap-2">
-          <UButton @click="confirmOnlineVideoFromSlideover" color="primary" class="flex-1 justify-center">确定</UButton>
-          <UButton color="white" @click="clearOnlineVideoFromSlideover">清空</UButton>
-        </div>
-      </div>
-    </USlideover>
+    <UploadVideo
+      v-model:video="state.video"
+      v-model:open="isVideoSlideoverOpen"
+      @confirm="handleVideoConfirm"
+    />
 
-    <!-- 在线音乐 Slideover -->
-    <USlideover v-model="isMusicSlideoverOpen" :ui="{ width: 'w-full max-w-md' }">
-      <div class="p-4 space-y-4 h-full flex flex-col">
-        <div class="flex items-center justify-between">
-          <h3 class="text-lg font-medium">添加音乐</h3>
-          <UButton color="gray" variant="ghost" icon="i-heroicons-x-mark" @click="isMusicSlideoverOpen = false"/>
-        </div>
-        <div class="space-y-4 flex-1 overflow-auto">
-          <UTabs :items="onlineMusicTabs" class="w-full">
-            <template #musicID="{ item }">
-              <div class="space-y-3 pt-2">
-                <UFormGroup label="选择平台" :ui="{label:{base:'font-bold text-sm'}}">
-                  <USelectMenu v-model="onlineMusicServer" :options="servers" value-attribute="value" option-attribute="label" placeholder="选择平台" size="sm"/>
-                </UFormGroup>
-                <UFormGroup label="选择类型" :ui="{label:{base:'font-bold text-sm'}}">
-                  <USelectMenu v-model="onlineMusicType" :options="types" value-attribute="value" option-attribute="label" placeholder="选择类型" size="sm"/>
-                </UFormGroup>
-                <UFormGroup label="ID" :ui="{label:{base:'font-bold text-sm'}}">
-                  <UInput v-model="onlineMusicId" placeholder="输入歌曲ID/播放列表ID/专辑ID" size="sm"/>
-                </UFormGroup>
-              </div>
-            </template>
-            <template #musicAPI="{ item }">
-              <div class="space-y-3 pt-2">
-                <UFormGroup label="API接口地址" :ui="{label:{base:'font-bold text-sm'}}">
-                  <UInput v-model="onlineMusicApi" size="sm"/>
-                </UFormGroup>
-              </div>
-            </template>
-          </UTabs>
-        </div>
-        <div class="flex gap-2">
-          <UButton @click="confirmOnlineMusicFromSlideover" color="primary" class="flex-1 justify-center">确定</UButton>
-          <UButton color="white" @click="clearOnlineMusicFromSlideover">清空</UButton>
-        </div>
-      </div>
-    </USlideover>
+    <Music
+      v-model:id="state.music.id"
+      v-model:server="state.music.server"
+      v-model:type="state.music.type"
+      v-model:api="state.music.api"
+      v-model:title="state.music.title"
+      v-model:artist="state.music.artist"
+      v-model:open="isMusicSlideoverOpen"
+      @confirm="handleMusicConfirm"
+    />
 
-    <!-- 豆瓣 Slideover -->
-    <USlideover v-model="isDoubanSlideoverOpen" :ui="{ width: 'w-full max-w-md' }">
-      <div class="p-4 space-y-4 h-full flex flex-col">
-        <div class="flex items-center justify-between">
-          <h3 class="text-lg font-medium">添加豆瓣</h3>
-          <UButton color="gray" variant="ghost" icon="i-heroicons-x-mark" @click="isDoubanSlideoverOpen = false"/>
-        </div>
-        <div class="space-y-4 flex-1">
-          <URadioGroup
-            legend="选择类型"
-            v-model="doubanType"
-            :options="[{ value: 'book', label: '豆瓣读书' }, { value: 'movie', label: '豆瓣电影' }]"
-            size="sm"
-          />
-          <UInput v-model="doubanData.id" type="text" size="sm" placeholder="请输入豆瓣读书/豆瓣电影的ID"/>
-        </div>
-        <div class="flex gap-2">
-          <UButton @click="doParseDoubanFromSlideover" :disabled="doubanPending" :loading="doubanPending" class="flex-1 justify-center">确定</UButton>
-          <UButton color="white" @click="resetDoubanFromSlideover">清空</UButton>
-        </div>
-      </div>
-    </USlideover>
+    <DoubanEdit
+      v-model:type="doubanType"
+      v-model:data="doubanData"
+      v-model:open="isDoubanSlideoverOpen"
+      @confirm="handleDoubanConfirm"
+    />
 
-    <!-- 外部链接 Slideover -->
-    <USlideover v-model="isLinkSlideoverOpen" :ui="{ width: 'w-full max-w-md' }">
-      <div class="p-4 space-y-4 h-full flex flex-col">
-        <div class="flex items-center justify-between">
-          <h3 class="text-lg font-medium">添加链接</h3>
-          <UButton color="gray" variant="ghost" icon="i-heroicons-x-mark" @click="isLinkSlideoverOpen = false"/>
-        </div>
-        <div class="space-y-4 flex-1">
-          <UInput v-model="externalUrlInput" placeholder="请输入分享的链接" size="sm"/>
-          <div class="flex gap-2">
-            <UInput v-model="externalTitleInput" placeholder="请输入分享的标题" class="flex-1" size="sm"/>
-            <UButton color="white" variant="solid" @click="getFavicon" :disabled="faviconPending" :loading="faviconPending" size="sm">自动获取</UButton>
-          </div>
-          <div class="flex gap-2 items-center">
-            <UInput v-model="externalFaviconInput" class="flex-1" placeholder="请输入分享的favicon地址" size="sm"/>
-            <UAvatar :src="externalFaviconInput" size="xs"/>
-          </div>
-        </div>
-        <div class="flex gap-2">
-          <UButton @click="confirmExternalUrlFromSlideover" color="primary" class="flex-1 justify-center">确定</UButton>
-          <UButton color="white" @click="clearExternalUrlFromSlideover">清空</UButton>
-        </div>
-      </div>
-    </USlideover>
+    <ExternalUrl
+      v-model:url="state.externalUrl"
+      v-model:title="state.externalTitle"
+      v-model:favicon="state.externalFavicon"
+      v-model:open="isLinkSlideoverOpen"
+      @confirm="handleExternalUrlConfirm"
+    />
 
     <!-- 权限设置 Slideover -->
     <USlideover v-model="isPermissionSlideoverOpen" :ui="{ width: 'w-full max-w-md' }">
@@ -293,7 +200,7 @@
       </div>
     </USlideover>
 
-    <!-- 发表设置 Slideover -->
+    <!-- 更多设置 Slideover -->
     <USlideover v-model="isPublishSlideoverOpen" :ui="{ width: 'w-full max-w-md' }">
       <div class="p-4 space-y-4 h-full flex flex-col">
         <div class="flex items-center justify-between">
@@ -424,7 +331,6 @@
           <UIcon name="i-carbon-close" class="w-5 h-5 cursor-pointer" @click="isAttachmentSlideoverOpen = false"/>
         </div>
 
-        <!-- 内容区域 -->
         <div class="flex-1 overflow-y-auto p-4 space-y-4">
           <!-- 上传区域 -->
           <div class="border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg p-6 text-center hover:border-blue-400 dark:hover:border-blue-500 transition-colors duration-200">
@@ -503,13 +409,13 @@
       </div>
     </USlideover>
 
-    <!-- AI润色 Slideover -->
+    <!-- AI润文 Slideover -->
     <USlideover v-model="isAISlideoverOpen" :ui="{ width: 'w-full max-w-lg' }">
       <div class="h-full flex flex-col">
         <div class="flex items-center justify-between p-4 border-b border-gray-100 dark:border-gray-700">
-          <h3 class="text-lg font-semibold flex items-center gap-2">
+          <h3 class="text-lg font-medium flex items-center gap-2">
             <UIcon name="i-heroicons-sparkles" class="w-5 h-5 text-purple-500"/>
-            AI润色
+            AI润文
           </h3>
           <div class="flex items-center gap-2">
             <UButton v-if="aiChatRef?.messages?.length > 0" color="gray" variant="ghost" size="xs" @click="aiChatRef?.clearHistory">
@@ -518,7 +424,7 @@
             </UButton>
             <UButton v-if="aiChatRef?.lastAIResponse" color="green" variant="soft" size="xs" @click="applyAIContentFromChat">
               <UIcon name="i-weui-done-filled" class="w-4 h-4 mr-1"/>
-              应用内容
+              应用
             </UButton>
             <UIcon name="i-carbon-close" class="w-5 h-5 cursor-pointer ml-2" @click="isAISlideoverOpen = false"/>
           </div>
@@ -558,7 +464,6 @@ import { useUpload } from "~/utils";
 
 const doubanType = ref<'book' | 'movie'>('book')
 const doubanData = ref<DoubanBook | DoubanMovie>({})
-const contentRef = ref(null)
 const props = defineProps<{ id?: number, inDrawer?: boolean }>()
 const emit = defineEmits(['success', 'close'])
 const defaultState = {
@@ -622,8 +527,6 @@ const reset = () => {
   musicTitle.value = ''
   musicArtist.value = ''
   imgUrlToAdd.value = ''
-  bilibiliUrl.value = ''
-  youtubeUrl.value = ''
 }
 
 const clearContent = () => {
@@ -647,19 +550,10 @@ const hasContent = computed(() => {
   )
 })
 
-const attachmentCount = computed(() => {
-  let count = 0
-  if (state.imgs) count += state.imgs.split(',').filter(Boolean).length
-  if (state.video.value) count += 1
-  if (state.music.id && state.music.server === 'local') count += 1
-  return count
-})
-
 const imgList = computed(() => {
   return (state.imgs || '').split(',').filter(Boolean)
 })
 
-// Slideover 状态
 const isPermissionSlideoverOpen = ref(false)
 const isPublishSlideoverOpen = ref(false)
 const isTagSlideoverOpen = ref(false)
@@ -703,119 +597,47 @@ const openLinkSlideover = () => {
   isLinkSlideoverOpen.value = true
 }
 
-// Slideover 操作函数
-const confirmOnlineVideoFromSlideover = () => {
-  if (bilibiliUrl.value.trim() && youtubeUrl.value.trim()) {
-    toast.warning("请勿同时填写两个地址")
-    return
+// Slideover 组件回调函数
+const handleVideoConfirm = (video: Video) => {
+  if (video.value) {
+    state.video = video
+    toast.success(`已添加${video.type === 'bilibili' ? 'B站' : video.type === 'youtube' ? 'Youtube' : ''}视频`)
+  } else {
+    state.video = { type: 'youtube', value: '' }
   }
+}
 
-  if (bilibiliUrl.value.trim()) {
-    if (bilibiliUrl.value.startsWith('https://player.bilibili.com/player.html')) {
-      state.video = { type: 'bilibili', value: bilibiliUrl.value }
-      isVideoSlideoverOpen.value = false
-      toast.success("已添加B站视频")
-      return
+const handleMusicConfirm = (music: MusicDTO) => {
+  if (music.id) {
+    state.music = {
+      id: music.id,
+      server: music.server || 'netease',
+      type: music.type || 'song',
+      api: music.api || 'https://api.i-meto.com/meting/api?server=:server&type=:type&id=:id&r=:r',
+      title: music.title || '',
+      artist: music.artist || ''
     }
-
-    for (const bilibiliUrlTemplate of bilibiliUrlTemplateList) {
-      const { reg, template } = bilibiliUrlTemplate
-      const [_, matchedValue] = bilibiliUrl.value.match(reg) || []
-      if (matchedValue) {
-        const url = template.replace('@{placeholder}', matchedValue)
-        state.video = { type: 'bilibili', value: url }
-        isVideoSlideoverOpen.value = false
-        toast.success("已添加B站视频")
-        return
-      }
-    }
-
-    toast.warning("无效的B站视频地址")
-    return
+    toast.success("已添加音乐")
+  } else {
+    state.music = { ...defaultState.music }
   }
+}
 
-  if (youtubeUrl.value.trim()) {
-    if (youtubeUrl.value.startsWith('https://www.youtube.com/embed')) {
-      state.video = { type: 'youtube', value: youtubeUrl.value }
-      isVideoSlideoverOpen.value = false
-      toast.success("已添加Youtube视频")
-      return
-    }
-
-    for (const youtubeUrlTemplate of youtubeUrlTemplateList) {
-      const { reg, template } = youtubeUrlTemplate
-      const [_, matchedValue] = youtubeUrl.value.match(reg) || []
-      if (matchedValue) {
-        const url = template.replace('@{placeholder}', matchedValue)
-        state.video = { type: 'youtube', value: url }
-        isVideoSlideoverOpen.value = false
-        toast.success("已添加Youtube视频")
-        return
-      }
-    }
-
-    toast.warning("无效的Youtube视频地址")
-    return
+const handleDoubanConfirm = ({ type, data }: { type: 'book' | 'movie', data: DoubanBook | DoubanMovie }) => {
+  doubanType.value = type
+  doubanData.value = data
+  if (data.title) {
+    toast.success("已添加豆瓣信息")
   }
-
-  isVideoSlideoverOpen.value = false
 }
 
-const clearOnlineVideoFromSlideover = () => {
-  bilibiliUrl.value = ''
-  youtubeUrl.value = ''
-  state.video = { type: 'youtube', value: '' }
-  isVideoSlideoverOpen.value = false
-}
-
-const confirmOnlineMusicFromSlideover = () => {
-  if (!onlineMusicId.value.trim()) {
-    toast.warning("请输入音乐ID")
-    return
+const handleExternalUrlConfirm = ({ url, title, favicon }: { url: string, title: string, favicon: string }) => {
+  state.externalUrl = url
+  state.externalTitle = title
+  state.externalFavicon = favicon
+  if (url) {
+    toast.success("已添加链接")
   }
-  state.music = {
-    ...state.music,
-    id: onlineMusicId.value,
-    server: onlineMusicServer.value,
-    type: onlineMusicType.value,
-    api: onlineMusicApi.value
-  }
-  isMusicSlideoverOpen.value = false
-  toast.success("已添加在线音乐")
-}
-
-const clearOnlineMusicFromSlideover = () => {
-  onlineMusicId.value = ''
-  state.music = { ...defaultState.music }
-  isMusicSlideoverOpen.value = false
-}
-
-const doParseDoubanFromSlideover = async () => {
-  if (!doubanData.value.id) {
-    toast.warning("请输入豆瓣ID")
-    return
-  }
-  await doParseDouban(() => {
-    isDoubanSlideoverOpen.value = false
-  })
-}
-
-const resetDoubanFromSlideover = () => {
-  resetDouban(() => {
-    isDoubanSlideoverOpen.value = false
-  })
-}
-
-const confirmExternalUrlFromSlideover = () => {
-  confirmExternalUrl(() => {
-    isLinkSlideoverOpen.value = false
-  })
-}
-
-const clearExternalUrlFromSlideover = () => {
-  clearExternalUrl(() => {
-    isLinkSlideoverOpen.value = false
-  })
 }
 
 // 附件上传相关
@@ -958,133 +780,10 @@ const clearAllAttachments = () => {
   isAttachmentSlideoverOpen.value = false
 }
 
-const onlineMusicTabs = [{
-  slot: 'musicID',
-  label: '音乐ID'
-}, {
-  slot: 'musicAPI',
-  label: 'API设置'
-}]
-
-const onlineMusicId = ref('')
-const onlineMusicServer = ref<MetingMusicServer>('netease')
-const onlineMusicType = ref<MetingMusicType>('song')
-const onlineMusicApi = ref('https://api.i-meto.com/meting/api?server=:server&type=:type&id=:id&r=:r')
-
-const servers = [
-  { label: '网易云音乐', value: 'netease' },
-  { label: 'QQ音乐', value: 'tencent' },
-  { label: '酷狗音乐', value: 'kugou' },
-  { label: '酷我音乐', value: 'kuwo' },
-  { label: '百度音乐', value: 'baidu' },
-  { label: '喜马拉雅', value: 'ximalaya' }
-]
-
-const types = [
-  { label: '单曲', value: 'song' },
-  { label: '歌单', value: 'playlist' },
-  { label: '专辑', value: 'album' },
-  { label: '搜索', value: 'search' }
-]
-
-const bilibiliUrl = ref('')
-const youtubeUrl = ref('')
-
-const youtubeUrlTemplateList = [
-  {
-    reg: /src=['"](?:https?:)?(?:\/)*([^'"]+)['"]/,
-    template: 'https://@{placeholder}',
-  },
-  {
-    reg: /v=([^&#]+)/,
-    template: 'https://www.youtube.com/embed/@{placeholder}',
-  },
-  {
-    reg: /youtu\.be\/([^\/\?]+)/,
-    template: 'https://www.youtube.com/embed/@{placeholder}',
-  },
-]
-
-const bilibiliUrlTemplateList = [
-  {
-    reg: /src=['"](?:https?:)?(?:\/)*([^'"]+)['"]/,
-    template: 'https://@{placeholder}',
-  },
-  {
-    reg: /av(\d+)/i,
-    template: 'https://player.bilibili.com/player.html?aid=@{placeholder}',
-  },
-  {
-    reg: /(bv[\w]+)/i,
-    template: 'https://player.bilibili.com/player.html?bvid=@{placeholder}',
-  },
-]
-
-const doubanPending = ref(false)
-const doParseDouban = async (close: Function) => {
-  doubanPending.value = true
-  const url = doubanType.value === 'book' ? '/memo/getDoubanBookInfo' : '/memo/getDoubanMovieInfo'
-  try {
-    const res = await useMyFetch(`${url}?id=${doubanData.value.id}`)
-    Object.assign(doubanData.value, res)
-    close()
-    toast.success("获取成功")
-  } finally {
-    doubanPending.value = false
-  }
-}
-
-const resetDouban = (close: Function) => {
-  doubanType.value = 'book'
-  doubanData.value = { id: "" }
-  close()
-}
-
-// 外部链接相关
+// 外部链接相关 - 用于附件上传中的链接输入
 const externalUrlInput = ref('')
 const externalTitleInput = ref('')
 const externalFaviconInput = ref('')
-const faviconPending = ref(false)
-
-const getFavicon = async () => {
-  if (!externalUrlInput.value) {
-    toast.error("请先填写地址")
-    return
-  }
-  faviconPending.value = true
-  try {
-    const res = await useMyFetch<{
-      favicon: string,
-      title: string
-    }>('/memo/getFaviconAndTitle?url=' + encodeURIComponent(externalUrlInput.value))
-    externalTitleInput.value = res.title
-    externalFaviconInput.value = res.favicon
-  } finally {
-    faviconPending.value = false
-  }
-}
-
-const confirmExternalUrl = (close: Function) => {
-  if (externalUrlInput.value && externalTitleInput.value) {
-    state.externalUrl = externalUrlInput.value
-    state.externalTitle = externalTitleInput.value
-    state.externalFavicon = externalFaviconInput.value
-    close()
-    toast.success("已添加链接")
-    return
-  }
-  toast.error("请完整填写相关内容")
-}
-
-const clearExternalUrl = (close: Function) => {
-  externalFaviconInput.value = ''
-  externalUrlInput.value = ''
-  externalTitleInput.value = ''
-  state.externalFavicon = ''
-  state.externalUrl = ''
-  state.externalTitle = ''
-  close()
-}
 
 const handleDragImage = (imgs: string[]) => {
   state.imgs = imgs.filter(Boolean).join(",")
@@ -1176,23 +875,10 @@ onMounted(async () => {
     externalTitleInput.value = state.externalTitle
     externalFaviconInput.value = state.externalFavicon
 
-    if (state.music.server !== 'local' && state.music.id) {
-      onlineMusicId.value = state.music.id
-      onlineMusicServer.value = state.music.server
-      onlineMusicType.value = state.music.type
-      onlineMusicApi.value = state.music.api
-    }
-
     if (state.music.server === 'local' && state.music.id) {
       uploadedAudioUrl.value = state.music.id
       musicTitle.value = state.music.title || ''
       musicArtist.value = state.music.artist || ''
-    }
-
-    if (state.video.type === 'bilibili' && state.video.value) {
-      bilibiliUrl.value = state.video.value
-    } else if (state.video.type === 'youtube' && state.video.value) {
-      youtubeUrl.value = state.video.value
     }
   }
   await loadTags()
@@ -1208,13 +894,13 @@ const closeAIChat = () => {
 
 const applyAIContent = (content: string) => {
   state.content = content;
-  toast.success("已应用AI润色内容");
+  toast.success("已应用AI润文内容");
 };
 
 const applyAIContentFromChat = () => {
   if (aiChatRef.value?.lastAIResponse) {
     state.content = aiChatRef.value.lastAIResponse;
-    toast.success("已应用AI润色内容");
+    toast.success("已应用AI润文内容");
     isAISlideoverOpen.value = false;
   }
 };

@@ -296,3 +296,128 @@ export const getGuestId = async () => {
     return null;
   }
 };
+
+// 视频URL解析相关
+export const youtubeUrlTemplateList = [
+  {
+    reg: /src=['"](?:https?:)?(?:\/)*([^'"]+)['"]/,
+    template: 'https://@{placeholder}',
+  },
+  {
+    reg: /v=([^&#]+)/,
+    template: 'https://www.youtube.com/embed/@{placeholder}',
+  },
+  {
+    reg: /youtu\.be\/([^\/\?]+)/,
+    template: 'https://www.youtube.com/embed/@{placeholder}',
+  },
+]
+
+export const bilibiliUrlTemplateList = [
+  {
+    reg: /src=['"](?:https?:)?(?:\/)*([^'"]+)['"]/,
+    template: 'https://@{placeholder}',
+  },
+  {
+    reg: /av(\d+)/i,
+    template: 'https://player.bilibili.com/player.html?aid=@{placeholder}',
+  },
+  {
+    reg: /(bv[\w]+)/i,
+    template: 'https://player.bilibili.com/player.html?bvid=@{placeholder}',
+  },
+]
+
+export type VideoParseResult = { type: 'bilibili' | 'youtube'; value: string } | null
+
+export const parseVideoUrl = (bilibiliUrl: string, youtubeUrl: string): VideoParseResult => {
+  if (bilibiliUrl.trim() && youtubeUrl.trim()) {
+    return null
+  }
+
+  if (bilibiliUrl.trim()) {
+    if (bilibiliUrl.startsWith('https://player.bilibili.com/player.html')) {
+      return { type: 'bilibili', value: bilibiliUrl }
+    }
+
+    for (const bilibiliUrlTemplate of bilibiliUrlTemplateList) {
+      const { reg, template } = bilibiliUrlTemplate
+      const [_, matchedValue] = bilibiliUrl.match(reg) || []
+      if (matchedValue) {
+        const url = template.replace('@{placeholder}', matchedValue)
+        return { type: 'bilibili', value: url }
+      }
+    }
+
+    return null
+  }
+
+  if (youtubeUrl.trim()) {
+    if (youtubeUrl.startsWith('https://www.youtube.com/embed')) {
+      return { type: 'youtube', value: youtubeUrl }
+    }
+
+    for (const youtubeUrlTemplate of youtubeUrlTemplateList) {
+      const { reg, template } = youtubeUrlTemplate
+      const [_, matchedValue] = youtubeUrl.match(reg) || []
+      if (matchedValue) {
+        const url = template.replace('@{placeholder}', matchedValue)
+        return { type: 'youtube', value: url }
+      }
+    }
+
+    return null
+  }
+
+  return null
+}
+
+// 豆瓣解析相关
+export type DoubanType = 'book' | 'movie'
+
+export interface DoubanParseResult {
+  success: boolean
+  data?: any
+  error?: string
+}
+
+export const parseDoubanInfo = async (
+  type: DoubanType,
+  id: string
+): Promise<DoubanParseResult> => {
+  if (!id) {
+    return { success: false, error: '请输入豆瓣ID' }
+  }
+
+  try {
+    const url = type === 'book' ? '/memo/getDoubanBookInfo' : '/memo/getDoubanMovieInfo'
+    const res = await useMyFetch(`${url}?id=${id}`)
+    return { success: true, data: res }
+  } catch (error: any) {
+    return { success: false, error: error.message || '获取失败' }
+  }
+}
+
+// 外部链接favicon获取
+export interface FaviconResult {
+  success: boolean
+  title?: string
+  favicon?: string
+  error?: string
+}
+
+export const getFaviconAndTitle = async (url: string): Promise<FaviconResult> => {
+  if (!url) {
+    return { success: false, error: '请先填写地址' }
+  }
+
+  try {
+    const res = await useMyFetch<{
+      favicon: string
+      title: string
+    }>('/memo/getFaviconAndTitle?url=' + encodeURIComponent(url))
+    return { success: true, title: res.title, favicon: res.favicon }
+  } catch (error: any) {
+    return { success: false, error: error.message || '获取失败' }
+  }
+}

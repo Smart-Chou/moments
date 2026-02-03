@@ -1,122 +1,115 @@
 <template>
-  <UPopover :ui="{base:'min-w-[300px] min-h-[300px]'}" :popper="{ arrow: true }" mode="click">
-    <UIcon name="i-carbon-music" class="cursor-pointer w-6 h-6"/>
-    <template #panel="{close}">
-      <div class="p-4 flex flex-col gap-2 max-h-[400px] overflow-auto">
+  <USlideover v-model="isOpen" :ui="{ width: 'w-full max-w-md' }">
+    <div class="h-full flex flex-col">
+      <!-- 标题栏 -->
+      <div class="flex items-center justify-between p-4 border-b border-gray-100 dark:border-gray-700">
+        <h3 class="text-lg font-medium">添加音乐</h3>
+        <UButton color="gray" variant="ghost" icon="i-heroicons-x-mark" @click="isOpen = false"/>
+      </div>
+
+      <!-- 内容区域 -->
+      <div class="flex-1 overflow-y-auto p-4 space-y-4">
         <UTabs :items="items" class="w-full">
           <template #musicID="{ item }">
-            <UFormGroup label="选择平台" :ui="{label:{base:'font-bold'}}">
-              <template #hint>
-                <div class="text-xs text-gray-400">
-                  <ULink class="underline" target="_blank" to="https://github.com/metowolf/MetingJS">MetingJS文档</ULink>
-                </div>
-              </template>
-              <USelectMenu v-model="server" :options="servers" value-attribute="value" option-attribute="label"
-                          placeholder="选择平台"></USelectMenu>
-            </UFormGroup>
+            <div class="space-y-3 pt-2">
+              <UFormGroup label="选择平台" :ui="{label:{base:'font-bold text-sm'}}">
+                <template #hint>
+                  <div class="text-xs text-gray-400">
+                    <ULink class="underline" target="_blank" to="https://github.com/metowolf/MetingJS">MetingJS文档</ULink>
+                  </div>
+                </template>
+                <USelectMenu v-model="server" :options="servers" value-attribute="value" option-attribute="label" placeholder="选择平台" size="sm"/>
+              </UFormGroup>
 
-            <UFormGroup label="选择类型" :ui="{label:{base:'font-bold'}}">
-              <USelectMenu v-model="type" :options="types" value-attribute="value" option-attribute="label"
-                          placeholder="选择平台"></USelectMenu>
-            </UFormGroup>
+              <UFormGroup label="选择类型" :ui="{label:{base:'font-bold text-sm'}}">
+                <USelectMenu v-model="type" :options="types" value-attribute="value" option-attribute="label" placeholder="选择类型" size="sm"/>
+              </UFormGroup>
 
-            <UFormGroup label="ID" :ui="{label:{base:'font-bold'}}">
-              <UInput v-model="id" placeholder="输入歌曲ID/播放列表ID/专辑ID"/>
-            </UFormGroup>
+              <UFormGroup label="ID" :ui="{label:{base:'font-bold text-sm'}}">
+                <UInput v-model="id" placeholder="输入歌曲ID/播放列表ID/专辑ID" size="sm"/>
+              </UFormGroup>
+            </div>
           </template>
+
           <template #musicAPI="{ item }">
-            <UFormGroup label="API接口地址" :ui="{label:{base:'font-bold'}}">
-              <UInput v-model="api"/>
-            </UFormGroup>
+            <div class="space-y-3 pt-2">
+              <UFormGroup label="API接口地址" :ui="{label:{base:'font-bold text-sm'}}">
+                <UInput v-model="api" size="sm"/>
+              </UFormGroup>
+            </div>
           </template>
+
           <template #localMusic="{ item }">
-            <UFormGroup label="选择音频" :ui="{label:{base:'font-bold'}}">
-              <template #hint>
-                <div class="text-xs text-gray-400">
-                  支持 MP3、WAV、OGG 等音频格式
-                </div>
-              </template>
-              <div class="border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg p-4 text-center hover:border-blue-400 dark:hover:border-blue-500 transition-colors duration-200">
-                <UIcon name="i-carbon-cloud-upload" class="w-8 h-8 text-gray-400 dark:text-gray-500 mx-auto mb-2 cursor-pointer hover:text-blue-500 transition-colors duration-200" @click="openAudioFileDialog" />
-                <div class="text-sm text-gray-600 dark:text-gray-300 mb-2">
-                  拖拽音频到此处或
-                  <label class="text-blue-500 dark:text-blue-400 cursor-pointer hover:underline">
-                    点击上传
-                    <input ref="audioInput" type="file" accept="audio/*" @change="uploadAudio" class="hidden" />
-                  </label>
-                </div>
-              </div>
-            </UFormGroup>
-            <div v-if="isLocalAudio" class="space-y-3 mt-4">
-              <UFormGroup label="歌曲名称" :ui="{label:{base:'font-bold'}}">
+            <div class="space-y-3 pt-2">
+              <UFormGroup label="选择音频" :ui="{label:{base:'font-bold text-sm'}}">
                 <template #hint>
-                  <div class="text-xs text-gray-400">
-                    不填写将显示为"未知名歌曲"
-                  </div>
+                  <div class="text-xs text-gray-400">支持 MP3、WAV、OGG 等音频格式</div>
                 </template>
-                <UInput v-model="musicTitle" placeholder="输入歌曲名称" />
-              </UFormGroup>
-              
-              <UFormGroup label="歌手名称" :ui="{label:{base:'font-bold'}}">
-                <template #hint>
-                  <div class="text-xs text-gray-400">
-                    不填写将显示为"未知名歌手"
+                <div class="border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg p-4 text-center hover:border-blue-400 dark:hover:border-blue-500 transition-colors duration-200">
+                  <UIcon name="i-carbon-cloud-upload" class="w-8 h-8 text-gray-400 dark:text-gray-500 mx-auto mb-2 cursor-pointer hover:text-blue-500 transition-colors duration-200" @click="openAudioFileDialog" />
+                  <div class="text-sm text-gray-600 dark:text-gray-300 mb-2">
+                    拖拽音频到此处或
+                    <label class="text-blue-500 dark:text-blue-400 cursor-pointer hover:underline">
+                      点击上传
+                      <input ref="audioInput" type="file" accept="audio/*" @change="uploadAudio" class="hidden" />
+                    </label>
                   </div>
-                </template>
-                <UInput v-model="musicArtist" placeholder="输入歌手名称" />
-              </UFormGroup>
-            </div>
-            
-            <div v-if="uploadingAudio" class="space-y-2 mt-4">
-              <div class="flex justify-between text-sm">
-                <span class="text-gray-600 dark:text-gray-300">{{ audioFilename }}</span>
-                <span class="text-gray-500 dark:text-gray-400">{{ audioProgress }}%</span>
-              </div>
-              <UProgress :value="audioProgress" size="sm" />
-            </div>
-            
-            <div v-if="uploadedAudioUrl || localMusicPath" class="mt-4 space-y-2">
-              <UFormGroup :label="uploadedAudioUrl ? '上传成功' : '音频路径'" :ui="{label:{base:'font-bold text-green-700 dark:text-green-300'}}">
-                <div class="flex items-center gap-2">
-                  <UInput 
-                    v-model="currentAudioPath" 
-                    readonly 
-                    class="relative flex-1 cursor-text"
-                    placeholder="音频路径"
-                  />
-                  <UButton 
-                    size="sm" 
-                    color="gray" 
-                    variant="ghost" 
-                    @click="copyAudioPath"
-                    :disabled="!currentAudioPath"
-                    icon="i-carbon-copy"
-                    :ui="{icon: {base: 'w-4 h-4'}}"
-                    class="absolute top-1/2 right-0 -translate-y-1/2"
-                  />
                 </div>
               </UFormGroup>
+
+              <div v-if="isLocalAudio" class="space-y-3">
+                <UFormGroup label="歌曲名称" :ui="{label:{base:'font-bold text-sm'}}">
+                  <template #hint>
+                    <div class="text-xs text-gray-400">不填写将显示为"未知名歌曲"</div>
+                  </template>
+                  <UInput v-model="musicTitle" placeholder="输入歌曲名称" size="sm"/>
+                </UFormGroup>
+
+                <UFormGroup label="歌手名称" :ui="{label:{base:'font-bold text-sm'}}">
+                  <template #hint>
+                    <div class="text-xs text-gray-400">不填写将显示为"未知名歌手"</div>
+                  </template>
+                  <UInput v-model="musicArtist" placeholder="输入歌手名称" size="sm"/>
+                </UFormGroup>
+              </div>
+
+              <div v-if="uploadingAudio" class="space-y-2">
+                <div class="flex justify-between text-sm">
+                  <span class="text-gray-600 dark:text-gray-300">{{ audioFilename }}</span>
+                  <span class="text-gray-500 dark:text-gray-400">{{ audioProgress }}%</span>
+                </div>
+                <UProgress :value="audioProgress" size="sm" />
+              </div>
+
+              <div v-if="uploadedAudioUrl || localMusicPath" class="space-y-2">
+                <UFormGroup :label="uploadedAudioUrl ? '上传成功' : '音频路径'" :ui="{label:{base:'font-bold text-sm text-green-700 dark:text-green-300'}}">
+                  <div class="flex items-center gap-2">
+                    <UInput v-model="currentAudioPath" readonly class="flex-1" placeholder="音频路径" size="sm"/>
+                    <UButton size="sm" color="gray" variant="ghost" @click="copyAudioPath" :disabled="!currentAudioPath" icon="i-carbon-copy"/>
+                  </div>
+                </UFormGroup>
+              </div>
             </div>
           </template>
         </UTabs>
-        <MusicPreview v-if="previewing" 
+
+        <MusicPreview v-if="previewing"
                       :id="isLocalAudio ? (uploadedAudioUrl || localMusicPath) : id"
                       :server="isLocalAudio ? 'local' : server"
                       :type="isLocalAudio ? 'song' : type"
                       :api="isLocalAudio ? '' : api"
                       :title="musicTitle"
                       :artist="musicArtist" />
-
-        <UButtonGroup class="shadow-none mt-1 gap-1">
-          <UButton color="indigo" variant="solid" @click="preview(close)" :disabled="previewLoading || uploadingAudio"
-                   :loading="previewLoading">预览
-          </UButton>
-          <UButton @click="confirm(close)" :disabled="uploadingAudio">确定</UButton>
-          <UButton color="white" @click="reset(close)" :disabled="uploadingAudio">清空</UButton>
-        </UButtonGroup>
       </div>
-    </template>
-  </UPopover>
+
+      <!-- 底部按钮 -->
+      <div class="p-4 border-t border-gray-100 dark:border-gray-700 flex gap-2">
+        <UButton color="indigo" variant="solid" @click="preview" :disabled="previewLoading || uploadingAudio" :loading="previewLoading">预览</UButton>
+        <UButton @click="confirm" color="primary" class="flex-1 justify-center" :disabled="uploadingAudio">确定</UButton>
+        <UButton color="white" @click="reset" :disabled="uploadingAudio">清空</UButton>
+      </div>
+    </div>
+  </USlideover>
 </template>
 
 <script setup lang="ts">
@@ -133,6 +126,10 @@ const props = withDefaults(defineProps<MusicDTO>(), {
   artist: ""
 })
 
+const emit = defineEmits(['confirm'])
+
+const isOpen = defineModel<boolean>('open', { default: false })
+
 const id = ref<string>(props.id)
 const server = ref<MetingMusicServer>(props.server)
 const type = ref<MetingMusicType>(props.type)
@@ -141,19 +138,19 @@ const musicTitle = ref<string>('')
 const musicArtist = ref<string>('')
 const localMusicPath = ref<string>('')
 const uploadedAudioUrl = ref('')
-const emit = defineEmits(['confirm'])
+
 const items = [{
-  slot: 'localMusic',
-  label: '本地音乐'
-}, {
   slot: 'musicID',
   label: '在线音乐'
 }, {
   slot: 'musicAPI',
-  label: 'API接口'
+  label: 'API设置'
+}, {
+  slot: 'localMusic',
+  label: '本地音乐'
 }]
 
-watch(props, () => {
+watch(() => [props.id, props.server, props.type], () => {
   if (props.server === 'local' && props.id) {
     localMusicPath.value = props.id
     server.value = 'local'
@@ -180,6 +177,7 @@ const audioFilename = ref('')
 
 const isLocalAudio = computed(() => !!uploadedAudioUrl.value || !!localMusicPath.value)
 const currentAudioPath = computed(() => uploadedAudioUrl.value || localMusicPath.value)
+
 const copyAudioPath = () => {
   if (!currentAudioPath.value) return
   const textarea = document.createElement('textarea')
@@ -191,12 +189,12 @@ const copyAudioPath = () => {
   toast.success("路径已复制")
 }
 
-const preview = (close: Function) => {
+const preview = () => {
   if (isLocalAudio.value) {
     previewing.value = true
     return
   }
-  
+
   if (!server.value || !api.value || !id.value || !type.value) {
     toast.error("请完整填写所需信息")
     return
@@ -208,7 +206,8 @@ const preview = (close: Function) => {
     previewLoading.value = false
   }, 500)
 }
-const confirm = (close: Function) => {
+
+const confirm = () => {
   const isLocal = isLocalAudio.value || localMusicPath.value
   emit('confirm', {
     id: isLocal ? (uploadedAudioUrl.value || localMusicPath.value) : id.value,
@@ -218,9 +217,10 @@ const confirm = (close: Function) => {
     title: musicTitle.value,
     artist: musicArtist.value
   })
-  close()
+  isOpen.value = false
 }
-const reset = (close: Function) => {
+
+const reset = () => {
   previewing.value = false
   id.value = ""
   server.value = "netease"
@@ -231,8 +231,9 @@ const reset = (close: Function) => {
   musicTitle.value = ""
   musicArtist.value = ""
   emit('confirm', { id: "", server: "netease", type: "song", api: api.value, title: "", artist: "" })
-  close()
+  isOpen.value = false
 }
+
 const servers = ref([{
   value: "netease",
   label: "网易云音乐",
@@ -278,7 +279,7 @@ const openAudioFileDialog = () => {
 const uploadAudio = async (event: Event) => {
   const target = event.target as HTMLInputElement
   const files = target.files
-  
+
   if (!files || files.length === 0) {
     return
   }
@@ -297,7 +298,7 @@ const uploadAudio = async (event: Event) => {
     const result = await useUpload(files, (totalSize: number, index: number, name: string, progress: number) => {
       audioProgress.value = Math.round(progress * 100)
     })
-    
+
     if (result && result.length > 0) {
       uploadedAudioUrl.value = result[0]
       toast.success("音频上传成功")
@@ -311,6 +312,12 @@ const uploadAudio = async (event: Event) => {
     target.value = ''
   }
 }
+
+// 暴露方法给父组件
+defineExpose({
+  openAudioFileDialog,
+  reset
+})
 </script>
 
 <style scoped>
