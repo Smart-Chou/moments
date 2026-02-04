@@ -272,6 +272,9 @@ const onPause = () => {
 };
 
 const onError = (error: Event) => {
+  if (!props.id || props.id.trim() === '') {
+    return;
+  }
   console.error("音频加载错误:", error);
   toast.error("音频文件加载失败");
 };
