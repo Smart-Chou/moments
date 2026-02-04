@@ -370,6 +370,12 @@
               <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">智谱AI的API地址，留空则使用默认地址</p>
             </UFormGroup>
           </div>
+          <div class="px-4 py-3 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors">
+            <UFormGroup label="AI模型" name="aiModel" :ui="{label:{base:'font-bold'}}" class="w-full">
+              <UInput v-model="state.aiModel" placeholder="留空则使用默认模型 glm-4-flash" size="md" class="h-10"/>
+              <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">AI模型名称，如 glm-4-flash、glm-4.7-flash 等</p>
+            </UFormGroup>
+          </div>
         </template>
       </div>
     </div>
@@ -500,6 +506,7 @@ const state = reactive({
   enableAI: false,
   aiApiKey: "",
   aiApiUrl: "",
+  aiModel: "",
 })
 
 const showCleanFileModal = ref<boolean>(false);

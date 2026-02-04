@@ -92,8 +92,13 @@ func (a AIHandler) AIPolish(c echo.Context) error {
 	}
 
 	// 构建请求体
+	aiModel := sysConfig.AIModel
+	if aiModel == "" {
+		aiModel = "glm-4-flash"
+	}
+
 	reqBody := map[string]interface{}{
-		"model": "glm-4.7-flash", // 使用智谱AI的模型
+		"model": aiModel,
 		"messages": []map[string]string{
 			{
 				"role":    "system",
@@ -253,8 +258,13 @@ func (a AIHandler) AIChat(c echo.Context) error {
 		}
 	}
 
+	aiModel := sysConfig.AIModel
+	if aiModel == "" {
+		aiModel = "glm-4-flash"
+	}
+
 	reqBody := map[string]interface{}{
-		"model":    "glm-4.7-flash", // 使用智谱AI的模型
+		"model":    aiModel,
 		"messages": messages,
 	}
 

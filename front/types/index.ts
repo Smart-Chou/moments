@@ -94,6 +94,7 @@ export type SysConfigVO = {
     enableAI: boolean
     aiApiKey: string
     aiApiUrl: string
+    aiModel: string
 }
 
 
