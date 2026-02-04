@@ -77,14 +77,6 @@
           v-if="extJSON.music && extJSON.music.id"
           v-bind="extJSON.music"
         />
-        <douban-book-preview
-          v-if="extJSON.doubanBook && extJSON.doubanBook.title"
-          :book="extJSON.doubanBook"
-        />
-        <douban-movie-preview
-          v-if="extJSON.doubanMovie && extJSON.doubanMovie.title"
-          :movie="extJSON.doubanMovie"
-        />
         <video-preview-iframe
           v-if="
             extJSON.video &&

@@ -372,32 +372,6 @@ export const parseVideoUrl = (bilibiliUrl: string, youtubeUrl: string): VideoPar
   return null
 }
 
-// 豆瓣解析相关
-export type DoubanType = 'book' | 'movie'
-
-export interface DoubanParseResult {
-  success: boolean
-  data?: any
-  error?: string
-}
-
-export const parseDoubanInfo = async (
-  type: DoubanType,
-  id: string
-): Promise<DoubanParseResult> => {
-  if (!id) {
-    return { success: false, error: '请输入豆瓣ID' }
-  }
-
-  try {
-    const url = type === 'book' ? '/memo/getDoubanBookInfo' : '/memo/getDoubanMovieInfo'
-    const res = await useMyFetch(`${url}?id=${id}`)
-    return { success: true, data: res }
-  } catch (error: any) {
-    return { success: false, error: error.message || '获取失败' }
-  }
-}
-
 // 外部链接favicon获取
 export interface FaviconResult {
   success: boolean

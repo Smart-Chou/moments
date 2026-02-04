@@ -107,8 +107,6 @@ export type MetingMusicType = Exclude<MetingJSDTO['type'], undefined>
 
 export type ExtDTO = {
     music: MusicDTO,
-    doubanBook: DoubanBook,
-    doubanMovie: DoubanMovie,
     video: Video,
 }
 
@@ -119,32 +117,6 @@ export type MusicDTO = {
     api?: string,
     title?: string,
     artist?: string
-}
-
-export type DoubanBook = {
-    url?: string
-    id?: string
-    title?: string
-    desc?: string
-    image?: string
-    isbn?: string
-    author?: string
-    rating?: string
-    pubDate?: string
-    keywords?: string
-}
-
-export type DoubanMovie = {
-    url?: string
-    id?: string
-    title?: string
-    desc?: string
-    image?: string
-    director?: string
-    releaseDate?: string
-    rating?: string
-    actors?: string
-    runtime?: string
 }
 
 export type Video = {

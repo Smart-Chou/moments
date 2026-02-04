@@ -196,10 +196,8 @@ func getContentWithExt(memo db.Memo, host string) string {
 	err := json.Unmarshal([]byte(memo.Ext), &ext)
 	if err != nil {
 		ext = vo.MemoExt{
-			Music:       vo.Music{},
-			Video:       vo.Video{},
-			DoubanBook:  vo.DoubanBook{},
-			DoubanMovie: vo.DoubanMovie{},
+			Music: vo.Music{},
+			Video: vo.Video{},
 		}
 	}
 
@@ -278,14 +276,6 @@ func getContentWithExt(memo db.Memo, host string) string {
 			url = host + url
 		}
 		content += fmt.Sprintf("\n\n[%s](%s)", title, url)
-	}
-
-	// 处理豆瓣
-	if ext.DoubanBook.Url != "" {
-		content += fmt.Sprintf("\n\n[%s](%s)", ext.DoubanBook.Title, ext.DoubanBook.Url)
-	}
-	if ext.DoubanMovie.Url != "" {
-		content += fmt.Sprintf("\n\n[%s](%s)", ext.DoubanMovie.Title, ext.DoubanMovie.Url)
 	}
 
 	return content

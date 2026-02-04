@@ -45,8 +45,6 @@
         <upload-image-preview :imgs="state.imgs" :inDrawer="props.inDrawer" @remove-image="handleRemoveImage" @drag-image="handleDragImage"/>
         <music-preview v-if="state.music && state.music.id && state.music.type && state.music.server"
                        v-bind="state.music"/>
-        <douban-book-preview :book="doubanData" v-if="doubanType === 'book' && doubanData&& doubanData.title"/>
-        <douban-movie-preview :movie="doubanData" v-if="doubanType === 'movie' && doubanData&& doubanData.title"/>
         <video-preview-iframe v-if="['bilibili', 'youtube'].includes(state.video.type) && state.video.value" :url="state.video.value"/>
         <video-preview v-if="state.video.type === 'online' && state.video.value" :url="state.video.value"/>
         <external-url-preview :favicon="state.externalFavicon" :title="state.externalTitle" :url="state.externalUrl"/>
@@ -75,11 +73,6 @@
         </UButton>
         <UButton color="gray" variant="ghost" size="sm" @click="openMusicSlideover" title="音乐">
           <UIcon name="i-carbon-music" class="w-5 h-5"/>
-        </UButton>
-        <UButton color="gray" variant="ghost" size="sm" @click="openDoubanSlideover" title="豆瓣">
-          <svg class="w-5 h-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
-            <path d="M15.2735 15H5V7H19V15H17.3764L16.0767 19H21V21H3V19H7.6123L6.8 16.5L8.70211 15.882L9.71522 19H13.9738L15.2735 15ZM3.5 3H20.5V5H3.5V3ZM7 9V13H17V9H7Z"/>
-          </svg>
         </UButton>
         <UButton color="gray" variant="ghost" size="sm" @click="openLinkSlideover" title="链接">
           <UIcon name="i-carbon-link" class="w-5 h-5"/>
@@ -157,13 +150,6 @@
       v-model:artist="state.music.artist"
       v-model:open="isMusicSlideoverOpen"
       @confirm="handleMusicConfirm"
-    />
-
-    <DoubanEdit
-      v-model:type="doubanType"
-      v-model:data="doubanData"
-      v-model:open="isDoubanSlideoverOpen"
-      @confirm="handleDoubanConfirm"
     />
 
     <ExternalUrl
@@ -446,8 +432,6 @@
 <script setup lang="ts">
 import {useBreakpoints} from '@vueuse/core'
 import type {
-  DoubanBook,
-  DoubanMovie,
   ExtDTO,
   MemoVO,
   MetingMusicServer,
@@ -462,8 +446,6 @@ import AIChat from "~/components/AIChat.vue";
 import dayjs from "dayjs";
 import { useUpload } from "~/utils";
 
-const doubanType = ref<'book' | 'movie'>('book')
-const doubanData = ref<DoubanBook | DoubanMovie>({})
 const props = defineProps<{ id?: number, inDrawer?: boolean }>()
 const emit = defineEmits(['success', 'close'])
 const defaultState = {
@@ -490,8 +472,6 @@ const defaultState = {
     type: 'youtube' as VideoType,
     value: ""
   },
-  doubanBook: {} as DoubanBook,
-  doubanMovie: {} as DoubanMovie,
   tags: Array<string>(),
 }
 const selectedTags = ref<Array<string>>([])
@@ -520,8 +500,6 @@ const existTags = ref<string[]>([])
 
 const reset = () => {
   Object.assign(state, defaultState)
-  doubanData.value = {}
-  doubanType.value = 'book'
   selectedTags.value = []
   uploadedAudioUrl.value = ''
   musicTitle.value = ''
@@ -544,7 +522,6 @@ const hasContent = computed(() => {
     state.externalUrl.trim() ||
     (state.music.id && state.music.type && state.music.server) ||
     state.video.value ||
-    (doubanData.value && doubanData.value.title) ||
     state.location.trim() ||
     selectedLabel.value.length > 0
   )
@@ -560,7 +537,6 @@ const isTagSlideoverOpen = ref(false)
 const isLocationSlideoverOpen = ref(false)
 const isVideoSlideoverOpen = ref(false)
 const isMusicSlideoverOpen = ref(false)
-const isDoubanSlideoverOpen = ref(false)
 const isLinkSlideoverOpen = ref(false)
 const isAttachmentSlideoverOpen = ref(false)
 const isAISlideoverOpen = ref(false)
@@ -587,10 +563,6 @@ const openVideoSlideover = () => {
 
 const openMusicSlideover = () => {
   isMusicSlideoverOpen.value = true
-}
-
-const openDoubanSlideover = () => {
-  isDoubanSlideoverOpen.value = true
 }
 
 const openLinkSlideover = () => {
@@ -620,14 +592,6 @@ const handleMusicConfirm = (music: MusicDTO) => {
     toast.success("已添加音乐")
   } else {
     state.music = { ...defaultState.music }
-  }
-}
-
-const handleDoubanConfirm = ({ type, data }: { type: 'book' | 'movie', data: DoubanBook | DoubanMovie }) => {
-  doubanType.value = type
-  doubanData.value = data
-  if (data.title) {
-    toast.success("已添加豆瓣信息")
   }
 }
 
@@ -866,8 +830,6 @@ onMounted(async () => {
     const ext = JSON.parse(res.ext) as ExtDTO
     Object.assign(state.music, ext.music)
     Object.assign(state.video, ext.video)
-    doubanType.value = ext.doubanBook && ext.doubanBook.title ? 'book' : 'movie'
-    doubanData.value = doubanType.value === 'book' ? ext.doubanBook : ext.doubanMovie
     selectedLabel.value = res.tags ? res.tags.substring(0,res.tags.length-1).split(',') : []
     state.createdAt = dayjs(res.createdAt).format()
     
@@ -908,13 +870,11 @@ const applyAIContentFromChat = () => {
 const aiChatRef = ref<any>(null)
 
 const saveMemo = async () => {
-  const doubanKey = doubanType.value === 'book' ? 'doubanBook' : 'doubanMovie'
   await useMyFetch('/memo/save', {
     id: state.id,
     content: state.content,
     ext: {
       music: state.music.id ? state.music : {},
-      [doubanKey]: doubanData.value,
       video: state.video.value ? state.video : {},
     },
     pinned: state.pinned,
