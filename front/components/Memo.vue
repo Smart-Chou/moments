@@ -80,7 +80,7 @@
         <video-preview-iframe
           v-if="
             extJSON.video &&
-            ['bilibili', 'youtube'].includes(extJSON.video.type) &&
+            extJSON.video.type === 'bilibili' &&
             extJSON.video.value
           "
           :url="extJSON.video.value"

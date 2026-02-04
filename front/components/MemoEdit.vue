@@ -45,7 +45,7 @@
         <upload-image-preview :imgs="state.imgs" :inDrawer="props.inDrawer" @remove-image="handleRemoveImage" @drag-image="handleDragImage"/>
         <music-preview v-if="state.music && state.music.id && state.music.type && state.music.server"
                        v-bind="state.music"/>
-        <video-preview-iframe v-if="['bilibili', 'youtube'].includes(state.video.type) && state.video.value" :url="state.video.value"/>
+        <video-preview-iframe v-if="state.video.type === 'bilibili' && state.video.value" :url="state.video.value"/>
         <video-preview v-if="state.video.type === 'online' && state.video.value" :url="state.video.value"/>
         <external-url-preview :favicon="state.externalFavicon" :title="state.externalTitle" :url="state.externalUrl"/>
       </div>
@@ -60,7 +60,7 @@
       <!-- 在线功能按钮组 -->
       <div class="px-4 pb-4 flex flex-wrap gap-2 relative">
         <UButton color="gray" variant="ghost" size="sm" @click="toggleEmoji" title="表情">
-          <UIcon :name="emojiShow ? 'weui-keyboard-outlined' : 'i-weui-sticker-outlined'" class="w-5 h-5 text-[#9fc84a]"/>
+          <UIcon :name="emojiShow ? 'weui-keyboard-outlined' : 'i-weui-sticker-outlined'" class="w-5 h-5"/>
         </UButton>
         <!-- 表情面板 - 在按钮下方展示 -->
         <div v-if="emojiShow" class="absolute top-full left-0 mt-2 z-50 w-full">
@@ -125,7 +125,7 @@
         <div class="px-4 py-3 flex items-center justify-between cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors" @click="openPublishSlideover">
           <div class="flex items-center gap-2">
             <UIcon name="i-weui-more-outlined" class="w-5 h-5 text-gray-500"/>
-            <span class="text-gray-700 dark:text-gray-300">其他</span>
+            <span class="text-gray-700 dark:text-gray-300">更多</span>
           </div>
           <div class="flex items-center space-x-2">
             <span class="text-gray-500 dark:text-gray-400 text-sm">默认</span>
@@ -469,7 +469,7 @@ const defaultState = {
     artist: ''
   },
   video: {
-    type: 'youtube' as VideoType,
+    type: 'bilibili' as VideoType,
     value: ""
   },
   tags: Array<string>(),
@@ -573,9 +573,9 @@ const openLinkSlideover = () => {
 const handleVideoConfirm = (video: Video) => {
   if (video.value) {
     state.video = video
-    toast.success(`已添加${video.type === 'bilibili' ? 'B站' : video.type === 'youtube' ? 'Youtube' : ''}视频`)
+    toast.success(`已添加${video.type === 'bilibili' ? 'B站' : ''}视频`)
   } else {
-    state.video = { type: 'youtube', value: '' }
+    state.video = { type: 'bilibili', value: '' }
   }
 }
 
@@ -702,7 +702,7 @@ const removeImg = (index: number) => {
 }
 
 const clearVideo = () => {
-  state.video = { type: 'youtube', value: '' }
+  state.video = { type: 'bilibili', value: '' }
 }
 
 const clearLocalAudio = () => {
@@ -739,7 +739,7 @@ const confirmAttachments = () => {
 
 const clearAllAttachments = () => {
   state.imgs = ''
-  state.video = { type: 'youtube', value: '' }
+  state.video = { type: 'bilibili', value: '' }
   clearLocalAudio()
   isAttachmentSlideoverOpen.value = false
 }

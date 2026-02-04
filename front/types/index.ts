@@ -120,7 +120,7 @@ export type MusicDTO = {
 }
 
 export type Video = {
-    type: 'youtube' | 'bilibili' | 'online'
+    type: 'bilibili' | 'online'
     value: string
 }
 

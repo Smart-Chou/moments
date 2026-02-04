@@ -165,7 +165,7 @@ const hasMediaContent = computed(() => {
     (item.value.externalFavicon && item.value.externalTitle && item.value.externalUrl) ||
     (extJSON.value.music && extJSON.value.music.id) ||
     (extJSON.value.video && 
-      (['bilibili', 'youtube'].includes(extJSON.value.video.type) || extJSON.value.video.type === 'online') &&
+      (extJSON.value.video.type === 'bilibili' || extJSON.value.video.type === 'online') &&
       extJSON.value.video.value)
   );
 });

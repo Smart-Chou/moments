@@ -340,7 +340,7 @@ const hasMediaContent = (memoId: number): boolean => {
     (memo && memo.externalFavicon && memo.externalTitle && memo.externalUrl) ||
     (extJSON.music && extJSON.music.id) ||
     (extJSON.video && 
-      (['bilibili', 'youtube'].includes(extJSON.video.type) || extJSON.video.type === 'online') &&
+      (extJSON.video.type === 'bilibili' || extJSON.video.type === 'online') &&
       extJSON.video.value)
   );
 };
