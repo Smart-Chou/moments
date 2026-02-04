@@ -68,11 +68,11 @@
             <Emoji @selected="emojiSelected" @close="emojiShow=false" class="h-full"/>
           </div>
         </div>
-        <UButton color="gray" variant="ghost" size="sm" @click="openVideoSlideover" title="视频">
-          <UIcon name="i-carbon-video-player" class="w-5 h-5"/>
-        </UButton>
         <UButton color="gray" variant="ghost" size="sm" @click="openMusicSlideover" title="音乐">
           <UIcon name="i-carbon-music" class="w-5 h-5"/>
+        </UButton>
+        <UButton color="gray" variant="ghost" size="sm" @click="openVideoSlideover" title="视频">
+          <UIcon name="i-carbon-video-player" class="w-5 h-5"/>
         </UButton>
         <UButton color="gray" variant="ghost" size="sm" @click="openLinkSlideover" title="链接">
           <UIcon name="i-carbon-link" class="w-5 h-5"/>
