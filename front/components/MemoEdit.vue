@@ -399,10 +399,7 @@
     <USlideover v-model="isAISlideoverOpen" :ui="{ width: 'w-full max-w-md' }">
       <div class="h-full flex flex-col">
         <div class="flex items-center justify-between p-4 border-b border-gray-100 dark:border-gray-700">
-          <h3 class="text-lg font-medium flex items-center gap-2">
-            <UIcon name="i-heroicons-sparkles" class="w-5 h-5 text-purple-500"/>
-            AI润文
-          </h3>
+          <h3 class="text-lg font-medium flex items-center gap-2">AI 润文</h3>
           <div class="flex items-center gap-2">
             <UButton v-if="aiChatRef?.messages?.length > 0" color="gray" variant="ghost" size="xs" @click="aiChatRef?.clearHistory">
               <UIcon name="i-weui-delete-outlined" class="w-4 h-4 mr-1"/>

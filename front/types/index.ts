@@ -91,6 +91,9 @@ export type SysConfigVO = {
     oidcClientSecret: string
     oidcRedirectUri: string
     oidcScopes: string
+    enableAI: boolean
+    aiApiKey: string
+    aiApiUrl: string
 }
 
 

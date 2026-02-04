@@ -9,7 +9,7 @@ import { parseEmojis } from "./emoji"
 
 const global = useGlobalState()
 
-export const useMyFetch = async <T>(url: string, data?: any) => {
+export const useMyFetch = async <T>(url: string, data?: any, signal?: AbortSignal) => {
   const headers: Record<string, string> = {}
 
   const userinfo = global.value.userinfo
@@ -29,6 +29,7 @@ export const useMyFetch = async <T>(url: string, data?: any) => {
     method: "post",
     body: data,
     headers: headers,
+    signal: signal,
   })
 
   if (!res || res.code !== 0) {

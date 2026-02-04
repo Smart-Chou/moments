@@ -60,10 +60,12 @@
             <UIcon name="i-carbon-bot" class="w-5 h-5 text-white" />
           </div>
           <div class="bg-white dark:bg-gray-800 rounded-lg rounded-tl-none px-4 py-3 shadow-sm border border-gray-200 dark:border-gray-700">
-            <div class="flex space-x-2">
-              <div class="w-1.5 h-1.5 bg-gray-400 rounded-full animate-bounce" style="animation-delay: 0ms"></div>
-              <div class="w-1.5 h-1.5 bg-gray-400 rounded-full animate-bounce" style="animation-delay: 150ms"></div>
-              <div class="w-1.5 h-1.5 bg-gray-400 rounded-full animate-bounce" style="animation-delay: 300ms"></div>
+            <div v-if="enableThinking" class="flex items-center space-x-2">
+              <UIcon name="i-heroicons-sparkles" class="w-4 h-4 text-purple-500 animate-pulse"/>
+              <span class="text-sm text-gray-700 dark:text-gray-300">思考中...</span>
+            </div>
+            <div v-else class="flex items-center">
+              <div class="w-1.5 h-1.5 bg-gray-400 rounded-full animate-pulse"></div>
             </div>
           </div>
         </div>
@@ -82,6 +84,15 @@
           </UBadge>
         </div>
 
+        <!-- 深度思考开关 -->
+        <div class="flex items-center justify-between mb-3 px-1">
+          <div class="flex items-center gap-2">
+            <UIcon name="i-heroicons-sparkles" class="w-4 h-4 text-purple-500"/>
+            <span class="text-sm text-gray-700 dark:text-gray-300">深度思考</span>
+          </div>
+          <UToggle v-model="enableThinking" size="sm"/>
+        </div>
+
         <div class="flex flex-col space-y-3">
           <div class="flex space-x-3 relative">
             <UTextarea 
@@ -95,12 +106,23 @@
             />
             <div class="flex space-x-2 absolute right-2 bottom-2">
               <UButton 
+                v-if="!isLoading"
                 @click="sendMessage" 
-                :disabled="!userInput.trim() || isLoading" 
+                :disabled="!userInput.trim()" 
                 class="p-2 rounded-full text-white transition-all"
                 size="sm"
               >
                 <UIcon name="i-carbon-location-current" class="w-4 h-4" />
+              </UButton>
+              <UButton 
+                v-else
+                @click="cancelRequest" 
+                color="gray"
+                variant="ghost"
+                class="p-2 rounded-full transition-all"
+                size="sm"
+              >
+                取消
               </UButton>
             </div>
           </div>
@@ -138,10 +160,12 @@
           <UIcon name="i-carbon-bot" class="w-3 h-3 text-white" />
         </div>
         <div class="bg-white dark:bg-gray-800 rounded-lg rounded-tl-none px-3 py-2 shadow-sm border border-gray-200 dark:border-gray-700">
-          <div class="flex space-x-1.5">
-            <div class="w-1.5 h-1.5 bg-gray-400 rounded-full animate-bounce" style="animation-delay: 0ms"></div>
-            <div class="w-1.5 h-1.5 bg-gray-400 rounded-full animate-bounce" style="animation-delay: 150ms"></div>
-            <div class="w-1.5 h-1.5 bg-gray-400 rounded-full animate-bounce" style="animation-delay: 300ms"></div>
+          <div v-if="enableThinking" class="flex items-center space-x-1.5">
+            <UIcon name="i-heroicons-sparkles" class="w-4 h-4 text-purple-500 animate-pulse"/>
+            <span class="text-sm text-gray-700 dark:text-gray-300">思考中...</span>
+          </div>
+          <div v-else class="flex items-center">
+            <div class="w-1.5 h-1.5 bg-gray-400 rounded-full animate-pulse"></div>
           </div>
         </div>
       </div>
@@ -167,6 +191,15 @@
         </UBadge>
       </div>
 
+      <!-- 深度思考开关 -->
+      <div class="flex items-center justify-between mb-3 px-1">
+        <div class="flex items-center gap-2">
+          <UIcon name="i-heroicons-sparkles" class="w-4 h-4 text-purple-500"/>
+          <span class="text-sm text-gray-700 dark:text-gray-300">深度思考</span>
+        </div>
+        <UToggle v-model="enableThinking" size="sm"/>
+      </div>
+
       <div class="flex gap-2">
         <UTextarea 
           v-model="userInput" 
@@ -180,12 +213,21 @@
           }"
         />
         <UButton 
+          v-if="!isLoading"
           @click="sendMessage" 
-          :disabled="!userInput.trim() || isLoading" 
+          :disabled="!userInput.trim()" 
           color="primary"
           class="self-end"
         >
           <UIcon name="i-carbon-send" class="w-4 h-4" />
+        </UButton>
+        <UButton 
+          v-else
+          @click="cancelRequest" 
+          color="gray"
+          class="self-end"
+        >
+          <UIcon name="i-carbon-stop-filled-alt" class="w-4 h-4" />
         </UButton>
       </div>
     </div>
@@ -207,7 +249,9 @@ const messages = ref<Array<{role: string, content: string}>>([]);
 const userInput = ref('');
 const isLoading = ref(false);
 const lastAIResponse = ref('');
+const enableThinking = ref(false);
 const chatContainer = ref<HTMLElement | null>(null);
+const abortController = ref<AbortController | null>(null);
 
 // 滚动到最新消息
 const scrollToBottom = () => {
@@ -285,6 +329,9 @@ const sendMessage = async () => {
   userInput.value = '';
   isLoading.value = true;
 
+  // 创建 AbortController 用于取消请求
+  abortController.value = new AbortController();
+
   try {
     // 构建请求
     const requestMessages = messages.value.map(msg => ({
@@ -294,8 +341,9 @@ const sendMessage = async () => {
 
     // 调用AI对话API
     const response = await useMyFetch<any>('/ai/chat', {
-      messages: requestMessages
-    });
+      messages: requestMessages,
+      thinking: enableThinking.value
+    }, abortController.value.signal);
 
     if (response && response.message && response.message.content) {
       // 添加AI回复
@@ -312,10 +360,24 @@ const sendMessage = async () => {
     } else {
       toast.error("AI回复失败");
     }
-  } catch (error) {
-    console.error("AI对话错误:", error);
-    toast.error("AI对话失败，请稍后重试");
+  } catch (error: any) {
+    if (error.name === 'AbortError' || error.message?.includes('aborted')) {
+      toast.info("已取消思考");
+    } else {
+      console.error("AI对话错误:", error);
+      toast.error("AI对话失败，请稍后重试");
+    }
   } finally {
+    isLoading.value = false;
+    abortController.value = null;
+  }
+};
+
+// 取消请求
+const cancelRequest = () => {
+  if (abortController.value) {
+    abortController.value.abort();
+    abortController.value = null;
     isLoading.value = false;
   }
 };

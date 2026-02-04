@@ -93,7 +93,7 @@ func (a AIHandler) AIPolish(c echo.Context) error {
 
 	// 构建请求体
 	reqBody := map[string]interface{}{
-		"model": "glm-4-flash", // 使用智谱AI的模型
+		"model": "glm-4.7-flash", // 使用智谱AI的模型
 		"messages": []map[string]string{
 			{
 				"role":    "system",
@@ -104,6 +104,13 @@ func (a AIHandler) AIPolish(c echo.Context) error {
 				"content": fmt.Sprintf("请润色以下内容：\n%s", request.Content),
 			},
 		},
+	}
+
+	// 如果请求中启用了深度思考，添加thinking参数
+	if request.Thinking {
+		reqBody["thinking"] = map[string]string{
+			"type": "enabled",
+		}
 	}
 
 	reqBodyBytes, err := json.Marshal(reqBody)
@@ -144,6 +151,7 @@ func (a AIHandler) AIPolish(c echo.Context) error {
 	var aiResponse struct {
 		Choices []struct {
 			Message struct {
+				Role    string `json:"role"`
 				Content string `json:"content"`
 			} `json:"message"`
 		} `json:"choices"`
@@ -246,8 +254,15 @@ func (a AIHandler) AIChat(c echo.Context) error {
 	}
 
 	reqBody := map[string]interface{}{
-		"model":    "glm-4-flash", // 使用智谱AI的模型
+		"model":    "glm-4.7-flash", // 使用智谱AI的模型
 		"messages": messages,
+	}
+
+	// 如果请求中启用了深度思考，添加thinking参数
+	if request.Thinking {
+		reqBody["thinking"] = map[string]string{
+			"type": "enabled",
+		}
 	}
 
 	reqBodyBytes, err := json.Marshal(reqBody)
