@@ -1,7 +1,7 @@
 <template>
   <!-- 全屏弹框模式 -->
   <div v-if="!embedded" class="fixed inset-0 bg-gradient-to-br from-gray-900/80 to-black/90 flex items-center justify-center z-50" @click="closeDialog">
-    <div class="bg-white dark:bg-gray-900 rounded-lg w-full max-w-lg overflow-hidden flex flex-col shadow-2xl mx-2" @click.stop>
+    <div class="bg-white dark:bg-gray-900 rounded-lg w-full max-w-md overflow-hidden flex flex-col shadow-2xl mx-2" @click.stop>
       <!-- 标题栏 -->
       <div class="p-4 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-gray-800 dark:to-gray-900">
         <div class="flex items-center space-x-3">

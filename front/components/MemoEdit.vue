@@ -13,7 +13,7 @@
     <!-- 输入区 + 附件预览 + 上传按钮 + 功能按钮 -->
     <div class="bg-white dark:bg-gray-800 rounded-xl overflow-visible">
       <div class="p-4 relative">
-        <div v-if="state.content" class="absolute right-4 top-4 z-10">
+        <div v-if="state.content" class="absolute right-1 top-1 z-10">
           <UIcon
             name="i-carbon-close-filled"
             class="w-5 h-5 text-gray-300 hover:text-gray-500 cursor-pointer transition-colors"
@@ -396,7 +396,7 @@
     </USlideover>
 
     <!-- AI润文 Slideover -->
-    <USlideover v-model="isAISlideoverOpen" :ui="{ width: 'w-full max-w-lg' }">
+    <USlideover v-model="isAISlideoverOpen" :ui="{ width: 'w-full max-w-md' }">
       <div class="h-full flex flex-col">
         <div class="flex items-center justify-between p-4 border-b border-gray-100 dark:border-gray-700">
           <h3 class="text-lg font-medium flex items-center gap-2">
