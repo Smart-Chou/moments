@@ -13,22 +13,11 @@
           <template #onlineUrl="{ item }">
             <div class="space-y-4 pt-2">
               <div class="bg-gray-50 dark:bg-gray-800 rounded-lg p-4 space-y-3">
-                <div class="text-xs text-gray-400">嵌入b站视频</div>
+                <div class="text-xs text-gray-400">嵌入B站视频</div>
                 <UInput type="text" size="sm" v-model="bilibiliUrl" placeholder="输入B站视频链接">
                   <template #leading>
                     <svg xmlns="http://www.w3.org/2000/svg" x="0px" y="0px" width="20" height="20" viewBox="0 0 48 48">
                       <path fill="#1e88e5" d="M36.5,12h-7.086l3.793-3.793c0.391-0.391,0.391-1.023,0-1.414s-1.023-0.391-1.414,0L26.586,12 h-5.172l-5.207-5.207c-0.391-0.391-1.023-0.391-1.414,0s-0.391,1.023,0,1.414L18.586,12H12.5C9.467,12,7,14.467,7,17.5v15 c0,3.033,2.467,5.5,5.5,5.5h2c0,0.829,0.671,1.5,1.5,1.5s1.5-0.671,1.5-1.5h14c0,0.829,0.671,1.5,1.5,1.5s1.5-0.671,1.5-1.5h2 c3.033,0,5.5-2.467,5.5-5.5v-15C42,14.467,39.533,12,36.5,12z"/>
-                    </svg>
-                  </template>
-                </UInput>
-              </div>
-              <div class="bg-gray-50 dark:bg-gray-800 rounded-lg p-4 space-y-3">
-                <div class="text-xs text-gray-400">嵌入Youtube视频</div>
-                <UInput type="text" size="sm" v-model="youtubeUrl" placeholder="输入Youtube视频链接">
-                  <template #leading>
-                    <svg xmlns="http://www.w3.org/2000/svg" x="0px" y="0px" width="20" height="20" viewBox="0 0 48 48">
-                      <path fill="#FF3D00" d="M43.2,33.9c-0.4,2.1-2.1,3.7-4.2,4c-3.3,0.5-8.8,1.1-15,1.1c-6.1,0-11.6-0.6-15-1.1c-2.1-0.3-3.8-1.9-4.2-4C4.4,31.6,4,28.2,4,24c0-4.2,0.4-7.6,0.8-9.9c0.4-2.1,2.1-3.7,4.2-4C12.3,9.6,17.8,9,24,9c6.2,0,11.6,0.6,15,1.1c2.1,0.3,3.8,1.9,4.2,4c0.4,2.3,0.9,5.7,0.9,9.9C44,28.2,43.6,31.6,43.2,33.9z"/>
-                      <path fill="#FFF" d="M20 31L20 17 32 24z"/>
                     </svg>
                   </template>
                 </UInput>
@@ -78,11 +67,10 @@ import { useUpload, parseVideoUrl } from "~/utils";
 const emit = defineEmits(['confirm'])
 
 const video = defineModel<Video>('video', {
-  default: () => ({ type: 'youtube' as VideoType, value: '' })
+  default: () => ({ type: 'bilibili' as VideoType, value: '' })
 })
 const isOpen = defineModel<boolean>('open', { default: false })
 
-const youtubeUrl = ref('')
 const bilibiliUrl = ref('')
 const onlineUrl = ref('')
 const progress = ref(0)
@@ -101,9 +89,7 @@ const items = [{
 }]
 
 watch(() => video.value, () => {
-  if (video.value.type === 'youtube') {
-    youtubeUrl.value = video.value.value
-  } else if (video.value.type === 'bilibili') {
+  if (video.value.type === 'bilibili') {
     bilibiliUrl.value = video.value.value
   } else if (video.value.type === 'online') {
     onlineUrl.value = video.value.value
@@ -138,10 +124,6 @@ const handleUploadVideo = async (event: Event) => {
 }
 
 const emitUrl = (type: VideoType, value: string) => {
-  if (type !== 'youtube') {
-    youtubeUrl.value = ''
-  }
-
   if (type !== 'bilibili') {
     bilibiliUrl.value = ''
   }
@@ -157,12 +139,7 @@ const emitUrl = (type: VideoType, value: string) => {
 }
 
 const confirm = () => {
-  const result = parseVideoUrl(bilibiliUrl.value, youtubeUrl.value)
-
-  if (bilibiliUrl.value.trim() && youtubeUrl.value.trim()) {
-    toast.warning("请勿同时填写两个地址")
-    return
-  }
+  const result = parseVideoUrl(bilibiliUrl.value)
 
   if (result) {
     emitUrl(result.type, result.value)
@@ -176,12 +153,8 @@ const confirm = () => {
     return
   }
 
-  if (bilibiliUrl.value.trim() || youtubeUrl.value.trim()) {
-    if (bilibiliUrl.value.trim()) {
-      toast.warning("无效的B站视频地址")
-    } else {
-      toast.warning("无效的Youtube视频地址")
-    }
+  if (bilibiliUrl.value.trim()) {
+    toast.warning("无效的B站视频地址")
     return
   }
 
@@ -189,14 +162,13 @@ const confirm = () => {
 }
 
 const reset = () => {
-  youtubeUrl.value = ''
   bilibiliUrl.value = ''
   onlineUrl.value = ''
   progress.value = 0
   filename.value = ''
 
   emit('confirm', {
-    type: 'youtube',
+    type: 'bilibili',
     value: ""
   })
 }

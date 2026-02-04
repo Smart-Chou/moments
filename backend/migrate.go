@@ -171,10 +171,6 @@ func migrateTo3(tx *gorm.DB, log zerolog.Logger) {
 				ext.Video.Type = "online"
 				ext.Video.Value = value.(string)
 			}
-			if value, exist := extMap["youtubeUrl"]; exist && value != "" {
-				ext.Video.Type = "youtube"
-				ext.Video.Value = value.(string)
-			}
 			if memo.BilibiliUrl != "" {
 				ext.Video.Type = "bilibili"
 				ext.Video.Value = fmt.Sprintf("<iframe src=\"%s\" scrolling=\"no\" border=\"0\" frameborder=\"no\" framespacing=\"0\" allowfullscreen=\"true\"></iframe>", memo.BilibiliUrl)
@@ -232,10 +228,6 @@ func migrateIframeVideoUrl(tx *gorm.DB, log zerolog.Logger) {
 	tx.Find(&memos)
 
 	bilibiliUrlReg := regexp.MustCompile(`src=['"](?:https?:)?(?:\/)*([^'"]+)['"]`)
-	youtubeUrlRegList := []*regexp.Regexp{
-		regexp.MustCompile(`v=([^&#]+)`),
-		regexp.MustCompile(`youtu\.be\/([^\/\?]+)`),
-	}
 
 	for _, memo := range memos {
 		var ext vo.MemoExt
@@ -252,20 +244,10 @@ func migrateIframeVideoUrl(tx *gorm.DB, log zerolog.Logger) {
 		// 	ext.Video.Value = `//player.bilibili.com/player.html?isOutside=true&aid=123&bvid=FDA1FAD&cid=123&p=1`
 		// 	ext.Video.Value = `https://player.bilibili.com/player.html?isOutside=true&aid=123&bvid=FDA1FAD&cid=123&p=1`
 		// }
-
-		// if ext.Video.Value != "" {
-		// 	ext.Video.Type = "youtube"
-		// 	ext.Video.Value = "https://www.youtube.com/watch?v=hacdT_G2Ara&q=123"
-		// 	ext.Video.Value = "https://youtu.be/hacdT_G2Ara?si=aa_a_a_aaa"
-		// 	ext.Video.Value = "https://youtu.be/hacdT_G2Ara"
-		// 	ext.Video.Value = "//www.youtube.com/embed/hacdT_G2Ara"
-		// 	ext.Video.Value = "https://www.youtube.com/embed/hacdT_G2Ara"
-		// }
 		// 测试数据结束
 
 		if ext.Video.Value == "" ||
-			strings.HasPrefix(ext.Video.Value, "https://player.bilibili.com/player.html") ||
-			strings.HasPrefix(ext.Video.Value, "https://www.youtube.com/embed") {
+			strings.HasPrefix(ext.Video.Value, "https://player.bilibili.com/player.html") {
 			continue
 		}
 
@@ -280,19 +262,6 @@ func migrateIframeVideoUrl(tx *gorm.DB, log zerolog.Logger) {
 			}
 
 			ext.Video.Value = fmt.Sprintf(`https://%s`, matchResult[1])
-		} else if ext.Video.Type == "youtube" {
-			for _, youtubeUrlReg := range youtubeUrlRegList {
-				matchResult := youtubeUrlReg.FindStringSubmatch(ext.Video.Value)
-				if matchResult == nil {
-					continue
-				}
-
-				ext.Video.Value = fmt.Sprintf(
-					`https://www.youtube.com/embed/%s`,
-					matchResult[1],
-				)
-				break
-			}
 		} else {
 			log.Info().Msgf("视频地址无需迁移")
 			continue

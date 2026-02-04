@@ -30,7 +30,7 @@ type MemoExt struct {
 }
 
 type Video struct {
-	Type  string `json:"type,omitempty"`  //视频类型,online:在线视频,youtube,bilibili
+	Type  string `json:"type,omitempty"`  //视频类型,online:在线视频,bilibili
 	Value string `json:"value,omitempty"` //视频地址
 }
 

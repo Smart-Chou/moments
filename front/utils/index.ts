@@ -298,21 +298,6 @@ export const getGuestId = async () => {
 };
 
 // 视频URL解析相关
-export const youtubeUrlTemplateList = [
-  {
-    reg: /src=['"](?:https?:)?(?:\/)*([^'"]+)['"]/,
-    template: 'https://@{placeholder}',
-  },
-  {
-    reg: /v=([^&#]+)/,
-    template: 'https://www.youtube.com/embed/@{placeholder}',
-  },
-  {
-    reg: /youtu\.be\/([^\/\?]+)/,
-    template: 'https://www.youtube.com/embed/@{placeholder}',
-  },
-]
-
 export const bilibiliUrlTemplateList = [
   {
     reg: /src=['"](?:https?:)?(?:\/)*([^'"]+)['"]/,
@@ -328,13 +313,9 @@ export const bilibiliUrlTemplateList = [
   },
 ]
 
-export type VideoParseResult = { type: 'bilibili' | 'youtube'; value: string } | null
+export type VideoParseResult = { type: 'bilibili'; value: string } | null
 
-export const parseVideoUrl = (bilibiliUrl: string, youtubeUrl: string): VideoParseResult => {
-  if (bilibiliUrl.trim() && youtubeUrl.trim()) {
-    return null
-  }
-
+export const parseVideoUrl = (bilibiliUrl: string): VideoParseResult => {
   if (bilibiliUrl.trim()) {
     if (bilibiliUrl.startsWith('https://player.bilibili.com/player.html')) {
       return { type: 'bilibili', value: bilibiliUrl }
@@ -346,23 +327,6 @@ export const parseVideoUrl = (bilibiliUrl: string, youtubeUrl: string): VideoPar
       if (matchedValue) {
         const url = template.replace('@{placeholder}', matchedValue)
         return { type: 'bilibili', value: url }
-      }
-    }
-
-    return null
-  }
-
-  if (youtubeUrl.trim()) {
-    if (youtubeUrl.startsWith('https://www.youtube.com/embed')) {
-      return { type: 'youtube', value: youtubeUrl }
-    }
-
-    for (const youtubeUrlTemplate of youtubeUrlTemplateList) {
-      const { reg, template } = youtubeUrlTemplate
-      const [_, matchedValue] = youtubeUrl.match(reg) || []
-      if (matchedValue) {
-        const url = template.replace('@{placeholder}', matchedValue)
-        return { type: 'youtube', value: url }
       }
     }
 

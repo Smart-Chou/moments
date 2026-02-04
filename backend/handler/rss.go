@@ -268,8 +268,6 @@ func getContentWithExt(memo db.Memo, host string) string {
 			title = "在线视频"
 		case "bilibili":
 			title = "Bilibili视频"
-		case "youtube":
-			title = "Youtube视频"
 		}
 		url = ext.Video.Value
 		if ext.Video.Type == "online" && url[:7] == "/upload" {
