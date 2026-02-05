@@ -416,6 +416,34 @@ type externalWebsite struct {
 	Title   string `json:"title,omitempty"`   //标题
 }
 
+// ViewMemo godoc
+//
+//	@Tags		Memo
+//	@Summary	增加memo访问量
+//	@Accept		json
+//	@Produce	json
+//	@Param		id	query		int	true	"memoID"
+//	@Success	200
+//	@Router		/api/memo/view [post]
+func (m MemoHandler) ViewMemo(c echo.Context) error {
+	id, err := strconv.Atoi(c.QueryParam("id"))
+	if err != nil {
+		return FailResp(c, ParamError)
+	}
+
+	var memo db.Memo
+	if err = m.base.db.First(&memo, id).Error; errors.Is(err, gorm.ErrRecordNotFound) {
+		return FailResp(c, ParamError)
+	}
+
+	// 增加访问量
+	if err = m.base.db.Model(&memo).Update("viewCount", memo.ViewCount+1).Error; err != nil {
+		m.base.log.Error().Msgf("增加访问量失败: %s", err)
+	}
+
+	return SuccessResp(c, h{})
+}
+
 // GetFaviconAndTitle godoc
 //
 //	@Tags		Memo

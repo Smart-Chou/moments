@@ -104,15 +104,21 @@
       </div>
 
       <div class="flex justify-between items-center relative">
-        <div class="flex text-xs text-[#9DA4B0]">
-          {{
-            sysConfig.timeFormat === "timeAgo"
-              ? $dayjs(item.createdAt).fromNow()
-              : $dayjs(item.createdAt).format("YYYY-MM-DD HH:mm")
-          }}
-          {{
-            $dayjs(item.createdAt).isAfter($dayjs()) ? '，未到发布时间，仅自己可见' : ''
-          }}
+        <div class="flex text-xs text-[#9DA4B0] items-center gap-2">
+          <span>
+            {{
+              sysConfig.timeFormat === "timeAgo"
+                ? $dayjs(item.createdAt).fromNow()
+                : $dayjs(item.createdAt).format("YYYY-MM-DD HH:mm")
+            }}
+            {{
+              $dayjs(item.createdAt).isAfter($dayjs()) ? '，未到发布时间，仅自己可见' : ''
+            }}
+          </span>
+          <span v-if="isDetailPage" class="flex items-center gap-0.5">
+            <div class="w-[2px] h-[2px] bg-gray-400 rounded-full mr-1"></div>
+            {{ formatViewCount(item.viewCount) }} 阅读
+          </span>
         </div>
         <div
           @click="showToolbar = !showToolbar"
@@ -301,6 +307,18 @@ const visibleLikeInfo = computed(() => {
   if (!likeInfo.value) return [];
   return likeInfo.value.filter(info => info.name && info.name !== info.id);
 });
+
+// 格式化阅读量
+const formatViewCount = (count: number | undefined) => {
+  if (!count) return '0';
+  if (count >= 10000) {
+    return (count / 10000).toFixed(1).replace(/\.0$/, '') + 'w';
+  }
+  if (count >= 1000) {
+    return (count / 1000).toFixed(1).replace(/\.0$/, '') + 'k';
+  }
+  return count.toString();
+};
 
 const guestLikeNum = computed(() => {
   if (!likeInfo.value) return 0;

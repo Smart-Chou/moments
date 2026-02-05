@@ -44,6 +44,7 @@ export type  MemoVO = {
     tags: string
     displayYear?: string | null
     displayDate?: string | null
+    viewCount?: number
 }
 
 export type UserVO = {
