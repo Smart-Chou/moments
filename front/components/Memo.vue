@@ -115,7 +115,7 @@
               $dayjs(item.createdAt).isAfter($dayjs()) ? '，未到发布时间，仅自己可见' : ''
             }}
           </span>
-          <span v-if="isDetailPage" class="flex items-center gap-0.5">
+          <span v-if="isDetailPage && item.viewCount" class="flex items-center gap-0.5">
             <div class="w-[2px] h-[2px] bg-gray-400 rounded-full mr-1"></div>
             {{ formatViewCount(item.viewCount) }} 阅读
           </span>
@@ -309,8 +309,7 @@ const visibleLikeInfo = computed(() => {
 });
 
 // 格式化阅读量
-const formatViewCount = (count: number | undefined) => {
-  if (!count) return '0';
+const formatViewCount = (count: number) => {
   if (count >= 10000) {
     return (count / 10000).toFixed(1).replace(/\.0$/, '') + 'w';
   }
