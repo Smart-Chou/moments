@@ -1,7 +1,8 @@
 <template>
   <div
     v-if="$route.path !== '/new' && $route.path.indexOf('/edit/') < 0"
-    class="header relative mb-14"
+    :class="{ 'mb-14': $route.path.indexOf('/memo/') < 0 }"
+    class="header relative"
   >
     <div
       v-if="$route.path !== '/'"
@@ -230,22 +231,34 @@
       </div>
     </div>
     <img class="header-img w-full" :src="props.user.coverUrl" alt="" />
-    <div class="absolute right-2 bottom-[-40px]">
-      <div class="userinfo flex flex-col">
-        <div class="flex flex-row items-center gap-4 justify-end">
-          <NuxtLink to="/" class="username text-lg font-bold text-white hover:text-primary-200 transition-colors">
-            {{ props.user.nickname }}
-          </NuxtLink>
-          <img
-            :src="props.user.avatarUrl"
-            class="avatar w-[70px] h-[70px] rounded-xl"
-          />
-        </div>
-        <div class="slogon text-gray truncate w-full text-end text-xs mt-2">
-          {{ props.user.slogan }}
-        </div>
+    <div v-if="$route.path.indexOf('/memo/') >= 0" class="absolute bottom-4 left-0 flex items-center gap-2 bg-black/30 backdrop-blur-sm px-3 py-1.5 rounded-tr-full rounded-br-full">
+      <span class="flex items-center text-sm font-medium text-gray-300">
+        <img :src="props.user.avatarUrl" alt="Avatar" class="w-4 h-4 mr-2" />
+        {{ props.user.nickname }}
+      </span>
+      <div v-if="memoItem && memoItem.viewCount" class="flex items-center">
+        <div class="w-[2px] h-[2px] bg-gray-400 rounded-full mr-2"></div>
+        <span class="text-xs text-[#9DA4B0]">{{ formatViewCount(memoItem.viewCount) }} 阅读</span>
       </div>
     </div>
+    <template v-if="$route.path.indexOf('/memo/') < 0">
+      <div class="absolute right-2 bottom-[-40px]">
+        <div class="userinfo flex flex-col">
+          <div class="flex flex-row items-center gap-4 justify-end">
+            <NuxtLink to="/" class="username text-lg font-bold text-white hover:text-primary-200 transition-colors">
+              {{ props.user.nickname }}
+            </NuxtLink>
+            <img
+              :src="props.user.avatarUrl"
+              class="avatar w-[70px] h-[70px] rounded-xl"
+            />
+          </div>
+          <div class="slogon text-gray truncate w-full text-end text-xs mt-2">
+            {{ props.user.slogan }}
+          </div>
+        </div>
+      </div>
+    </template>
     <MessageBox v-if="$route.path === '/' && global.userinfo.token" />
     <LoginReg v-model="loginReg" />
 
@@ -439,6 +452,17 @@ const handleMemoSuccess = async () => {
 const openSearchDrawer = () => {
   const showSearchDrawer = useState<boolean>('showSearchDrawer');
   showSearchDrawer.value = true;
+};
+
+// 格式化阅读量
+const formatViewCount = (count: number) => {
+  if (count >= 10000) {
+    return (count / 10000).toFixed(1).replace(/\.0$/, '') + 'w';
+  }
+  if (count >= 1000) {
+    return (count / 1000).toFixed(1).replace(/\.0$/, '') + 'k';
+  }
+  return count.toString();
 };
 </script>
 

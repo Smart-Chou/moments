@@ -3,15 +3,16 @@
     class="relative flex gap-4 text-[15px] dark:bg-neutral-800 p-4"
     :class="[item.pinned ? 'bg-slate-100 dark:bg-neutral-700' : '']"
   >
-    <div class="avatar">
+    <div v-if="!isDetailPage" class="avatar">
       <NuxtLink
-        :to="isDetailPage ? '' : `/memo/${item.id}`"
+        :to="`/memo/${item.id}`"
       >
         <UAvatar :src="item.user.avatarUrl" alt="Avatar" />
       </NuxtLink>
     </div>
     <div class="flex flex-col gap-1 flex-1">
       <div
+        v-if="!isDetailPage"
         class="username text-[#576b95] mb-1 dark:text-white flex justify-between"
       >
         <NuxtLink class="cursor-pointer" :to="`/user/${item.user.id}`">
@@ -26,7 +27,7 @@
           />
         </div>
       </div>
-      <div class="mb-2">
+      <div class="mb-2 relative">
         <div :style="getMemoMaxHeightStyle()" class="overflow-hidden">
           <div
             class="markdown-content"
@@ -40,6 +41,42 @@
           @click="doShowMore"
         >
           {{ getMemoMaxHeightStyle() === "" ? "收起" : "全文" }}
+        </div>
+        <div class="flex flex-col gap-2 mt-2">
+          <external-url-preview
+            v-if="
+              item.externalFavicon && item.externalTitle && item.externalUrl
+            "
+            :favicon="item.externalFavicon"
+            :title="item.externalTitle"
+            :url="item.externalUrl"
+          />
+          <upload-image-preview
+            :imgs="item.imgs"
+            :imgConfigs="item.imgConfigs"
+            :memo-id="item.id"
+          />
+
+          <music-preview
+            v-if="extJSON.music && extJSON.music.id"
+            v-bind="extJSON.music"
+          />
+          <video-preview-iframe
+            v-if="
+              extJSON.video &&
+              extJSON.video.type === 'bilibili' &&
+              extJSON.video.value
+            "
+            :url="extJSON.video.value"
+          />
+          <video-preview
+            v-if="
+              extJSON.video &&
+              extJSON.video.type === 'online' &&
+              extJSON.video.value
+            "
+            :url="extJSON.video.value"
+          />
         </div>
         <div v-if="tags.length > 0" class="flex flex-wrap gap-2 mt-3">
           <span v-for="(tag, index) in tags" :key="`tag-${index}`">
@@ -58,51 +95,6 @@
         </div>
       </div>
 
-      <div class="flex flex-col gap-2">
-        <external-url-preview
-          v-if="
-            item.externalFavicon && item.externalTitle && item.externalUrl
-          "
-          :favicon="item.externalFavicon"
-          :title="item.externalTitle"
-          :url="item.externalUrl"
-        />
-        <upload-image-preview
-          :imgs="item.imgs"
-          :imgConfigs="item.imgConfigs"
-          :memo-id="item.id"
-        />
-
-        <music-preview
-          v-if="extJSON.music && extJSON.music.id"
-          v-bind="extJSON.music"
-        />
-        <video-preview-iframe
-          v-if="
-            extJSON.video &&
-            extJSON.video.type === 'bilibili' &&
-            extJSON.video.value
-          "
-          :url="extJSON.video.value"
-        />
-        <video-preview
-          v-if="
-            extJSON.video &&
-            extJSON.video.type === 'online' &&
-            extJSON.video.value
-          "
-          :url="extJSON.video.value"
-        />
-      </div>
-
-      <div
-        v-if="location"
-        class="text-[#576b95] font-medium dark:text-white text-xs mt-2 mb-1 select-none flex items-center gap-0.5"
-      >
-        <UIcon name="i-carbon-location" />
-        <span>{{ location }}</span>
-      </div>
-
       <div class="flex justify-between items-center relative">
         <div class="flex text-xs text-[#9DA4B0] items-center gap-2">
           <span>
@@ -115,10 +107,13 @@
               $dayjs(item.createdAt).isAfter($dayjs()) ? '，未到发布时间，仅自己可见' : ''
             }}
           </span>
-          <span v-if="isDetailPage && item.viewCount" class="flex items-center gap-0.5">
-            <div class="w-[2px] h-[2px] bg-gray-400 rounded-full mr-1"></div>
-            {{ formatViewCount(item.viewCount) }} 阅读
-          </span>
+          <div
+            v-if="location"
+            class="text-[#576b95] font-medium dark:text-white text-xs select-none flex items-center gap-0.5"
+          >
+            <UIcon name="i-carbon-location" />
+            <span>{{ location }}</span>
+          </div>
         </div>
         <div
           @click="showToolbar = !showToolbar"

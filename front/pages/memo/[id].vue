@@ -1,11 +1,6 @@
 <template>
-  <div class="min-h-screen flex flex-col">
-    <Header v-if="memo && memo.user" v-bind:user="memo.user" v-bind:memo-item="memo"/>
-
-    <div class="flex-1">
-      <Memo v-if="memo" v-bind:memo="memo"/>
-    </div>
-  </div>
+  <Header v-if="memo && memo.user" v-bind:user="memo.user" v-bind:memo-item="memo"/>
+  <Memo v-if="memo" v-bind:memo="memo"/>
 </template>
 
 <script setup lang="ts">
