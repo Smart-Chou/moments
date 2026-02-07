@@ -6,31 +6,36 @@
     <Footer />
   </div>
 
+  <!-- PC端返回顶部按钮 -->
   <div
     title="到顶部"
-    v-if="y > 200"
+    v-if="y > 300"
     @click="y = 0"
-    class="hidden md:block bottom-[20%] sm:right-[20%] md:right-[10%] lg:right-[15%] xl:right-[20%] 2xl:right-[28%] fixed items-center justify-center"
+    class="hidden md:flex fixed bottom-8 right-8 z-50"
   >
-    <UIcon
-      name="i-lets-icons-expand-top-stop"
-      class="w-10 h-10 text-gray-500 cursor-pointer"
-    ></UIcon>
+    <div
+      class="w-12 h-12 rounded-full bg-white dark:bg-gray-800 shadow-lg hover:shadow-xl transition-all duration-300 flex items-center justify-center cursor-pointer group border border-gray-200 dark:border-gray-700 hover:-translate-y-1"
+    >
+      <UIcon
+        name="i-lets-icons-expand-top-stop"
+        class="w-6 h-6 text-gray-500 dark:text-gray-400 group-hover:text-[#9fc84a] transition-colors duration-300"
+      ></UIcon>
+    </div>
   </div>
 
   <div class="md:hidden relative">
-    <!-- 返回顶部按钮 -->
+    <!-- 移动端返回顶部按钮 -->
     <div
-      v-if="y > 300"
+      v-if="y > 400"
       @click="y = 0"
-      class="right-4 bottom-20 fixed flex items-center justify-center"
+      class="fixed right-4 bottom-24 z-50"
     >
       <div
-        class="dark:bg-gray-900/85 rounded-full bg-slate-50 w-10 h-10 flex items-center justify-center shadow-xl"
+        class="w-11 h-11 rounded-full bg-white dark:bg-gray-800 shadow-lg hover:shadow-xl transition-all duration-300 flex items-center justify-center cursor-pointer border border-gray-200 dark:border-gray-700 active:scale-95"
       >
         <UIcon
           name="i-lets-icons-expand-top-stop"
-          class="w-6 h-6 text-[#9fc84a] cursor-pointer"
+          class="w-5 h-5 text-gray-500 dark:text-gray-400"
         ></UIcon>
       </div>
     </div>
