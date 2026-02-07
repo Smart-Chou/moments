@@ -42,7 +42,7 @@
       <UPopover
         v-if="$route.path.indexOf('/memo/') >= 0 && memoItem && (global.userinfo.id === 1 || (memoItem && global.userinfo.id === memoItem.userId))"
         v-model:open="moreToolbar"
-        :popper="{ placement: 'bottom-end', strategy: 'fixed' }"
+        :popper="{ placement: 'bottom-end', strategy: 'absolute' }"
       >
         <UIcon
           name="i-weui-more-filled"
@@ -231,9 +231,9 @@
       </div>
     </div>
     <img class="header-img w-full" :src="props.user.coverUrl" alt="" />
-    <div v-if="$route.path.indexOf('/memo/') >= 0" class="absolute bottom-4 left-0 flex items-center gap-2 bg-black/30 backdrop-blur-sm px-3 py-1.5 rounded-tr-full rounded-br-full">
+    <div v-if="$route.path.indexOf('/memo/') >= 0" class="absolute bottom-4 right-0 flex items-center gap-2 bg-black/30 backdrop-blur-sm px-3 py-1.5 rounded-tl-full rounded-bl-full">
       <span class="flex items-center text-sm font-medium text-gray-300">
-        <img :src="props.user.avatarUrl" alt="Avatar" class="w-4 h-4 mr-2" />
+        <img :src="props.user.avatarUrl" alt="Avatar" class="w-4 h-4 mr-2 rounded-full" />
         {{ props.user.nickname }}
       </span>
       <div v-if="memoItem && memoItem.viewCount" class="flex items-center">
