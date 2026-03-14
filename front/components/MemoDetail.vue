@@ -258,13 +258,32 @@
             <!-- 点赞用户头像 -->
             <div v-if="likeInfo && likeInfo.length > 0">
             <div class="flex flex-wrap gap-1.5">
+                <template v-for="like in visibleLikeInfo.slice(0, 30)" :key="like.id">
+                <!-- 有头像的用户 -->
                 <img
-                v-for="like in visibleLikeInfo.slice(0, 30)"
-                :key="like.id"
-                :src="getLikeAvatar(like)"
-                class="w-7 h-7 rounded-sm object-cover"
-                :title="like.name || '访客'"
+                    v-if="like.avatarUrl"
+                    :src="like.avatarUrl"
+                    class="w-7 h-7 rounded-sm object-cover"
+                    :title="like.name || '访客'"
                 />
+                <!-- 有名字的首字母头像 -->
+                <div
+                    v-else-if="like.name && like.name !== String(like.id)"
+                    class="w-7 h-7 rounded-sm flex items-center justify-center text-xs font-medium text-white"
+                    :style="{ backgroundColor: getAvatarColor(like.name) }"
+                    :title="like.name"
+                >
+                    {{ like.name.charAt(0).toUpperCase() }}
+                </div>
+                <!-- 默认访客头像 -->
+                <div
+                    v-else
+                    class="w-7 h-7 rounded-sm bg-gray-200 dark:bg-neutral-600 flex items-center justify-center"
+                    :title="like.name || '访客'"
+                >
+                    <UIcon name="i-weui-me-outlined" class="w-4 h-4 text-gray-400 dark:text-gray-500" />
+                </div>
+                </template>
                 <div
                 v-if="likeNum > 30"
                 class="w-7 h-7 rounded-sm bg-gray-200 dark:bg-neutral-600 flex items-center justify-center text-xs text-gray-500 dark:text-gray-400"
@@ -436,7 +455,7 @@
 </template>
 
 <script setup lang="ts">
-import type { MemoVO, CommentVO, SysConfigVO, UserVO } from '~/types'
+import type { MemoVO, CommentVO, SysConfigVO } from '~/types'
 import { toast } from 'vue-sonner'
 import { memoChangedEvent, messageChangedEvent, memoReloadEvent } from '~/event'
 import { useGlobalState } from '~/store'
@@ -464,37 +483,11 @@ const liked = ref(false)
 const likeInfo = ref<{ id: number | string; name: string; avatarUrl?: string }[]>([])
 const likeNum = ref(0)
 const isLoading = ref(false)
-const userAvatarCache = ref<Map<number, string>>(new Map())
 
 const visibleLikeInfo = computed(() => {
   if (!likeInfo.value) return []
-  return likeInfo.value.filter((info) => info.name && info.name !== info.id)
+  return likeInfo.value.filter((info) => info.name && info.name !== String(info.id))
 })
-
-const getLikeAvatar = (like: { id: number | string; name: string; avatarUrl?: string }) => {
-  if (like.avatarUrl) return like.avatarUrl
-  if (typeof like.id === 'number') {
-    const cached = userAvatarCache.value.get(like.id)
-    if (cached) return cached
-    fetchUserAvatar(like.id)
-    return item.value.user.avatarUrl || `https://api.dicebear.com/7.x/avataaars/svg?seed=${like.id}`
-  }
-  return `https://api.dicebear.com/7.x/avataaars/svg?seed=${like.id}`
-}
-
-const fetchUserAvatar = async (userId: number) => {
-  if (userAvatarCache.value.has(userId)) return userAvatarCache.value.get(userId)
-  try {
-    const user = await useMyFetch<UserVO>(`/user/get?id=${userId}`)
-    if (user?.avatarUrl) {
-      userAvatarCache.value.set(userId, user.avatarUrl)
-      return user.avatarUrl
-    }
-  } catch (error) {
-    console.error('获取用户头像失败:', error)
-  }
-  return null
-}
 
 const toggleLike = async () => {
   if (isLoading.value) return
@@ -559,11 +552,6 @@ const getLike = async () => {
       return Number(typeof b.id === 'number') - Number(typeof a.id === 'number')
     })
     likeNum.value = response.total
-    likeInfo.value.forEach((like) => {
-      if (typeof like.id === 'number' && like.avatarUrl) {
-        userAvatarCache.value.set(like.id, like.avatarUrl)
-      }
-    })
     if (global.value.userinfo.token) {
       liked.value = likeInfo.value?.some((info) => info.id === global.value.userinfo.id) || false
     } else {
