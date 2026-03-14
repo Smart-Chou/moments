@@ -21,6 +21,7 @@ export type CommentVO = {
     memoId: number
     author: number
     email?: string
+    avatarUrl?: string
 }
 
 

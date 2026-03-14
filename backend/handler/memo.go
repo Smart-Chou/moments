@@ -368,6 +368,38 @@ func (m MemoHandler) GetMemo(c echo.Context) error {
 	}
 	tx.Find(&comments)
 
+	// 获取评论作者的头像
+	authorIDs := make([]int, 0)
+	for _, comment := range comments {
+		if comment.Author != "" {
+			authorID, _ := strconv.Atoi(comment.Author)
+			if authorID > 0 {
+				authorIDs = append(authorIDs, authorID)
+			}
+		}
+	}
+
+	// 查询用户信息获取头像
+	userMap := make(map[int]db.User)
+	if len(authorIDs) > 0 {
+		var users []db.User
+		if err := m.base.db.Where("id IN ?", authorIDs).Find(&users).Error; err == nil {
+			for _, user := range users {
+				userMap[int(user.Id)] = user
+			}
+		}
+	}
+
+	// 为评论添加头像字段
+	for i := range comments {
+		if comments[i].Author != "" {
+			authorID, _ := strconv.Atoi(comments[i].Author)
+			if user, ok := userMap[authorID]; ok {
+				comments[i].AvatarUrl = user.AvatarUrl
+			}
+		}
+	}
+
 	memo.Comments = comments
 
 	m.handleImgConfigs(&sysConfigVO, &memo)

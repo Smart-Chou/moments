@@ -1,15 +1,16 @@
 <template>
-  <Header v-if="memo && memo.user" v-bind:user="memo.user" v-bind:memo-item="memo"/>
-  <Memo v-if="memo" v-bind:memo="memo"/>
+  <MemoDetail v-if="memo" :memo="memo" />
 </template>
 
 <script setup lang="ts">
-import type {MemoVO} from "~/types";
-import {memoChangedEvent} from "~/event";
+import type { MemoVO } from "~/types";
+import { memoChangedEvent } from "~/event";
+import MemoDetail from "~/components/MemoDetail.vue";
 
 const route = useRoute()
 const id = route.params.id as any as number
 const memo = ref<MemoVO>()
+
 const reload = async () => {
   try {
     const res = await useMyFetch<MemoVO>('/memo/get?id=' + id)
@@ -41,10 +42,7 @@ onMounted(async () => {
   // 页面加载后增加访问量
   await addViewCount()
 })
-
-
 </script>
 
 <style scoped>
-
 </style>

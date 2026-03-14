@@ -19,6 +19,9 @@ type Comment struct {
 	GuestID   string     `gorm:"column:guestId" json:"guestId,omitempty"`
 	Author    string     `gorm:"column:author" json:"author,omitempty"`
 	Memo      *Memo      `json:"memo,omitempty"`
+	
+	// 非数据库字段，用于返回评论者头像
+	AvatarUrl string `gorm:"-" json:"avatarUrl,omitempty"`
 }
 
 func (c *Comment) TableName() string {
