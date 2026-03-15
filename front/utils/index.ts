@@ -360,3 +360,79 @@ export const getFaviconAndTitle = async (url: string): Promise<FaviconResult> =>
     return { success: false, error: error.message || '获取失败' }
   }
 }
+
+export const formatViewCount = (count: number) => {
+  if (count >= 10000) {
+    return (count / 10000).toFixed(1).replace(/\.0$/, '') + 'w'
+  }
+  if (count >= 1000) {
+    return (count / 1000).toFixed(1).replace(/\.0$/, '') + 'k'
+  }
+  return count.toString()
+}
+
+export const getAvatarColor = (username: string) => {
+  const colors = ['#EF4444', '#F97316', '#F59E0B', '#84CC16', '#10B981', '#06B6D4', '#3B82F6', '#6366F1', '#8B5CF6', '#EC4899']
+  let hash = 0
+  for (let i = 0; i < username.length; i++) {
+    hash = username.charCodeAt(i) + ((hash << 5) - hash)
+  }
+  return colors[Math.abs(hash) % colors.length]
+}
+
+export const formatLocation = (location: string | undefined) => {
+  return (location || '').replaceAll(' ', ' · ')
+}
+
+export const parseTags = (tagsStr: string | undefined) => {
+  if (!tagsStr) return []
+  const len = tagsStr.length
+  if (tagsStr[len - 1] === ',') {
+    return tagsStr.substring(0, len - 1).split(',')
+  }
+  return tagsStr.split(',')
+}
+
+export const parseExtJSON = <T = Record<string, any>>(ext: string | undefined): T => {
+  try {
+    return JSON.parse(ext || '{}') as T
+  } catch {
+    return {} as T
+  }
+}
+
+export const renderMarkdown = (content: string | undefined) => {
+  if (content && content.length > 0) {
+    try {
+      return md.render(content)
+    } catch (e) {
+      console.log('内容渲染错误,请重新编辑', e)
+      return '内容渲染错误,请重新编辑'
+    }
+  }
+  return ''
+}
+
+export const renderMarkdownInline = (content: string | undefined) => {
+  if (content) {
+    try {
+      return md.renderInline(content)
+    } catch {
+      return content
+    }
+  }
+  return ''
+}
+
+export const formatWebsite = (website: string) => {
+  if (/^https?:\/\//i.test(website)) return website
+  return `http://${website}`
+}
+
+export const goBack = (router: ReturnType<typeof useRouter>) => {
+  if (window.history.length > 1) {
+    router.back()
+  } else {
+    navigateTo('/')
+  }
+}

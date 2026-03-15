@@ -209,10 +209,10 @@
 <script setup lang="ts">
 import type { ExtDTO, MemoVO, SysConfigVO } from "~/types";
 import { toast } from "vue-sonner";
-import { memoChangedEvent, memoReloadEvent, messageChangedEvent } from "~/event";
+import { memoChangedEvent, messageChangedEvent } from "~/event";
 import Comment from "~/components/Comment.vue";
 import { useGlobalState } from "~/store";
-import { md, getGuestId } from "~/utils";
+import { getGuestId, formatLocation, parseTags, parseExtJSON, renderMarkdown, goBack as goBackUtil } from "~/utils";
 import {useStorage} from '@vueuse/core'
 
 const showMore = ref(false);
@@ -241,7 +241,7 @@ const props = defineProps<{
   memo: MemoVO;
 }>();
 const extJSON = computed(() => {
-  return JSON.parse(props.memo.ext || "{}") as ExtDTO;
+  return parseExtJSON<ExtDTO>(props.memo.ext);
 });
 const item = computed(() => {
   return props.memo;
@@ -258,19 +258,11 @@ onClickOutside(toolbarRef, () =>
 );
 
 const location = computed(() => {
-  return (item.value.location || "").replaceAll(" ", " · ");
+  return formatLocation(item.value.location);
 });
 
 const tags = computed(() => {
-  const tagsStr = item.value.tags;
-  if (!tagsStr) {
-    return [];
-  }
-  const len = tagsStr.length;
-  if (tagsStr[len - 1] === ",") {
-    return tagsStr.substring(0, len - 1).split(",");
-  }
-  return tagsStr.split(",");
+  return parseTags(item.value.tags);
 });
 
 const doComment = () => {
@@ -302,17 +294,6 @@ const visibleLikeInfo = computed(() => {
   if (!likeInfo.value) return [];
   return likeInfo.value.filter(info => info.name && info.name !== info.id);
 });
-
-// 格式化阅读量
-const formatViewCount = (count: number) => {
-  if (count >= 10000) {
-    return (count / 10000).toFixed(1).replace(/\.0$/, '') + 'w';
-  }
-  if (count >= 1000) {
-    return (count / 1000).toFixed(1).replace(/\.0$/, '') + 'k';
-  }
-  return count.toString();
-};
 
 const guestLikeNum = computed(() => {
   if (!likeInfo.value) return 0;
@@ -481,22 +462,10 @@ onMounted(async () => {
 });
 
 const content = computed(() => {
-  if (item.value.content && item.value.content.length > 0) {
-    try {
-      return md.render(item.value.content);
-    } catch (e) {
-      console.log("内容渲染错误,请重新编辑", e);
-      return "内容渲染错误,请重新编辑";
-    }
-  }
-  return "";
+  return renderMarkdown(item.value.content);
 });
 const goBack = () => {
-  if (window.history.length > 1) {
-    router.back();
-  } else {
-    navigateTo("/");
-  }
+  goBackUtil(router);
 };
 </script>
 

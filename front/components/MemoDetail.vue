@@ -421,7 +421,7 @@ import type { MemoVO, CommentVO, SysConfigVO } from '~/types'
 import { toast } from 'vue-sonner'
 import { memoChangedEvent, messageChangedEvent, memoReloadEvent } from '~/event'
 import { useGlobalState } from '~/store'
-import { md, getGuestId } from '~/utils'
+import { getGuestId, formatViewCount, getAvatarColor, parseTags, parseExtJSON, renderMarkdown, renderMarkdownInline, formatWebsite, goBack as goBackUtil } from '~/utils'
 import { useStorage } from '@vueuse/core'
 import Emoji from '~/components/Emoji.vue'
 import UploadImagePreview from '~/components/UploadImagePreview.vue'
@@ -635,30 +635,17 @@ onClickOutside(toolbarRef, () =>
 
 // ==================== 计算属性 ====================
 const extJSON = computed(() => {
-  try {
-    return JSON.parse(item.value.ext || '{}')
-  } catch {
-    return {}
-  }
+  return parseExtJSON(item.value.ext)
 })
 
 const imgConfigs = computed(() => item.value.imgConfigs || [])
 
 const tags = computed(() => {
-  const tagsStr = item.value.tags
-  if (!tagsStr) return []
-  return tagsStr.split(',').filter(Boolean)
+  return parseTags(item.value.tags)
 })
 
 const content = computed(() => {
-  if (item.value.content) {
-    try {
-      return md.render(item.value.content)
-    } catch (e) {
-      return '内容渲染错误'
-    }
-  }
-  return ''
+  return renderMarkdown(item.value.content)
 })
 
 // ==================== 工具方法 ====================
@@ -669,32 +656,8 @@ const formatTime = (time: string) => {
   return useDayjs()(time).format('YYYY-MM-DD HH:mm')
 }
 
-const formatViewCount = (count: number) => {
-  if (count >= 10000) {
-    return (count / 10000).toFixed(1).replace(/\.0$/, '') + 'w'
-  }
-  if (count >= 1000) {
-    return (count / 1000).toFixed(1).replace(/\.0$/, '') + 'k'
-  }
-  return count.toString()
-}
-
-const getAvatarColor = (username: string) => {
-  const colors = ['#EF4444', '#F97316', '#F59E0B', '#84CC16', '#10B981', '#06B6D4', '#3B82F6', '#6366F1', '#8B5CF6', '#EC4899']
-  let hash = 0
-  for (let i = 0; i < username.length; i++) {
-    hash = username.charCodeAt(i) + ((hash << 5) - hash)
-  }
-  return colors[Math.abs(hash) % colors.length]
-}
-
 const renderedCommentContent = (content: string) => {
-  return md.renderInline(content || '')
-}
-
-const formatWebsite = (website: string) => {
-  if (/^https?:\/\//i.test(website)) return website
-  return `http://${website}`
+  return renderMarkdownInline(content)
 }
 
 // ==================== 导航和操作 ====================
@@ -703,11 +666,7 @@ const showDeleteModal = ref(false)
 const deleting = ref(false)
 
 const goBack = () => {
-  if (window.history.length > 1) {
-    router.back()
-  } else {
-    navigateTo('/')
-  }
+  goBackUtil(router)
 }
 
 const go2Edit = (id: number) => {
