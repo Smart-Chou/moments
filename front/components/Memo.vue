@@ -154,26 +154,16 @@
       </div>
     </div>
 
-    <div v-if="sysConfig.enableComment" class="fixed bottom-0 left-0 right-0 md:left-1/2 md:-translate-x-1/2 md:w-[567px] bg-white dark:bg-neutral-800 px-4 py-3 z-40">
-      <div class="flex items-end gap-2">
-        <div class="flex-1">
-          <UTextarea ref="commentInputRef" v-model="commentContent" :rows="1" :maxrows="4" autoresize :placeholder="replyTo ? `回复 ${replyTo}` : '评论'" class="w-full text-sm"
-            :ui="{ base: 'px-4 py-2 bg-gray-100 dark:bg-neutral-700 text-gray-800 dark:text-gray-200 placeholder:text-gray-400 dark:placeholder:text-gray-500', rounded: 'rounded-full' }"
-            @keydown.enter.prevent="submitComment" />
-        </div>
-        <div class="flex items-center gap-2">
-          <UIcon v-if="!global.userinfo.token" class="text-gray-500 dark:text-gray-400 w-6 h-6 cursor-pointer" :name="showUserInfo ? 'weui-keyboard-outlined' : 'i-ep-user'" @click="toggleUserInfo" />
-          <UIcon class="text-gray-500 dark:text-gray-400 w-6 h-6 cursor-pointer" :name="showEmoji ? 'weui-keyboard-outlined' : 'i-weui-sticker-outlined'" @click="toggleEmoji" />
-          <UButton :disabled="!commentContent.trim()" :color="commentContent.trim() ? 'primary' : 'gray'" size="sm" class="rounded-full px-4" @click="submitComment">发送</UButton>
-        </div>
-      </div>
-      <div v-if="showEmoji" class="mt-2 pt-2 border-t border-gray-100 dark:border-neutral-700"><Emoji @selected="addEmoji" /></div>
-      <div v-if="showUserInfo && !global.userinfo.token" class="mt-3 grid grid-cols-1 gap-2 md:grid-cols-3">
-        <UInput placeholder="姓名" v-model="localCommentUserinfo.username" size="sm" />
-        <UInput placeholder="网站" v-model="localCommentUserinfo.website" size="sm" />
-        <UInput placeholder="邮箱" v-model="localCommentUserinfo.email" size="sm" />
-      </div>
-    </div>
+    <CommentBox 
+      v-if="sysConfig.enableComment" 
+      ref="commentBoxRef"
+      :comment-id="0" 
+      :memo-id="item.id" 
+      :memo-user-id="item.user.id"
+      :reply-to="replyTo"
+      :reply-email="replyEmail"
+      :is-detail-page="true"
+    />
 
     <UModal v-model="showDeleteModal">
       <UCard>
@@ -386,36 +376,19 @@ const doComment = () => {
   showToolbar.value = false
 }
 
-const commentContent = ref('')
 const replyTo = ref('')
 const replyEmail = ref('')
-const showEmoji = ref(false)
-const showUserInfo = ref(false)
-const commentInputRef = ref()
+const commentBoxRef = ref()
 
-const openDetailCommentInput = () => { replyTo.value = ''; replyEmail.value = ''; commentInputRef.value?.$el?.querySelector('textarea')?.focus() }
-const replyComment = (comment: CommentVO) => { replyTo.value = comment.username; replyEmail.value = comment.email || ''; commentInputRef.value?.$el?.querySelector('textarea')?.focus() }
-const toggleEmoji = () => { showEmoji.value = !showEmoji.value }
-const toggleUserInfo = () => { showUserInfo.value = !showUserInfo.value }
-const addEmoji = (emoji: string) => { commentContent.value += emoji }
-
-const submitComment = async () => {
-  if (!commentContent.value.trim()) return
-  if (commentContent.value.length > sysConfig.value.maxCommentLength) { toast.error(`评论字数超过限制长度: ${sysConfig.value.maxCommentLength}`); return }
-  try {
-    const guestId = await getGuestId()
-    if (!guestId) return
-    const params = { memoId: item.value.id, content: commentContent.value, replyTo: replyTo.value, replyEmail: replyEmail.value, username: localCommentUserinfo.value.username, website: localCommentUserinfo.value.website, email: localCommentUserinfo.value.email, guestId }
-    await executeWithRecaptcha('newComment', async (token) => {
-      await useMyFetch('/comment/add', token ? { ...params, token } : params)
-    })
-    toast.success('评论成功')
-    commentContent.value = ''
-    replyTo.value = ''
-    showEmoji.value = false
-    memoChangedEvent.emit(item.value.id)
-    if (global.value.userinfo.id !== item.value.userId) messageChangedEvent.emit(1)
-  } catch (error) { console.error('评论失败:', error); toast.error('评论失败，请稍后重试') }
+const openDetailCommentInput = () => { 
+  replyTo.value = ''
+  replyEmail.value = ''
+  commentBoxRef.value?.focusInput()
+}
+const replyComment = (comment: CommentVO) => { 
+  replyTo.value = comment.username
+  replyEmail.value = comment.email || ''
+  commentBoxRef.value?.focusInput()
 }
 
 const removeComment = async (commentId: number) => {
