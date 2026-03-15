@@ -1,13 +1,11 @@
 <template>
   <div v-if="item" class="min-h-screen bg-gray-100 dark:bg-neutral-900">
-    <!-- 遮罩层 - 全屏覆盖 -->
     <div
       v-if="moreToolbar"
       class="fixed inset-0 bg-gray-900/60 backdrop-blur-sm z-[100]"
       @click="moreToolbar = false"
     ></div>
 
-    <!-- 更多按钮 - 与下拉菜单同层次 -->
     <div
       v-if="global.userinfo.id === 1 || global.userinfo.id === item.userId"
       class="fixed top-4 right-4 md:right-[calc(50%-283px+16px)] z-[101]"
@@ -23,20 +21,16 @@
       />
     </div>
 
-    <!-- 下拉菜单 - 相对于整个页面右上角定位 -->
     <div
       v-if="moreToolbar"
-      class="fixed top-14 right-4 md:right-[calc(50%-283px+16px)] w-64 bg-white dark:bg-neutral-800 rounded-xl shadow-2xl z-[101] overflow-hidden border border-gray-100 dark:border-neutral-700"
+      class="fixed top-14 right-4 md:right-[calc(50%-283px+16px)] w-64 bg-white dark:bg-neutral-800 rounded-xl shadow-xl z-[101] overflow-hidden border border-gray-100 dark:border-neutral-700"
     >
-      <!-- 标题 -->
       <div class="px-4 py-3 border-b border-gray-100 dark:border-neutral-700">
         <h3 class="text-base font-medium text-center text-gray-800 dark:text-gray-200">
           操作选项
         </h3>
       </div>
-      <!-- 选项列表 -->
       <div class="p-2 space-y-1">
-        <!-- 置顶 -->
         <div
           v-if="global.userinfo.id === 1"
           class="flex items-center gap-4 p-3 rounded-lg hover:bg-gray-50 dark:hover:bg-neutral-700 cursor-pointer transition-colors"
@@ -51,7 +45,6 @@
           </div>
           <UIcon class="w-5 h-5 text-gray-400" name="i-carbon-chevron-right" />
         </div>
-        <!-- 编辑 -->
         <div
           v-if="global.userinfo.id === item.userId"
           class="flex items-center gap-4 p-3 rounded-lg hover:bg-gray-50 dark:hover:bg-neutral-700 cursor-pointer transition-colors"
@@ -66,7 +59,6 @@
           </div>
           <UIcon class="w-5 h-5 text-gray-400" name="i-carbon-chevron-right" />
         </div>
-        <!-- 删除 -->
         <div
           class="flex items-center gap-4 p-3 rounded-lg hover:bg-gray-50 dark:hover:bg-neutral-700 cursor-pointer transition-colors"
           @click="confirmDelete"
@@ -83,15 +75,13 @@
       </div>
     </div>
 
-    <!-- 主体内容容器 - 参考 Memo.vue 的结构 -->
-    <div class="w-full md:w-[567px] mx-auto min-h-screen bg-white dark:bg-neutral-800 shadow-2xl">
-      <!-- 顶部导航栏 -->
+    <div class="w-full md:w-[567px] mx-auto min-h-screen bg-white dark:bg-neutral-800">
       <div
         :class="{
-          'bg-[#F5F5F5] dark:bg-[#202020] backdrop-blur-md text-[#202020] dark:text-[#F5F5F5] border-b border-gray-200 dark:border-neutral-700': y > 100,
-          'bg-white/95 dark:bg-neutral-800/95 text-gray-800 dark:text-gray-100 border-b border-gray-100 dark:border-neutral-700': y <= 100
+          'backdrop-blur-md text-[#202020] dark:text-[#F5F5F5]': y > 100,
+          'text-gray-800 dark:text-gray-100': y <= 100
         }"
-        class="sticky top-0 z-50 flex items-center justify-between p-4 transition-all duration-300"
+        class="bg-[#F5F5F5] dark:bg-[#202020] sticky top-0 z-50 flex items-center justify-between p-4 transition-all duration-300"
       >
         <div class="flex items-center gap-3">
           <UIcon
@@ -101,22 +91,17 @@
           />
           <span class="text-base font-medium">详情</span>
         </div>
-        <!-- 更多按钮已移到遮罩层同层次 -->
       </div>
 
-      <!-- 内容区 - 左侧头像，右侧内容 (参考 Memo.vue 的两栏布局) -->
       <div class="p-4 pb-24 text-[15px]">
         <div class="flex gap-2">
-          <!-- 左侧头像 -->
           <div class="flex-shrink-0">
             <NuxtLink :to="`/user/${item.user.id}`">
               <UAvatar :src="item.user.avatarUrl" alt="Avatar" />
             </NuxtLink>
           </div>
 
-          <!-- 右侧内容 -->
           <div class="flex flex-col gap-1 flex-1">
-            <!-- 用户名 -->
             <NuxtLink
               :to="`/user/${item.user.id}`"
               class="text-[#576b95] font-medium text-base cursor-pointer"
@@ -124,15 +109,12 @@
               {{ item.user.nickname }}
             </NuxtLink>
 
-            <!-- 内容 -->
             <div class="markdown-content" v-html="content"></div>
 
-            <!-- 图片 -->
             <div v-if="imgConfigs.length > 0" class="mt-2">
               <UploadImagePreview :imgConfigs="imgConfigs" />
             </div>
 
-            <!-- 外部链接预览 -->
             <div v-if="item.externalFavicon && item.externalTitle" class="mt-2">
               <ExternalUrlPreview
                 :favicon="item.externalFavicon"
@@ -141,7 +123,6 @@
               />
             </div>
 
-            <!-- 音乐/视频 -->
             <div v-if="extJSON.music && extJSON.music.id" class="mt-2">
               <MusicPreview v-bind="extJSON.music" />
             </div>
@@ -156,7 +137,6 @@
               />
             </div>
 
-            <!-- 标签 -->
             <div v-if="tags.length > 0" class="flex flex-wrap gap-2 mt-3">
               <NuxtLink
                 v-for="(tag, index) in tags"
@@ -175,7 +155,6 @@
               </NuxtLink>
             </div>
 
-            <!-- 底部栏：时间 + 工具栏 -->
             <div class="flex justify-between items-center mt-3 relative">
               <div class="flex text-xs text-[#9DA4B0] items-center gap-2">
                 <span>{{ formatTime(item.createdAt) }}</span>
@@ -187,7 +166,6 @@
                 <UIcon v-if="item.showType === 0" name="i-carbon-locked" />
               </div>
 
-              <!-- 工具栏按钮 -->
               <div
                 @click="showToolbar = !showToolbar"
                 class="px-2 py-1 bg-[#f7f7f7] dark:bg-slate-700 hover:bg-[#dedede] cursor-pointer rounded flex items-center justify-center"
@@ -198,7 +176,6 @@
                 />
               </div>
 
-              <!-- 工具栏弹出层 -->
               <div
                 v-if="showToolbar"
                 ref="toolbarRef"
@@ -232,12 +209,11 @@
             </div>
           </div>         
         </div>
-        <!-- 点赞/评论/阅读 统计区 -->
+
         <div
             v-if="(likeInfo && likeInfo.length > 0) || (sysConfig.enableComment && item.comments && item.comments.length > 0) || item.viewCount"
             class="mt-3 p-3 bg-gray-50 dark:bg-neutral-700/50 rounded-lg"
         >
-            <!-- 点赞和阅读统计 -->
             <div
             v-if="item.viewCount || (likeInfo && likeInfo.length > 0)"
             class="flex items-center justify-between mb-2"
@@ -255,18 +231,15 @@
             </div>
             </div>
 
-            <!-- 点赞用户头像 -->
             <div v-if="likeInfo && likeInfo.length > 0">
             <div class="flex flex-wrap gap-1.5">
                 <template v-for="like in visibleLikeInfo.slice(0, 30)" :key="like.id">
-                <!-- 有头像的用户 -->
                 <img
                     v-if="like.avatarUrl"
                     :src="like.avatarUrl"
                     class="w-7 h-7 rounded-sm object-cover"
                     :title="like.name || '访客'"
                 />
-                <!-- 有名字的首字母头像 -->
                 <div
                     v-else-if="like.name && like.name !== String(like.id)"
                     class="w-7 h-7 rounded-sm flex items-center justify-center text-xs font-medium text-white"
@@ -275,7 +248,6 @@
                 >
                     {{ like.name.charAt(0).toUpperCase() }}
                 </div>
-                <!-- 默认访客头像 -->
                 <div
                     v-else
                     class="w-7 h-7 rounded-sm bg-gray-200 dark:bg-neutral-600 flex items-center justify-center"
@@ -293,7 +265,6 @@
             </div>
             </div>
 
-            <!-- 评论区 -->
             <div
             v-if="sysConfig.enableComment && item.comments && item.comments.length > 0"
             :class="{ 'mt-4': likeInfo && likeInfo.length > 0 }"
@@ -307,13 +278,11 @@
                 :key="comment.id"
                 class="flex gap-2"
                 >
-                <!-- 注册用户头像 -->
                 <img
                     v-if="comment.avatarUrl"
                     :src="comment.avatarUrl"
                     class="w-8 h-8 rounded-md object-cover flex-shrink-0 self-start"
                 />
-                <!-- 自定义游客头像 -->
                 <div
                     v-else-if="comment.username && comment.username !== '游客'"
                     class="w-8 h-8 rounded-md flex-shrink-0 flex items-center justify-center text-sm font-medium text-white self-start"
@@ -321,7 +290,6 @@
                 >
                     {{ comment.username.charAt(0).toUpperCase() }}
                 </div>
-                <!-- 随机游客默认图标 -->
                 <div
                     v-else
                     class="w-8 h-8 rounded-md bg-gray-200 dark:bg-neutral-600 flex-shrink-0 flex items-center justify-center self-start"
@@ -329,10 +297,8 @@
                     <UIcon name="i-weui-me-outlined" class="w-5 h-5 text-gray-400 dark:text-gray-500" />
                 </div>
 
-                <!-- 评论内容 -->
                 <div class="flex-1 min-w-0 pt-0.5">
                     <div class="flex items-center gap-2">
-                    <!-- 用户名 -->
                     <NuxtLink
                         v-if="comment.author"
                         :to="`/user/${comment.author}`"
@@ -351,17 +317,14 @@
                     <span v-else class="text-[#576b95] text-sm font-medium leading-none">
                         {{ comment.username }}
                     </span>
-                    <!-- 删除按钮 -->
                     <UIcon
                         v-if="global.userinfo.id === item.userId || global.userinfo.id === Number(comment.author) || global.userinfo.id === 1"
                         @click="removeComment(comment.id)"
                         name="i-weui-delete-outlined"
                         class="w-3.5 h-3.5 text-gray-400 hover:text-red-400 cursor-pointer transition-colors"
                     />
-                    <!-- 时间 -->
                     <span class="text-xs text-gray-400 ml-auto">{{ $dayjs(comment.createdAt).fromNow() }}</span>
                     </div>
-                    <!-- 评论文本 -->
                     <div
                     class="text-gray-700 dark:text-gray-300 text-sm mt-1 leading-relaxed cursor-pointer"
                     @click="replyComment(comment)"
@@ -381,7 +344,6 @@
       </div>
     </div>
 
-    <!-- 底部评论输入栏 -->
     <div
       v-if="sysConfig.enableComment"
       class="fixed bottom-0 left-0 right-0 md:left-1/2 md:-translate-x-1/2 md:w-[567px] bg-white dark:bg-neutral-800 px-4 py-3 z-40"
@@ -426,11 +388,9 @@
           </UButton>
         </div>
       </div>
-      <!-- 表情面板 -->
       <div v-if="showEmoji" class="mt-2 pt-2 border-t border-gray-100 dark:border-neutral-700">
         <Emoji @selected="addEmoji" />
       </div>
-      <!-- 游客信息输入 -->
       <div v-if="showUserInfo && !global.userinfo.token" class="mt-3 grid grid-cols-1 gap-2 md:grid-cols-3">
         <UInput placeholder="姓名" v-model="localCommentUserinfo.username" size="sm" />
         <UInput placeholder="网站" v-model="localCommentUserinfo.website" size="sm" />
@@ -438,7 +398,6 @@
       </div>
     </div>
 
-    <!-- 删除确认对话框 -->
     <UModal v-model="showDeleteModal">
       <UCard>
         <template #header>
