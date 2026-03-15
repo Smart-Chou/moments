@@ -218,9 +218,12 @@
             v-if="item.viewCount || (likeInfo && likeInfo.length > 0)"
             class="flex items-center justify-between mb-2"
             >
-            <div v-if="likeInfo && likeInfo.length > 0" class="flex items-center gap-2">
+            <div class="flex items-center gap-2">
                 <UIcon name="i-carbon-favorite" class="w-4 h-4 text-red-500" />
-                <span class="text-xs text-gray-500 dark:text-gray-400">{{ likeNum }} 人觉得很赞</span>
+                <span v-if="guestLikeNum > 0" class="text-xs text-gray-500 dark:text-gray-400">
+                  {{ guestLikeNum }} 人觉得很赞
+                </span>
+                <span v-else class="text-xs text-gray-500 dark:text-gray-400">来，赞一个吧👉</span>
             </div>
             <div
                 v-if="item.viewCount"
@@ -257,10 +260,10 @@
                 </div>
                 </template>
                 <div
-                v-if="likeNum > 30"
+                v-if="likeInfo.length > 30"
                 class="w-7 h-7 rounded-sm bg-gray-200 dark:bg-neutral-600 flex items-center justify-center text-xs text-gray-500 dark:text-gray-400"
                 >
-                +{{ likeNum - 30 }}
+                +{{ likeInfo.length - 30 }}
                 </div>
             </div>
             </div>
@@ -440,12 +443,16 @@ const { y } = useWindowScroll()
 // ==================== 点赞相关 ====================
 const liked = ref(false)
 const likeInfo = ref<{ id: number | string; name: string; avatarUrl?: string }[]>([])
-const likeNum = ref(0)
 const isLoading = ref(false)
 
 const visibleLikeInfo = computed(() => {
   if (!likeInfo.value) return []
   return likeInfo.value.filter((info) => info.name && info.name !== String(info.id))
+})
+
+const guestLikeNum = computed(() => {
+  if (!likeInfo.value) return 0
+  return likeInfo.value.filter((info) => typeof info.id === 'string').length
 })
 
 const toggleLike = async () => {
@@ -465,7 +472,6 @@ const toggleLike = async () => {
       }
       await useMyFetch(`/like/remove?${params}`)
       liked.value = false
-      likeNum.value--
       likeInfo.value = likeInfo.value.filter(
         (l) => l.id !== (global.value.userinfo.token ? global.value.userinfo.id : guestId)
       )
@@ -484,9 +490,9 @@ const toggleLike = async () => {
         await useMyFetch(`/like/add?${params}`)
       }
       liked.value = true
-      likeNum.value++
       toast.success('点赞成功')
     }
+    await getLike()
     memoChangedEvent.emit(item.value.id)
     if (global.value.userinfo.id !== item.value.userId) {
       messageChangedEvent.emit(liked.value ? 1 : -1)
@@ -510,7 +516,6 @@ const getLike = async () => {
     likeInfo.value = (response.likes || []).sort((a, b) => {
       return Number(typeof b.id === 'number') - Number(typeof a.id === 'number')
     })
-    likeNum.value = response.total
     if (global.value.userinfo.token) {
       liked.value = likeInfo.value?.some((info) => info.id === global.value.userinfo.id) || false
     } else {
