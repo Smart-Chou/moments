@@ -111,7 +111,7 @@
             <div class="flex items-center gap-2">
               <UIcon name="i-carbon-favorite" class="w-4 h-4 text-red-500" />
               <span v-if="guestLikeNum > 0" class="text-xs text-gray-500 dark:text-gray-400">{{ guestLikeNum }} 人觉得很赞</span>
-              <span v-else class="text-xs text-gray-500 dark:text-gray-400">来，赞一个吧👉</span>
+              <span v-else class="text-xs text-gray-500 dark:text-gray-400">成为第一个点赞的人</span>
             </div>
             <div v-if="item.viewCount" class="flex items-center gap-2" :class="{ 'ml-auto': likeInfo?.length > 0 }">
               <span class="text-xs text-gray-500 dark:text-gray-400">{{ formatViewCount(item.viewCount) }} 阅读</span>
@@ -177,7 +177,7 @@
     </UModal>
   </div>
 
-  <div v-else class="relative flex gap-4 text-[15px] dark:bg-neutral-800 p-4" :class="[item.pinned ? 'bg-slate-100 dark:bg-neutral-700' : '']">
+  <div v-else class="relative flex gap-2 text-[15px] dark:bg-neutral-800 p-4" :class="[item.pinned ? 'bg-slate-100 dark:bg-neutral-700' : '']">
     <div class="avatar">
       <NuxtLink :to="`/memo/${item.id}`"><UAvatar :src="item.user.avatarUrl" alt="Avatar" /></NuxtLink>
     </div>
