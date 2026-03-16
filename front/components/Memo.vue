@@ -111,7 +111,7 @@
             <div class="flex items-center gap-2">
               <UIcon name="i-carbon-favorite" class="w-4 h-4 text-red-500" />
               <span v-if="guestLikeNum > 0" class="text-xs text-gray-500 dark:text-gray-400">{{ guestLikeNum }} 人觉得很赞</span>
-              <span v-else class="text-xs text-gray-500 dark:text-gray-400">成为第一个点赞的人</span>
+              <span v-else class="text-xs text-gray-500 dark:text-gray-400">一赞之缘，香沁心田</span>
             </div>
             <div v-if="item.viewCount" class="flex items-center gap-2" :class="{ 'ml-auto': likeInfo?.length > 0 }">
               <span class="text-xs text-gray-500 dark:text-gray-400">{{ formatViewCount(item.viewCount) }} 阅读</span>
@@ -240,7 +240,7 @@
         <div v-if="likeInfo?.length > 0" class="flex flex-row py-2 px-3 gap-2 items-center text-sm" :class="[item.comments?.length > 0 ? 'border-b-[1px] border-neutral-[100] dark:border-neutral-800' : '']">
           <div class="text-[#576b95] gap-1">
             <UIcon name="i-carbon-favorite" class="mr-1 relative top-[1px]" />
-            {{ visibleLikeInfo.map(info => info.name).join(', ') }}<span v-if="likeNum > visibleLikeInfo.length">{{ visibleLikeInfo.length > 0 ? ', ' : '' }}{{ guestLikeNum }}位访客</span>
+            {{ visibleLikeInfo.map(info => info.name).join(', ') }}<span v-if="likeNum > visibleLikeInfo.length">{{ visibleLikeInfo.length > 0 ? ', ' : '' }}{{ guestLikeNum }} 人觉得很赞</span>
           </div>
         </div>
         <div class="flex flex-col gap-1" v-if="sysConfig.enableComment">
