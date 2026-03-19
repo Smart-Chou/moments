@@ -11,21 +11,23 @@ const route = useRoute()
 const id = route.params.id as any as number
 const memo = ref<MemoVO>()
 
-const reload = async () => {
+const reload = async (allow404: boolean = true) => {
   try {
     const res = await useMyFetch<MemoVO>('/memo/get?id=' + id)
     if (!res) {
-      navigateTo('/404');
-      return;
+      if (allow404) navigateTo('/404')
+      return false
     }
-    memo.value = res;
+    memo.value = res
+    return true
   } catch (error) {
-    navigateTo('/404');
+    if (allow404) navigateTo('/404')
+    return false
   }
 }
 
 memoChangedEvent.on(async () => {
-  await reload()
+  await reload(false)
 })
 
 // 增加访问量
@@ -39,7 +41,6 @@ const addViewCount = async () => {
 
 onMounted(async () => {
   await reload()
-  // 页面加载后增加访问量
   await addViewCount()
 })
 </script>
