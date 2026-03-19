@@ -23,8 +23,6 @@ export const useMyFetch = async <T>(url: string, data?: any, signal?: AbortSigna
     fullUrl = `/api${url.startsWith('/') ? '' : '/'}${url}`
   }
 
-  console.log('请求URL:', fullUrl)
-
   const res = await $fetch<ResultVO<T>>(fullUrl, {
     method: "post",
     body: data,
