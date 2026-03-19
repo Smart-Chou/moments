@@ -98,7 +98,6 @@ func setupRouter(injector do.Injector) {
 	messageGroup.DELETE("/delete-all", messageHandler.DeleteAllMessages)
 
 	aiGroup := apiGroup.Group("/ai")
-	aiGroup.POST("/polish", aiHandler.AIPolish)
 	aiGroup.POST("/chat", aiHandler.AIChat)
 
 	oidcGroup := apiGroup.Group("/oidc")
