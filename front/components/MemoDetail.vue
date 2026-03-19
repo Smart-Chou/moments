@@ -39,7 +39,7 @@
           </div>
           <div class="flex-1">
             <div class="text-base text-gray-800 dark:text-gray-200">删除</div>
-            <div class="text-xs text-gray-500 dark:text-gray-400">永久删除此内容</div>
+            <div class="text-xs text-gray-500 dark:text-gray-400">此操作不可逆</div>
           </div>
           <UIcon class="w-5 h-5 text-gray-400" name="i-carbon-chevron-right" />
         </div>
@@ -165,15 +165,35 @@
       :is-detail-page="true"
     />
 
-    <UModal v-model="showDeleteModal">
-      <UCard>
-        <template #header><h3 class="text-lg font-semibold text-gray-800 dark:text-gray-200">确认删除</h3></template>
-        <p class="text-gray-600 dark:text-gray-400">确定要删除此内容吗？此操作不可恢复。</p>
-        <div class="flex justify-end gap-3 mt-4">
-          <UButton color="gray" @click="showDeleteModal = false">取消</UButton>
-          <UButton :loading="deleting" color="red" @click="doDelete">删除</UButton>
+    <UModal
+      v-model="showDeleteModal"
+      :ui="{
+        container: 'flex justify-center items-center backdrop-blur-sm',
+        width: 'sm:max-w-md',
+        rounded: 'rounded-xl',
+        shadow: 'shadow-2xl'
+      }"
+    >
+      <div class="bg-white dark:bg-gray-800 rounded-xl overflow-hidden">
+        <div class="px-6 py-4 border-b border-gray-100 dark:border-gray-700">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-full bg-red-100 dark:bg-red-900/30 flex items-center justify-center flex-shrink-0">
+              <UIcon name="i-weui-delete-outlined" class="w-5 h-5 text-red-600 dark:text-red-400" />
+            </div>
+            <div>
+              <h3 class="text-base font-medium text-gray-900 dark:text-white">{{ deleteConfig.title }}</h3>
+              <p class="text-xs text-gray-500 dark:text-gray-400">此操作不可逆</p>
+            </div>
+          </div>
         </div>
-      </UCard>
+        <div class="p-6">
+          <p class="text-sm text-gray-600 dark:text-gray-400 mb-6">{{ deleteConfig.message }}</p>
+          <div class="flex justify-end gap-3">
+            <UButton color="gray" variant="ghost" @click="showDeleteModal = false">取消</UButton>
+            <UButton :loading="deleting" color="red" @click="doDelete">确认</UButton>
+          </div>
+        </div>
+      </div>
     </UModal>
   </div>
 </template>
@@ -226,21 +246,27 @@ const replyComment = (comment: CommentVO) => {
   commentBoxRef.value?.focusInput()
 }
 
-const removeComment = async (commentId: number) => {
-  try {
-    await useMyFetch(`/comment/remove?id=${commentId}`)
-    toast.success('删除成功')
-    memoChangedEvent.emit(item.value.id)
-    if (global.value.userinfo.id !== item.value.userId) messageChangedEvent.emit(-1)
-  } catch (error) { console.error('删除评论失败:', error); toast.error('删除失败') }
-}
-
-const renderedCommentContent = (content: string) => renderMarkdownInline(content)
-const formatTime = (time: string) => sysConfig.value.timeFormat === 'timeAgo' ? useDayjs()(time).fromNow() : useDayjs()(time).format('YYYY-MM-DD HH:mm')
-
+// 删除相关状态
 const moreToolbar = ref(false)
 const showDeleteModal = ref(false)
 const deleting = ref(false)
+const deleteType = ref<'memo' | 'comment'>('memo')
+const pendingDeleteId = ref<number | null>(null)
+
+// 删除弹框配置
+const deleteConfig = computed(() => {
+  if (deleteType.value === 'comment') {
+    return {
+      title: '删除评论',
+      message: '确定要删除这条评论吗？'
+    }
+  }
+  return {
+    title: '确认删除',
+    message: '确定要删除此内容吗？'
+  }
+})
+
 const goBack = () => goBackUtil(router)
 const go2Edit = (id: number) => navigateTo(`/edit/${id}`)
 
@@ -249,15 +275,53 @@ const setPinned = async (id: number) => {
   catch (error) { toast.error('操作失败') }
 }
 
-const confirmDelete = () => { showDeleteModal.value = true; moreToolbar.value = false }
-
-const doDelete = async () => {
-  if (!item.value) return
-  deleting.value = true
-  try { await useMyFetch(`/memo/remove?id=${item.value.id}`); toast.success('删除成功'); showDeleteModal.value = false; navigateTo('/') }
-  catch (error) { toast.error('删除失败') }
-  finally { deleting.value = false }
+// 确认删除动态
+const confirmDelete = () => {
+  deleteType.value = 'memo'
+  pendingDeleteId.value = item.value.id
+  showDeleteModal.value = true
+  moreToolbar.value = false
 }
+
+// 确认删除评论
+const confirmDeleteComment = (commentId: number) => {
+  deleteType.value = 'comment'
+  pendingDeleteId.value = commentId
+  showDeleteModal.value = true
+}
+
+// 评论删除入口
+const removeComment = (commentId: number) => {
+  confirmDeleteComment(commentId)
+}
+
+// 执行删除
+const doDelete = async () => {
+  if (!pendingDeleteId.value) return
+  deleting.value = true
+  try {
+    if (deleteType.value === 'comment') {
+      await useMyFetch(`/comment/remove?id=${pendingDeleteId.value}`)
+      toast.success('评论已删除')
+      memoChangedEvent.emit(item.value.id)
+      if (global.value.userinfo.id !== item.value.userId) messageChangedEvent.emit(-1)
+    } else {
+      await useMyFetch(`/memo/remove?id=${pendingDeleteId.value}`)
+      toast.success('删除成功')
+      navigateTo('/')
+    }
+    showDeleteModal.value = false
+  } catch (error) {
+    console.error('删除失败:', error)
+    toast.error('删除失败')
+  } finally {
+    deleting.value = false
+    pendingDeleteId.value = null
+  }
+}
+
+const renderedCommentContent = (content: string) => renderMarkdownInline(content)
+const formatTime = (time: string) => sysConfig.value.timeFormat === 'timeAgo' ? useDayjs()(time).fromNow() : useDayjs()(time).format('YYYY-MM-DD HH:mm')
 
 onMounted(async () => {
   await getLike()
