@@ -1,11 +1,11 @@
 <template>
-  <Memo v-if="memo" :memo="memo" />
+  <MemoDetail v-if="memo" :memo="memo" />
 </template>
 
 <script setup lang="ts">
 import type { MemoVO } from "~/types";
 import { memoChangedEvent } from "~/event";
-import Memo from "~/components/Memo.vue";
+import MemoDetail from "~/components/MemoDetail.vue";
 
 const route = useRoute()
 const id = route.params.id as any as number

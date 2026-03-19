@@ -436,3 +436,6 @@ export const goBack = (router: ReturnType<typeof useRouter>) => {
     navigateTo('/')
   }
 }
+
+// 导出 composable
+export * from './useLike'
