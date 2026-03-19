@@ -409,6 +409,10 @@ const closeDialog = () => {
 </script>
 <style scoped>
 /* 自定义滚动条样式 */
+.scrollbar {
+  overflow-x: hidden;
+}
+
 .scrollbar::-webkit-scrollbar {
   width: 6px;
 }
@@ -433,5 +437,26 @@ const closeDialog = () => {
 
 .dark .scrollbar::-webkit-scrollbar-thumb:hover {
   background-color: rgba(75, 85, 99, 0.8);
+}
+
+/* Markdown 内容防止水平溢出 */
+.markdown-content {
+  word-break: break-word;
+  overflow-wrap: break-word;
+}
+
+.markdown-content pre {
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.markdown-content code {
+  word-break: break-all;
+}
+
+.markdown-content table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
 }
 </style>
