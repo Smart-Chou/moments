@@ -37,7 +37,7 @@
         title="清理缓存"
         @click="emit('clean-cache')"
       >
-        <UIcon name="i-weui-delete-outlined" class="w-5 h-5 cursor-pointer" />
+        <UIcon name="i-weui-refresh-filled" class="w-5 h-5 cursor-pointer" />
       </span>
 
       <NuxtLink
