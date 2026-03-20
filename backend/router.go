@@ -31,6 +31,7 @@ func setupRouter(injector do.Injector) {
 	userGroup.POST("/reg", userHandler.Reg)
 	userGroup.POST("/profile", userHandler.Profile)
 	userGroup.POST("/profile/:username", userHandler.ProfileForUser)
+	userGroup.POST("/profileById/:id", userHandler.ProfileById)
 	userGroup.POST("/saveProfile", userHandler.SaveProfile)
 
 	userGroup.POST("/list", userHandler.UserList)
