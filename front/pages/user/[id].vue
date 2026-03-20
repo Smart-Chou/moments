@@ -40,11 +40,10 @@
 
   <!-- 动态内容 -->
   <div v-if="activeTab === 'memos'" class="flex flex-col">
-    <!-- 空状态提示 -->
     <div v-if="!loading && memos.length === 0" class="flex flex-col items-center justify-center py-16 text-gray-400">
       <UIcon name="i-carbon-document-blank" class="text-6xl mb-4 opacity-50" />
-      <p class="text-lg">还没有发布任何动态</p>
-      <p class="text-sm mt-2 opacity-70">该用户尚未发表 MEMO</p>
+      <p class="text-lg">暂无任何动态</p>
+      <p class="text-sm mt-2 opacity-70">期待 TA 的第一条分享吧</p>
     </div>
     <div v-else-if="sysConfig.enableNewMemo">
       <div v-for="(memo, index) in pinnedMemos" :key="index">
@@ -77,15 +76,20 @@
   <!-- 相册内容 -->
   <div v-if="activeTab === 'album'" class="flex flex-col">
     <MemoAlbum :memos="memos" :loading="loading" />
+    <div v-if="!loading && albumMemos.length === 0" class="flex flex-col items-center justify-center py-16 text-gray-400">
+      <UIcon name="i-carbon-image" class="text-6xl mb-4 opacity-50" />
+      <p class="text-lg">暂无任何图片</p>
+      <p class="text-sm mt-2 opacity-70">期待 TA 的第一张照片吧</p>
+    </div>
     <div
-      v-if="hasNext"
+      v-else-if="hasNext"
       ref="loadMoreEle"
       class="text-xs text-center text-gray-500 py-2 cursor-pointer"
       @click="loadMore"
     >
       点击加载更多
     </div>
-    <div class="text-xs text-center text-gray-500 py-2" @click="loadMore" v-else>
+    <div class="text-xs text-center text-gray-500 py-2" v-else-if="albumMemos.length > 0">
       已经到底啦
     </div>
   </div>
@@ -224,6 +228,11 @@ memoChangedEvent.on(async (id: number) => {
 const pinnedMemos = computed(() => memos.value.filter((memo) => memo.pinned));
 const nonPinnedMemos = computed(() =>
   memos.value.filter((memo) => !memo.pinned)
+);
+
+// 过滤出有图片的 memos
+const albumMemos = computed(() =>
+  memos.value.filter((memo) => memo.imgs && memo.imgs.length > 0)
 );
 
 const nonPinnedMemoList = computed(() => {
