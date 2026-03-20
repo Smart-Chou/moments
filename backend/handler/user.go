@@ -164,6 +164,27 @@ func (u UserHandler) ProfileForUser(c echo.Context) error {
 	return SuccessResp(c, user)
 }
 
+// ProfileById godoc
+//
+//	@Tags		User
+//	@Summary	通过ID获取指定用户信息
+//	@Accept		json
+//	@Produce	json
+//	@param		id		path		int	true	"用户ID"
+//	@Success	200		{object}	db.User
+//	@Router		/api/user/profileById/{id} [post]
+func (u UserHandler) ProfileById(c echo.Context) error {
+	id, err := strconv.ParseInt(c.Param("id"), 10, 32)
+	if err != nil {
+		return FailResp(c, ParamError)
+	}
+	var user db.User
+	if err := u.base.db.Select("username", "nickname", "slogan", "id", "avatarUrl", "coverUrl", "email").First(&user, int32(id)).Error; err != nil {
+		return FailRespWithMsg(c, Fail, "用户不存在")
+	}
+	return SuccessResp(c, user)
+}
+
 // Profile godoc
 //
 //	@Tags			User

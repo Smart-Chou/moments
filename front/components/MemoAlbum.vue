@@ -51,9 +51,10 @@
       </div>
     </div>
 
-    <div v-else class="flex flex-col items-center justify-center py-16">
-      <UIcon name="i-carbon-image" class="text-6xl text-gray-300 dark:text-gray-600 mb-4" />
-      <p class="text-gray-500 dark:text-gray-400">暂无图片</p>
+    <div v-else class="flex flex-col items-center justify-center py-16 text-gray-400">
+      <UIcon name="i-carbon-image" class="text-6xl mb-4 opacity-50" />
+      <p class="text-lg">暂无任何图片</p>
+      <p class="text-sm mt-2 opacity-70">期待 TA 的第一张照片吧</p>
     </div>
   </div>
 </template>

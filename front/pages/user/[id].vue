@@ -1,5 +1,5 @@
 <template>
-  <Header v-if="memos.length > 0" v-bind:user="memos[0].user" />
+  <Header v-if="user" v-bind:user="user" />
 
   <div class="flex border-b border-gray-200 dark:border-gray-700 mb-4 rounded-t-lg">
     <button
@@ -40,7 +40,12 @@
 
   <!-- 动态内容 -->
   <div v-if="activeTab === 'memos'" class="flex flex-col">
-    <div v-if="sysConfig.enableNewMemo">
+    <div v-if="!loading && memos.length === 0" class="flex flex-col items-center justify-center py-16 text-gray-400">
+      <UIcon name="i-carbon-document-blank" class="text-6xl mb-4 opacity-50" />
+      <p class="text-lg">暂无任何动态</p>
+      <p class="text-sm mt-2 opacity-70">期待 TA 的第一条分享吧</p>
+    </div>
+    <div v-else-if="sysConfig.enableNewMemo">
       <div v-for="(memo, index) in pinnedMemos" :key="index">
         <MemoItem v-bind:memo="memo" />
       </div>
@@ -63,7 +68,7 @@
     >
       点击加载更多
     </div>
-    <div class="text-xs text-center text-gray-500 py-2" @click="loadMore" v-else>
+    <div class="text-xs text-center text-gray-500 py-2" v-else-if="memos.length > 0">
       已经到底啦
     </div>
   </div>
@@ -79,14 +84,14 @@
     >
       点击加载更多
     </div>
-    <div class="text-xs text-center text-gray-500 py-2" @click="loadMore" v-else>
+    <div class="text-xs text-center text-gray-500 py-2" v-else-if="albumMemos.length > 0">
       已经到底啦
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import type { MemoVO, SysConfigVO } from "~/types";
+import type { MemoVO, SysConfigVO, UserVO } from "~/types";
 import Memo from "~/components/Memo.vue";
 import MemoItem from "~/components/MemoItem.vue";
 import MemoAlbum from "~/components/MemoAlbum.vue";
@@ -103,6 +108,8 @@ const loadingMore = ref(false);
 const hasNext = ref(false);
 const loadMoreEle = ref(null);
 const targetIsVisible = useElementVisibility(loadMoreEle);
+const user = ref<UserVO | null>(null);
+const userNotFound = ref(false);
 
 const state = reactive({
   page: 1,
@@ -117,6 +124,21 @@ watch(targetIsVisible, async (visible) => {
   }
 });
 
+const loadUserInfo = async () => {
+  try {
+    const res = await useMyFetch<UserVO>("/user/profileById/" + userId);
+    if (!res || !res.id) {
+      userNotFound.value = true;
+      navigateTo('/404');
+      return;
+    }
+    user.value = res;
+  } catch (error) {
+    userNotFound.value = true;
+    navigateTo('/404');
+  }
+};
+
 const reload = async () => {
   state.page = 1;
   try {
@@ -130,15 +152,20 @@ const reload = async () => {
       userId: parseInt(userId),
     });
 
-    if (!res || typeof res.total === 'undefined') {
-      navigateTo('/404');
+    // 空列表是正常情况，不跳转 404
+    if (!res) {
+      memos.value = [];
+      hasNext.value = false;
       return;
     }
     
-    memos.value = res.list;
-    hasNext.value = res.hasNext;
+    memos.value = res.list || [];
+    hasNext.value = res.hasNext || false;
   } catch (error) {
-    navigateTo('/404');
+    // 请求失败时显示空列表，不跳转 404（只有用户不存在才跳转）
+    memos.value = [];
+    hasNext.value = false;
+    console.error('加载数据失败:', error);
   } finally {
     loading.value = false;
   }
@@ -169,7 +196,10 @@ const loadMore = async () => {
 const activeTab = ref('memos');
 
 onMounted(async () => {
-  await reload();
+  await loadUserInfo();
+  if (!userNotFound.value) {
+    await reload();
+  }
 });
 
 
@@ -193,6 +223,11 @@ memoChangedEvent.on(async (id: number) => {
 const pinnedMemos = computed(() => memos.value.filter((memo) => memo.pinned));
 const nonPinnedMemos = computed(() =>
   memos.value.filter((memo) => !memo.pinned)
+);
+
+// 过滤出有图片的 memos
+const albumMemos = computed(() =>
+  memos.value.filter((memo) => memo.imgs && memo.imgs.length > 0)
 );
 
 const nonPinnedMemoList = computed(() => {

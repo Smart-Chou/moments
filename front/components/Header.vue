@@ -4,6 +4,25 @@
     :class="{ 'mb-14': $route.path.indexOf('/memo/') < 0 }"
     class="header relative"
   >
+    <img class="header-img w-full" :src="props.user.coverUrl" alt="" />
+
+    <div class="absolute right-2 bottom-[-40px]">
+      <div class="userinfo flex flex-col">
+        <div class="flex flex-row items-center gap-4 justify-end">
+          <NuxtLink :to="$route.path === '/' ? `/user/${props.user.id}` : '/'" class="username text-lg font-bold text-white hover:text-primary-200 transition-colors">
+            {{ props.user.nickname }}
+          </NuxtLink>
+          <img
+            :src="props.user.avatarUrl"
+            class="avatar w-[70px] h-[70px] rounded-xl"
+          />
+        </div>
+        <div class="slogon text-gray truncate w-full text-end text-xs mt-2">
+          {{ props.user.slogan }}
+        </div>
+      </div>
+    </div>
+
     <div
       v-if="$route.path !== '/'"
       :class="{ 
@@ -79,7 +98,6 @@
       />
     </div>
 
-    <!-- PC端顶部导航 -->
     <div 
       v-if="showNav"
       class="hidden sm:flex fixed top-0 left-0 right-0 bg-white dark:bg-[#202020] backdrop-blur-md z-30 transition-all duration-300"
@@ -142,33 +160,15 @@
           </div>
         </div>
 
-        <!-- 操作区域 -->
         <div class="flex items-center space-x-3">
           <UIcon @click="openSearchDrawer" name="i-heroicons-magnifying-glass" class="w-5 h-5 cursor-pointer" />
         </div>
       </div>
     </div>
-    <img class="header-img w-full" :src="props.user.coverUrl" alt="" />
-    <div class="absolute right-2 bottom-[-40px]">
-        <div class="userinfo flex flex-col">
-          <div class="flex flex-row items-center gap-4 justify-end">
-            <NuxtLink to="/" class="username text-lg font-bold text-white hover:text-primary-200 transition-colors">
-              {{ props.user.nickname }}
-            </NuxtLink>
-            <img
-              :src="props.user.avatarUrl"
-              class="avatar w-[70px] h-[70px] rounded-xl"
-            />
-          </div>
-          <div class="slogon text-gray truncate w-full text-end text-xs mt-2">
-            {{ props.user.slogan }}
-          </div>
-        </div>
-      </div>
+
     <MessageBox v-if="$route.path === '/' && global.userinfo.token" />
     <LoginReg v-model="loginReg" />
 
-    <!-- 发表动态抽屉 -->
     <USlideover
       v-model="showMemoDrawer"
       :ui="{
@@ -200,19 +200,22 @@ import { memoReloadEvent } from "~/event";
 import MemoEdit from "~/components/MemoEdit.vue";
 import Search from "~/components/Search.vue";
 
-const global = useGlobalState();
-const route = useRoute();
-const router = useRouter();
-
 const props = defineProps<{
   user: UserVO;
   showCleanCache?: boolean;
 }>();
 const emit = defineEmits(["add-friend", "clean-cache"]);
+
+const global = useGlobalState();
+const route = useRoute();
+const router = useRouter();
 const { y } = useWindowScroll();
 const loginReg = useState<boolean>("loginReg", () => false);
 
 const showMemoDrawer = ref(false);
+const showNav = computed(() => {
+  return ['/', '/discover', '/user/settings'].includes(route.path);
+});
 
 const handleUserClick = async () => {
   if (global.value.userinfo.token) {
@@ -222,24 +225,12 @@ const handleUserClick = async () => {
   }
 };
 
-// 添加计算属性判断是否显示导航栏
-const showNav = computed(() => {
-  return ['/', '/discover', '/user/settings'].includes(route.path);
-});
-
 const handleHomeClick = async () => {
   if (route.path === '/') {
-    // 如果当前在主页，触发内容刷新事件
     memoReloadEvent.emit('refresh');
   } else {
-    // 否则导航到主页
     await navigateTo('/');
   }
-};
-
-const logout = async () => {
-  global.value.userinfo = {};
-  await navigateTo("/");
 };
 
 const goBack = () => {
@@ -250,7 +241,11 @@ const goBack = () => {
   }
 };
 
-// 发表动态抽屉
+const logout = async () => {
+  global.value.userinfo = {};
+  await navigateTo("/");
+};
+
 const openMemoDrawer = () => {
   if (!global.value.userinfo.token) {
     loginReg.value = true;
@@ -265,13 +260,11 @@ const closeMemoDrawer = () => {
 
 const handleMemoSuccess = async () => {
   closeMemoDrawer();
-
   if (route.path === '/') {
     memoReloadEvent.emit('refresh');
   }
 };
 
-// 打开搜索抽屉
 const openSearchDrawer = () => {
   const showSearchDrawer = useState<boolean>('showSearchDrawer');
   showSearchDrawer.value = true;

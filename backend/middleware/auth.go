@@ -23,6 +23,7 @@ func Auth(injector do.Injector) echo.MiddlewareFunc {
 		"/api/oidc/callback",
 		"/api/memo/list",
 		"/api/user/profile",
+		"/api/user/profileById/",
 		"/api/sysConfig/get",
 		"/api/comment/add",
 		"/api/memo/get",
@@ -64,9 +65,9 @@ func Auth(injector do.Injector) echo.MiddlewareFunc {
 						return next(cc)
 					}
 				}
-				if strings.HasPrefix(path, "/upload") || strings.HasPrefix(path, "/api/user/profile/") {
-					return next(cc)
-				}
+			if strings.HasPrefix(path, "/upload") || strings.HasPrefix(path, "/api/user/profile/") || strings.HasPrefix(path, "/api/user/profileById/") {
+				return next(cc)
+			}
 				return handler.FailResp(c, handler.TokenMissing)
 			}
 		}
