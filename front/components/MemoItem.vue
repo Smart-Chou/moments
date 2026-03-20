@@ -62,7 +62,7 @@
         <div class="flex-1 flex flex-col justify-between">
           <div>
             <div
-              class="markdown-content bg-neutral-100 dark:bg-neutral-800 p-2 sm:pb-2 pb-1 !leading-7 line-clamp-2 sm:line-clamp-3"
+              class="markdown-content bg-neutral-100 dark:bg-neutral-800 p-2 pb-1 !leading-7 line-clamp-2 sm:line-clamp-3"
               v-if="(imageCount === 0 && !hasMediaContent) && content"
               v-html="content"
             ></div>
@@ -164,10 +164,8 @@ const hasMediaContent = computed(() => {
   return (
     (item.value.externalFavicon && item.value.externalTitle && item.value.externalUrl) ||
     (extJSON.value.music && extJSON.value.music.id) ||
-    (extJSON.value.doubanBook && extJSON.value.doubanBook.title) ||
-    (extJSON.value.doubanMovie && extJSON.value.doubanMovie.title) ||
     (extJSON.value.video && 
-      (['bilibili', 'youtube'].includes(extJSON.value.video.type) || extJSON.value.video.type === 'online') &&
+      (extJSON.value.video.type === 'bilibili' || extJSON.value.video.type === 'online') &&
       extJSON.value.video.value)
   );
 });
@@ -179,12 +177,6 @@ const getMediaIcon = () => {
   }
   if (extJSON.value.music && extJSON.value.music.id) {
     return 'i-carbon-play-filled';
-  }
-  if (extJSON.value.doubanBook && extJSON.value.doubanBook.title) {
-    return 'i-carbon-book';
-  }
-  if (extJSON.value.doubanMovie && extJSON.value.doubanMovie.title) {
-    return 'i-carbon-video';
   }
   if (extJSON.value.video && extJSON.value.video.value) {
     return 'i-carbon-play';
@@ -199,12 +191,6 @@ const getMediaType = () => {
   }
   if (extJSON.value.music && extJSON.value.music.id) {
     return '音乐';
-  }
-  if (extJSON.value.doubanBook && extJSON.value.doubanBook.title) {
-    return '豆瓣读书';
-  }
-  if (extJSON.value.doubanMovie && extJSON.value.doubanMovie.title) {
-    return '豆瓣电影';
   }
   if (extJSON.value.video && extJSON.value.video.value) {
     return '视频';

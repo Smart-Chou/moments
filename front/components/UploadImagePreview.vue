@@ -2,7 +2,7 @@
   <div
     v-if="
       images.length > 0 &&
-      ($route.path.startsWith('/new') || $route.path.startsWith('/edit'))
+      ($route.path.startsWith('/new') || $route.path.startsWith('/edit') || props.inDrawer)
     "
     ref="el"
     class="grid gap-2"
@@ -20,10 +20,10 @@
     >
       <img :src="img" class="cursor-move rounded" />
       <div
-        class="absolute top-0 right-0 px-1 bg-white dark:bg-gray-900 m-2 rounded hover:text-red-500 cursor-pointer"
+        class="absolute top-0 right-0 px-1 bg-gray-300 dark:bg-gray-900 rounded-bl rounded-tr hover:text-red-500 cursor-pointer"
         @click="removeImage(img)"
       >
-        <UIcon name="i-carbon-trash-can" />
+        <UIcon name="i-weui-close-outlined" />
       </div>
     </div>
   </div>
@@ -75,7 +75,7 @@ interface ImgConfig {
 const sysConfig = useState<SysConfigVO>("sysConfig");
 const route = useRoute();
 const el = ref(null);
-const props = defineProps<{ imgs?: string; imgConfigs?: ImgConfig[] }>();
+const props = defineProps<{ imgs?: string; imgConfigs?: ImgConfig[]; inDrawer?: boolean }>();
 const emit = defineEmits(["removeImage", "dragImage"]);
 const images = ref<string[]>((props.imgs || "").split(",").filter(Boolean));
 const expanded = ref(false);
@@ -88,10 +88,7 @@ watch(images, () => {
   emit("dragImage", images.value);
 });
 
-const removeImage = async (img: string) => {
-  await useMyFetch("/memo/removeImage", {
-    img,
-  });
+const removeImage = (img: string) => {
   emit("removeImage", img);
 };
 

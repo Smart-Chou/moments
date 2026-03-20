@@ -11,6 +11,7 @@ type Memo struct {
 	Content         string           `gorm:"column:content" json:"content,omitempty"`
 	Imgs            string           `gorm:"column:imgs" json:"imgs,omitempty"`
 	CommentCount    int32            `gorm:"column:commentCount;default:0;NOT NULL" json:"commentCount,omitempty"`
+	ViewCount       int32            `gorm:"column:viewCount;default:0;NOT NULL" json:"viewCount,omitempty"`
 	UserId          int32            `gorm:"column:userId;NOT NULL" json:"userId,omitempty"`
 	CreatedAt       *time.Time       `gorm:"column:createdAt;default:CURRENT_TIMESTAMP;NOT NULL" json:"createdAt,omitempty"`
 	UpdatedAt       *time.Time       `gorm:"column:updatedAt;NOT NULL" json:"updatedAt,omitempty"`

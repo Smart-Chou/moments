@@ -216,10 +216,12 @@ func (l LikeHandler) GetLike(c echo.Context) error {
 			if ok {
 				info["id"] = user.Id
 				info["name"] = user.Nickname
+				info["avatarUrl"] = user.AvatarUrl
 			}
 		} else {
 			info["id"] = like.GuestID
 			info["name"] = like.GuestName
+			info["avatarUrl"] = nil
 		}
 		likeInfo = append(likeInfo, info)
 	}

@@ -12,7 +12,6 @@ import (
 	"github.com/kingwrcy/moments/handler"
 	"github.com/kingwrcy/moments/vo"
 	"github.com/rs/zerolog"
-	"github.com/tidwall/gjson"
 	"gorm.io/gorm"
 )
 
@@ -54,7 +53,6 @@ func migrateTo3(tx *gorm.DB, log zerolog.Logger) {
 						• 支持Markdown语法记录生活
 						• 图片上传与缩略图生成
 						• 音乐视频嵌入(网易云/B站)
-						• 豆瓣书籍电影引用
 						• 点赞评论互动
 						• 标签分类管理
 						• 暗黑模式适配
@@ -68,15 +66,15 @@ func migrateTo3(tx *gorm.DB, log zerolog.Logger) {
 						• 支持Google Recaptcha，自定义CSS、JS、备案号、Favicon等
 						• 更多功能正在开发中，敬请期待！
 						🚀 快速开始
-						通过导航栏 “我” ，默认账户（admin/a123456） 登录后台，修改个人信息及站点配置，即可开始记录和分享您的生活点滴。
+						通过导航栏 "我" ，默认账户（admin/a123456） 登录后台，修改个人信息及站点配置，即可开始记录和分享您的生活点滴。
 
 						#极简 #朋友圈`,
-						UserId: admin.Id,
-						Pinned: func() *bool { b := true; return &b }(), // 设置为置顶
-						ShowType: func() *int32 { i := int32(1); return &i }(), // 公开显示
+						UserId:    admin.Id,
+						Pinned:    func() *bool { b := true; return &b }(),      // 设置为置顶
+						ShowType:  func() *int32 { i := int32(1); return &i }(), // 公开显示
 						CreatedAt: &now,
 						UpdatedAt: &now,
-						Ext: "{}", // 空的扩展字段
+						Ext:       "{}", // 空的扩展字段
 					}
 
 					if err := tx.Save(&defaultMemo).Error; err != nil {
@@ -86,10 +84,10 @@ func migrateTo3(tx *gorm.DB, log zerolog.Logger) {
 
 						// 创建默认评论
 						defaultComment := db.Comment{
-							Content: "哎哟~不错哦！期待后续更多功能 🎉",
-							MemoId: defaultMemo.Id,
-							Username: admin.Nickname,
-							Author: fmt.Sprintf("%d", admin.Id),
+							Content:   "哎哟~不错哦！期待后续更多功能 🎉",
+							MemoId:    defaultMemo.Id,
+							Username:  admin.Nickname,
+							Author:    fmt.Sprintf("%d", admin.Id),
 							CreatedAt: &now,
 							UpdatedAt: &now,
 						}
@@ -103,8 +101,8 @@ func migrateTo3(tx *gorm.DB, log zerolog.Logger) {
 						// 创建默认点赞
 						adminId := int(admin.Id)
 						defaultLike := db.Like{
-							MemoID: int(defaultMemo.Id),
-							UserID: &adminId,
+							MemoID:    int(defaultMemo.Id),
+							UserID:    &adminId,
 							CreatedAt: &now,
 						}
 
@@ -173,37 +171,9 @@ func migrateTo3(tx *gorm.DB, log zerolog.Logger) {
 				ext.Video.Type = "online"
 				ext.Video.Value = value.(string)
 			}
-			if value, exist := extMap["youtubeUrl"]; exist && value != "" {
-				ext.Video.Type = "youtube"
-				ext.Video.Value = value.(string)
-			}
 			if memo.BilibiliUrl != "" {
 				ext.Video.Type = "bilibili"
 				ext.Video.Value = fmt.Sprintf("<iframe src=\"%s\" scrolling=\"no\" border=\"0\" frameborder=\"no\" framespacing=\"0\" allowfullscreen=\"true\"></iframe>", memo.BilibiliUrl)
-			}
-			if value, exist := extMap["doubanBook"]; exist && value != nil {
-				val := gjson.Get(memo.Ext, "doubanBook")
-				ext.DoubanBook.Title = val.Get("title").Str
-				ext.DoubanBook.Desc = val.Get("desc").Str
-				ext.DoubanBook.Image = val.Get("image").Str
-				ext.DoubanBook.Author = val.Get("author").Str
-				ext.DoubanBook.Isbn = val.Get("isbn").Str
-				ext.DoubanBook.Url = val.Get("url").Str
-				ext.DoubanBook.Rating = val.Get("rating").Str
-				ext.DoubanBook.PubDate = val.Get("pubDate").Str
-				ext.DoubanBook.Id = val.Get("id").Str
-			}
-			if value, exist := extMap["doubanMovie"]; exist && value != nil {
-				val := gjson.Get(memo.Ext, "doubanMovie")
-				ext.DoubanMovie.Title = val.Get("title").Str
-				ext.DoubanMovie.Desc = val.Get("desc").Str
-				ext.DoubanMovie.Image = val.Get("image").Str
-				ext.DoubanMovie.Director = val.Get("director").Str
-				ext.DoubanMovie.ReleaseDate = val.Get("releaseDate").Str
-				ext.DoubanMovie.Url = val.Get("url").Str
-				ext.DoubanMovie.Rating = val.Get("rating").Str
-				ext.DoubanMovie.Actors = val.Get("actors").Str
-				ext.DoubanMovie.Id = val.Get("id").Str
 			}
 
 			extContent, _ := json.Marshal(ext)
@@ -258,10 +228,6 @@ func migrateIframeVideoUrl(tx *gorm.DB, log zerolog.Logger) {
 	tx.Find(&memos)
 
 	bilibiliUrlReg := regexp.MustCompile(`src=['"](?:https?:)?(?:\/)*([^'"]+)['"]`)
-	youtubeUrlRegList := []*regexp.Regexp{
-		regexp.MustCompile(`v=([^&#]+)`),
-		regexp.MustCompile(`youtu\.be\/([^\/\?]+)`),
-	}
 
 	for _, memo := range memos {
 		var ext vo.MemoExt
@@ -278,20 +244,10 @@ func migrateIframeVideoUrl(tx *gorm.DB, log zerolog.Logger) {
 		// 	ext.Video.Value = `//player.bilibili.com/player.html?isOutside=true&aid=123&bvid=FDA1FAD&cid=123&p=1`
 		// 	ext.Video.Value = `https://player.bilibili.com/player.html?isOutside=true&aid=123&bvid=FDA1FAD&cid=123&p=1`
 		// }
-
-		// if ext.Video.Value != "" {
-		// 	ext.Video.Type = "youtube"
-		// 	ext.Video.Value = "https://www.youtube.com/watch?v=hacdT_G2Ara&q=123"
-		// 	ext.Video.Value = "https://youtu.be/hacdT_G2Ara?si=aa_a_a_aaa"
-		// 	ext.Video.Value = "https://youtu.be/hacdT_G2Ara"
-		// 	ext.Video.Value = "//www.youtube.com/embed/hacdT_G2Ara"
-		// 	ext.Video.Value = "https://www.youtube.com/embed/hacdT_G2Ara"
-		// }
 		// 测试数据结束
 
 		if ext.Video.Value == "" ||
-			strings.HasPrefix(ext.Video.Value, "https://player.bilibili.com/player.html") ||
-			strings.HasPrefix(ext.Video.Value, "https://www.youtube.com/embed") {
+			strings.HasPrefix(ext.Video.Value, "https://player.bilibili.com/player.html") {
 			continue
 		}
 
@@ -306,19 +262,6 @@ func migrateIframeVideoUrl(tx *gorm.DB, log zerolog.Logger) {
 			}
 
 			ext.Video.Value = fmt.Sprintf(`https://%s`, matchResult[1])
-		} else if ext.Video.Type == "youtube" {
-			for _, youtubeUrlReg := range youtubeUrlRegList {
-				matchResult := youtubeUrlReg.FindStringSubmatch(ext.Video.Value)
-				if matchResult == nil {
-					continue
-				}
-
-				ext.Video.Value = fmt.Sprintf(
-					`https://www.youtube.com/embed/%s`,
-					matchResult[1],
-				)
-				break
-			}
 		} else {
 			log.Info().Msgf("视频地址无需迁移")
 			continue

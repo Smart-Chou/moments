@@ -171,24 +171,32 @@
   <UModal
     v-model="showDeleteModal"
     :ui="{
-      container:
-        'fixed top-0 left-0 right-0 bottom-0 flex justify-center items-center backdrop-blur-sm',
+      container: 'flex justify-center items-center backdrop-blur-sm',
+      width: 'sm:max-w-md',
+      rounded: 'rounded-xl',
+      shadow: 'shadow-2xl'
     }"
   >
-    <UCard>
-        <template #header>
-          <h3 class="text-lg font-semibold">确认删除</h3>
-        </template>
-
-        <p>
-          确定要删除这个友链吗？此操作不可恢复。
-        </p>
-
-        <div class="flex justify-end space-x-2 mt-4">
-          <UButton color="white" @click="cancelDelete">取消</UButton>
-          <UButton @click="deleteFriend(friendIdToDelete)">确认</UButton>
+    <div class="bg-white dark:bg-gray-800 rounded-xl overflow-hidden">
+      <div class="px-6 py-4 border-b border-gray-100 dark:border-gray-700">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-full bg-red-100 dark:bg-red-900/30 flex items-center justify-center flex-shrink-0">
+            <UIcon name="i-weui-delete-outlined" class="w-5 h-5 text-red-600 dark:text-red-400" />
+          </div>
+          <div>
+            <h3 class="text-base font-medium text-gray-900 dark:text-white">删除友链</h3>
+            <p class="text-xs text-gray-500 dark:text-gray-400">此操作不可逆</p>
+          </div>
         </div>
-      </UCard>
+      </div>
+      <div class="p-6">
+        <p class="text-sm text-gray-600 dark:text-gray-400 mb-6">确定要删除这个友情链接吗？</p>
+        <div class="flex justify-end gap-3">
+          <UButton color="gray" variant="ghost" @click="cancelDelete">取消</UButton>
+          <UButton :loading="deleting" color="red" @click="deleteFriend(friendIdToDelete)">确认</UButton>
+        </div>
+      </div>
+    </div>
   </UModal>
 </template>
 
@@ -216,6 +224,7 @@ const editingFriendId = ref<number | null>(null);
 
 const showDeleteModal = ref(false);
 const friendIdToDelete = ref<number>(0);
+const deleting = ref(false);
 
 const openAddModal = () => {
   isEditMode.value = false;
@@ -307,14 +316,16 @@ const cancelDelete = () => {
 };
 
 const deleteFriend = async (id: number) => {
+  deleting.value = true;
   try {
     await useMyFetch(`/friend/delete?id=${id}`);
     toast.success("友情链接删除成功");
-
     await getFriendList();
     showDeleteModal.value = false;
   } catch (error) {
     toast.error("删除友情链接失败");
+  } finally {
+    deleting.value = false;
   }
 };
 

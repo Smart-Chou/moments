@@ -339,10 +339,8 @@ const hasMediaContent = (memoId: number): boolean => {
   return (
     (memo && memo.externalFavicon && memo.externalTitle && memo.externalUrl) ||
     (extJSON.music && extJSON.music.id) ||
-    (extJSON.doubanBook && extJSON.doubanBook.title) ||
-    (extJSON.doubanMovie && extJSON.doubanMovie.title) ||
     (extJSON.video && 
-      (['bilibili', 'youtube'].includes(extJSON.video.type) || extJSON.video.type === 'online') &&
+      (extJSON.video.type === 'bilibili' || extJSON.video.type === 'online') &&
       extJSON.video.value)
   );
 };
@@ -357,12 +355,6 @@ const getMediaIcon = (memoId: number): string => {
   }
   if (extJSON.music && extJSON.music.id) {
     return 'i-carbon-play-filled';
-  }
-  if (extJSON.doubanBook && extJSON.doubanBook.title) {
-    return 'i-carbon-book';
-  }
-  if (extJSON.doubanMovie && extJSON.doubanMovie.title) {
-    return 'i-carbon-video';
   }
   if (extJSON.video && extJSON.video.value) {
     return 'i-carbon-play';

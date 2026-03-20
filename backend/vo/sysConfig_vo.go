@@ -79,4 +79,5 @@ type FullSysConfigVO struct {
 	EnableAI               bool   `json:"enableAI"`                   //是否启用AI润色功能
 	AIApiKey               string `json:"aiApiKey,omitempty"`         //AI API Key
 	AIApiUrl               string `json:"aiApiUrl,omitempty"`         //AI API URL
+	AIModel                string `json:"aiModel,omitempty"`          //AI模型名称
 }

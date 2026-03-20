@@ -25,14 +25,12 @@ type Music struct {
 }
 
 type MemoExt struct {
-	Music       Music       `json:"music,omitempty"`       //音乐
-	DoubanBook  DoubanBook  `json:"doubanBook,omitempty"`  //豆瓣读书
-	DoubanMovie DoubanMovie `json:"doubanMovie,omitempty"` //豆瓣电影
-	Video       Video       `json:"video,omitempty"`       //视频
+	Music Music `json:"music,omitempty"` //音乐
+	Video Video `json:"video,omitempty"` //视频
 }
 
 type Video struct {
-	Type  string `json:"type,omitempty"`  //视频类型,online:在线视频,youtube,bilibili
+	Type  string `json:"type,omitempty"`  //视频类型,online:在线视频,bilibili
 	Value string `json:"value,omitempty"` //视频地址
 }
 
@@ -49,32 +47,6 @@ type SaveMemoReq struct {
 	Location        string     `json:"location,omitempty"`        //地理位置
 	Tags            []string   `json:"tags,omitempty"`            //标签数组
 	CreatedAt       *time.Time `json:"createdAt,omitempty"`       //创建时间
-}
-
-type DoubanMovie struct {
-	Id          string `json:"id,omitempty"`          //豆瓣电影ID
-	Url         string `json:"url,omitempty"`         //豆瓣电影URL
-	Title       string `json:"title,omitempty"`       //标题
-	Desc        string `json:"desc,omitempty"`        //描述
-	Image       string `json:"image,omitempty"`       //主图
-	Director    string `json:"director,omitempty"`    //导演
-	Rating      string `json:"rating,omitempty"`      //评分
-	ReleaseDate string `json:"releaseDate,omitempty"` //上映日期
-	Actors      string `json:"actors,omitempty"`      //演员
-	Runtime     string `json:"runtime,omitempty"`     //片长
-}
-
-type DoubanBook struct {
-	Id       string `json:"id,omitempty"`       //豆瓣读书ID
-	Url      string `json:"url,omitempty"`      //豆瓣读书URL
-	Title    string `json:"title,omitempty"`    //标题
-	Desc     string `json:"desc,omitempty"`     //描述
-	Image    string `json:"image,omitempty"`    //主图
-	Isbn     string `json:"isbn,omitempty"`     //ISBN
-	Author   string `json:"author,omitempty"`   //作者
-	Rating   string `json:"rating,omitempty"`   //评分
-	PubDate  string `json:"pubDate,omitempty"`  //发布日期
-	Keywords string `json:"keywords,omitempty"` //关键字
 }
 
 type ImgConfig struct {

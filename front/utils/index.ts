@@ -9,7 +9,7 @@ import { parseEmojis } from "./emoji"
 
 const global = useGlobalState()
 
-export const useMyFetch = async <T>(url: string, data?: any) => {
+export const useMyFetch = async <T>(url: string, data?: any, signal?: AbortSignal) => {
   const headers: Record<string, string> = {}
 
   const userinfo = global.value.userinfo
@@ -23,12 +23,11 @@ export const useMyFetch = async <T>(url: string, data?: any) => {
     fullUrl = `/api${url.startsWith('/') ? '' : '/'}${url}`
   }
 
-  console.log('请求URL:', fullUrl)
-
   const res = await $fetch<ResultVO<T>>(fullUrl, {
     method: "post",
     body: data,
     headers: headers,
+    signal: signal,
   })
 
   if (!res || res.code !== 0) {
@@ -296,3 +295,145 @@ export const getGuestId = async () => {
     return null;
   }
 };
+
+// 视频URL解析相关
+export const bilibiliUrlTemplateList = [
+  {
+    reg: /src=['"](?:https?:)?(?:\/)*([^'"]+)['"]/,
+    template: 'https://@{placeholder}',
+  },
+  {
+    reg: /av(\d+)/i,
+    template: 'https://player.bilibili.com/player.html?aid=@{placeholder}',
+  },
+  {
+    reg: /(bv[\w]+)/i,
+    template: 'https://player.bilibili.com/player.html?bvid=@{placeholder}',
+  },
+]
+
+export type VideoParseResult = { type: 'bilibili'; value: string } | null
+
+export const parseVideoUrl = (bilibiliUrl: string): VideoParseResult => {
+  if (bilibiliUrl.trim()) {
+    if (bilibiliUrl.startsWith('https://player.bilibili.com/player.html')) {
+      return { type: 'bilibili', value: bilibiliUrl }
+    }
+
+    for (const bilibiliUrlTemplate of bilibiliUrlTemplateList) {
+      const { reg, template } = bilibiliUrlTemplate
+      const [_, matchedValue] = bilibiliUrl.match(reg) || []
+      if (matchedValue) {
+        const url = template.replace('@{placeholder}', matchedValue)
+        return { type: 'bilibili', value: url }
+      }
+    }
+
+    return null
+  }
+
+  return null
+}
+
+// 外部链接favicon获取
+export interface FaviconResult {
+  success: boolean
+  title?: string
+  favicon?: string
+  error?: string
+}
+
+export const getFaviconAndTitle = async (url: string): Promise<FaviconResult> => {
+  if (!url) {
+    return { success: false, error: '请先填写地址' }
+  }
+
+  try {
+    const res = await useMyFetch<{
+      favicon: string
+      title: string
+    }>('/memo/getFaviconAndTitle?url=' + encodeURIComponent(url))
+    return { success: true, title: res.title, favicon: res.favicon }
+  } catch (error: any) {
+    return { success: false, error: error.message || '获取失败' }
+  }
+}
+
+export const formatViewCount = (count: number) => {
+  if (count >= 10000) {
+    return (count / 10000).toFixed(1).replace(/\.0$/, '') + 'w'
+  }
+  if (count >= 1000) {
+    return (count / 1000).toFixed(1).replace(/\.0$/, '') + 'k'
+  }
+  return count.toString()
+}
+
+export const getAvatarColor = (username: string) => {
+  const colors = ['#EF4444', '#F97316', '#F59E0B', '#84CC16', '#10B981', '#06B6D4', '#3B82F6', '#6366F1', '#8B5CF6', '#EC4899']
+  let hash = 0
+  for (let i = 0; i < username.length; i++) {
+    hash = username.charCodeAt(i) + ((hash << 5) - hash)
+  }
+  return colors[Math.abs(hash) % colors.length]
+}
+
+export const formatLocation = (location: string | undefined) => {
+  return (location || '').replaceAll(' ', ' · ')
+}
+
+export const parseTags = (tagsStr: string | undefined) => {
+  if (!tagsStr) return []
+  const len = tagsStr.length
+  if (tagsStr[len - 1] === ',') {
+    return tagsStr.substring(0, len - 1).split(',')
+  }
+  return tagsStr.split(',')
+}
+
+export const parseExtJSON = <T = Record<string, any>>(ext: string | undefined): T => {
+  try {
+    return JSON.parse(ext || '{}') as T
+  } catch {
+    return {} as T
+  }
+}
+
+export const renderMarkdown = (content: string | undefined) => {
+  if (content && content.length > 0) {
+    try {
+      return md.render(content)
+    } catch (e) {
+      console.log('内容渲染错误,请重新编辑', e)
+      return '内容渲染错误,请重新编辑'
+    }
+  }
+  return ''
+}
+
+export const renderMarkdownInline = (content: string | undefined) => {
+  if (content) {
+    try {
+      return md.renderInline(content)
+    } catch {
+      return content
+    }
+  }
+  return ''
+}
+
+export const formatWebsite = (website: string) => {
+  if (/^https?:\/\//i.test(website)) return website
+  return `http://${website}`
+}
+
+export const goBack = (router: ReturnType<typeof useRouter>) => {
+  if (window.history.length > 1) {
+    router.back()
+  } else {
+    navigateTo('/')
+  }
+}
+
+// 导出 composable
+export * from './useLike'

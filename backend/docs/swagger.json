@@ -161,82 +161,6 @@
                 }
             }
         },
-        "/api/memo/getDoubanBookInfo": {
-            "post": {
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Memo"
-                ],
-                "summary": "获取豆瓣读书详情",
-                "parameters": [
-                    {
-                        "type": "integer",
-                        "description": "豆瓣读书ID",
-                        "name": "id",
-                        "in": "query",
-                        "required": true
-                    },
-                    {
-                        "type": "string",
-                        "description": "登录TOKEN",
-                        "name": "x-api-token",
-                        "in": "header",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/vo.DoubanBook"
-                        }
-                    }
-                }
-            }
-        },
-        "/api/memo/getDoubanMovieInfo": {
-            "post": {
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Memo"
-                ],
-                "summary": "获取豆瓣电影详情",
-                "parameters": [
-                    {
-                        "type": "integer",
-                        "description": "豆瓣电影ID",
-                        "name": "id",
-                        "in": "query",
-                        "required": true
-                    },
-                    {
-                        "type": "string",
-                        "description": "登录TOKEN",
-                        "name": "x-api-token",
-                        "in": "header",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/vo.DoubanMovie"
-                        }
-                    }
-                }
-            }
-        },
         "/api/memo/getFaviconAndTitle": {
             "post": {
                 "consumes": [
@@ -1034,96 +958,6 @@
                 }
             }
         },
-        "vo.DoubanBook": {
-            "type": "object",
-            "properties": {
-                "author": {
-                    "description": "作者",
-                    "type": "string"
-                },
-                "desc": {
-                    "description": "描述",
-                    "type": "string"
-                },
-                "id": {
-                    "description": "豆瓣读书ID",
-                    "type": "string"
-                },
-                "image": {
-                    "description": "主图",
-                    "type": "string"
-                },
-                "isbn": {
-                    "description": "ISBN",
-                    "type": "string"
-                },
-                "keywords": {
-                    "description": "关键字",
-                    "type": "string"
-                },
-                "pubDate": {
-                    "description": "发布日期",
-                    "type": "string"
-                },
-                "rating": {
-                    "description": "评分",
-                    "type": "string"
-                },
-                "title": {
-                    "description": "标题",
-                    "type": "string"
-                },
-                "url": {
-                    "description": "豆瓣读书URL",
-                    "type": "string"
-                }
-            }
-        },
-        "vo.DoubanMovie": {
-            "type": "object",
-            "properties": {
-                "actors": {
-                    "description": "演员",
-                    "type": "string"
-                },
-                "desc": {
-                    "description": "描述",
-                    "type": "string"
-                },
-                "director": {
-                    "description": "导演",
-                    "type": "string"
-                },
-                "id": {
-                    "description": "豆瓣电影ID",
-                    "type": "string"
-                },
-                "image": {
-                    "description": "主图",
-                    "type": "string"
-                },
-                "rating": {
-                    "description": "评分",
-                    "type": "string"
-                },
-                "releaseDate": {
-                    "description": "上映日期",
-                    "type": "string"
-                },
-                "runtime": {
-                    "description": "片长",
-                    "type": "string"
-                },
-                "title": {
-                    "description": "标题",
-                    "type": "string"
-                },
-                "url": {
-                    "description": "豆瓣电影URL",
-                    "type": "string"
-                }
-            }
-        },
         "vo.FullSysConfigVO": {
             "type": "object",
             "properties": {
@@ -1258,22 +1092,6 @@
         "vo.MemoExt": {
             "type": "object",
             "properties": {
-                "doubanBook": {
-                    "description": "豆瓣读书",
-                    "allOf": [
-                        {
-                            "$ref": "#/definitions/vo.DoubanBook"
-                        }
-                    ]
-                },
-                "doubanMovie": {
-                    "description": "豆瓣电影",
-                    "allOf": [
-                        {
-                            "$ref": "#/definitions/vo.DoubanMovie"
-                        }
-                    ]
-                },
                 "music": {
                     "description": "音乐",
                     "allOf": [
@@ -1522,7 +1340,7 @@
             "type": "object",
             "properties": {
                 "type": {
-                    "description": "视频类型,online:在线视频,youtube,bilibili",
+                    "description": "视频类型,online:在线视频,bilibili",
                     "type": "string"
                 },
                 "value": {

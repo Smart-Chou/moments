@@ -1,155 +1,122 @@
 <template>
-  <UPopover :ui="{base:'w-[300px]'}" :popper="{ arrow: true }" mode="click">
-    <UIcon name="i-carbon-video-player" class="cursor-pointer w-6 h-6"/>
-    <template #panel="{close}">
-      <div class="p-4 flex flex-col gap-2">
+  <USlideover v-model="isOpen" :ui="{ width: 'w-full max-w-md' }">
+    <div class="h-full flex flex-col">
+      <!-- 标题栏 -->
+      <div class="flex items-center justify-between p-4 border-b border-gray-100 dark:border-gray-700">
+        <h3 class="text-lg font-medium">添加视频</h3>
+        <UButton color="gray" variant="ghost" icon="i-heroicons-x-mark" @click="isOpen = false"/>
+      </div>
+
+      <!-- 内容区域 -->
+      <div class="flex-1 overflow-y-auto p-4 space-y-4">
         <UTabs :items="items" class="w-full">
           <template #onlineUrl="{ item }">
-            <div class="text-xs text-gray-400">嵌入b站视频</div>
-            <UInput type="text" size="sm" v-model="bilibiliUrl">
-              <template #leading>
-                <svg xmlns="http://www.w3.org/2000/svg" x="0px" y="0px" width="24" height="24" viewBox="0 0 48 48">
-                  <path fill="#1e88e5"
-                        d="M36.5,12h-7.086l3.793-3.793c0.391-0.391,0.391-1.023,0-1.414s-1.023-0.391-1.414,0L26.586,12 h-5.172l-5.207-5.207c-0.391-0.391-1.023-0.391-1.414,0s-0.391,1.023,0,1.414L18.586,12H12.5C9.467,12,7,14.467,7,17.5v15 c0,3.033,2.467,5.5,5.5,5.5h2c0,0.829,0.671,1.5,1.5,1.5s1.5-0.671,1.5-1.5h14c0,0.829,0.671,1.5,1.5,1.5s1.5-0.671,1.5-1.5h2 c3.033,0,5.5-2.467,5.5-5.5v-15C42,14.467,39.533,12,36.5,12z M39,32.5c0,1.378-1.122,2.5-2.5,2.5h-24c-1.378,0-2.5-1.122-2.5-2.5 v-15c0-1.378,1.122-2.5,2.5-2.5h24c1.378,0,2.5,1.122,2.5,2.5V32.5z"></path>
-                  <rect width="2.75" height="7.075" x="30.625" y="18.463" fill="#1e88e5"
-                        transform="rotate(-71.567 32.001 22)"></rect>
-                  <rect width="7.075" height="2.75" x="14.463" y="20.625" fill="#1e88e5"
-                        transform="rotate(-18.432 17.998 21.997)"></rect>
-                  <path fill="#1e88e5"
-                        d="M28.033,27.526c-0.189,0.593-0.644,0.896-1.326,0.896c-0.076-0.013-0.139-0.013-0.24-0.025 c-0.013,0-0.05-0.013-0.063,0c-0.341-0.05-0.745-0.177-1.061-0.467c-0.366-0.265-0.808-0.745-0.947-1.477 c0,0-0.29,1.174-0.896,1.49c-0.076,0.05-0.164,0.114-0.253,0.164l-0.038,0.025c-0.303,0.164-0.682,0.265-1.086,0.278 c-0.568-0.051-0.947-0.328-1.136-0.821l-0.063-0.164l-1.427,0.656l0.05,0.139c0.467,1.124,1.465,1.768,2.74,1.768 c0.922,0,1.667-0.303,2.209-0.909c0.556,0.606,1.288,0.909,2.209,0.909c1.856,0,2.55-1.288,2.765-1.843l0.051-0.126l-1.427-0.657 L28.033,27.526z"></path>
-                </svg>
-              </template>
-            </UInput>
-            <div class="text-xs text-gray-400">嵌入Youtube站视频</div>
-            <UInput type="text" size="sm" icon="i-carbon-video-player" v-model="youtubeUrl">
-              <template #leading>
-                <svg xmlns="http://www.w3.org/2000/svg" x="0px" y="0px" width="24" height="24" viewBox="0 0 48 48">
-                  <path fill="#FF3D00"
-                        d="M43.2,33.9c-0.4,2.1-2.1,3.7-4.2,4c-3.3,0.5-8.8,1.1-15,1.1c-6.1,0-11.6-0.6-15-1.1c-2.1-0.3-3.8-1.9-4.2-4C4.4,31.6,4,28.2,4,24c0-4.2,0.4-7.6,0.8-9.9c0.4-2.1,2.1-3.7,4.2-4C12.3,9.6,17.8,9,24,9c6.2,0,11.6,0.6,15,1.1c2.1,0.3,3.8,1.9,4.2,4c0.4,2.3,0.9,5.7,0.9,9.9C44,28.2,43.6,31.6,43.2,33.9z"></path>
-                  <path fill="#FFF" d="M20 31L20 17 32 24z"></path>
-                </svg>
-              </template>
-            </UInput>
-          </template>
-          
-          <template #uploadVideo="{ item }">
-            <UInput v-model="onlineUrl" placeholder="输入地址或上传" size="sm"/>
-            <label class="cursor-pointer group space-y-3">
-              <UInput type="file" size="sm" @change="handleUploadVideo" accept="video/*" class="hidden" />
-              <div
-                class="flex-col w-24 h-24 border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg flex items-center justify-center text-gray-400 dark:text-gray-500 group-hover:border-gray-400 dark:group-hover:border-gray-500 group-hover:text-gray-500 dark:group-hover:text-gray-400 transition-colors"
-              >
-                <svg
-                  class="w-8 h-8"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2"
-                    d="M12 4v16m8-8H4"
-                  ></path>
-                </svg>
-                <span class="text-xs">上传视频</span>
+            <div class="space-y-4 pt-2">
+              <div class="bg-gray-50 dark:bg-gray-800 rounded-lg p-4 space-y-3">
+                <div class="text-xs text-gray-400">嵌入B站视频</div>
+                <UInput type="text" size="sm" v-model="bilibiliUrl" placeholder="输入B站视频链接">
+                  <template #leading>
+                    <svg xmlns="http://www.w3.org/2000/svg" x="0px" y="0px" width="20" height="20" viewBox="0 0 48 48">
+                      <path fill="#1e88e5" d="M36.5,12h-7.086l3.793-3.793c0.391-0.391,0.391-1.023,0-1.414s-1.023-0.391-1.414,0L26.586,12 h-5.172l-5.207-5.207c-0.391-0.391-1.023-0.391-1.414,0s-0.391,1.023,0,1.414L18.586,12H12.5C9.467,12,7,14.467,7,17.5v15 c0,3.033,2.467,5.5,5.5,5.5h2c0,0.829,0.671,1.5,1.5,1.5s1.5-0.671,1.5-1.5h14c0,0.829,0.671,1.5,1.5,1.5s1.5-0.671,1.5-1.5h2 c3.033,0,5.5-2.467,5.5-5.5v-15C42,14.467,39.533,12,36.5,12z"/>
+                    </svg>
+                  </template>
+                </UInput>
               </div>
-            </label>
-            <p v-if="filename" class="text-xs text-gray-400 my-1">正在上传({{ current }}/{{ total }})</p>
-            <p v-if="filename" class="text-xs text-gray-400">{{ filename }}</p>
-            <UProgress :value="progress" v-if="progress > 0" indicator/>
+            </div>
+          </template>
+
+          <template #uploadVideo="{ item }">
+            <div class="space-y-4 pt-2">
+              <UInput v-model="onlineUrl" placeholder="输入视频地址" size="sm"/>
+              <div class="border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg p-6 text-center hover:border-blue-400 dark:hover:border-blue-500 transition-colors duration-200">
+                <UIcon name="i-carbon-cloud-upload" class="w-12 h-12 text-gray-400 dark:text-gray-500 mx-auto mb-3 cursor-pointer hover:text-blue-500 transition-colors duration-200" @click="openFileDialog" />
+                <div class="text-sm text-gray-600 dark:text-gray-300 mb-2">
+                  <label class="text-blue-500 dark:text-blue-400 cursor-pointer hover:underline">
+                    点击上传视频
+                    <input ref="fileInput" type="file" accept="video/*" @change="handleUploadVideo" class="hidden" />
+                  </label>
+                </div>
+                <p class="text-xs text-gray-400 dark:text-gray-500">支持 MP4、WebM 等格式</p>
+              </div>
+              <div v-if="isUploading" class="space-y-2">
+                <div class="flex justify-between text-sm">
+                  <span class="text-gray-600 dark:text-gray-300">{{ filename }}</span>
+                  <span class="text-gray-500 dark:text-gray-400">{{ current }}/{{ total }}</span>
+                </div>
+                <UProgress :value="progress" size="sm" />
+              </div>
+            </div>
           </template>
         </UTabs>
-        
-        <UButtonGroup class="shadow-none mt-1">
-
-          <UButton @click="confirm(close)">确定</UButton>
-          <UButton color="white" @click="reset()">清空</UButton>
-        </UButtonGroup>
       </div>
-    </template>
-  </UPopover>
+
+      <!-- 底部按钮 -->
+      <div class="p-4 border-t border-gray-100 dark:border-gray-700 flex gap-2">
+        <UButton @click="confirm" color="primary" class="flex-1 justify-center">确定</UButton>
+        <UButton color="white" @click="reset">清空</UButton>
+      </div>
+    </div>
+  </USlideover>
 </template>
 
 <script setup lang="ts">
 import type { Video, VideoType } from "~/types";
 import { toast } from "vue-sonner";
-import { useUpload } from "~/utils";
+import { useUpload, parseVideoUrl } from "~/utils";
 
-const props = withDefaults(defineProps<Video>(), {
-  type: "youtube",
-  value: ""
-})
 const emit = defineEmits(['confirm'])
 
-const youtubeUrl = ref('')
+const video = defineModel<Video>('video', {
+  default: () => ({ type: 'bilibili' as VideoType, value: '' })
+})
+const isOpen = defineModel<boolean>('open', { default: false })
+
 const bilibiliUrl = ref('')
 const onlineUrl = ref('')
 const progress = ref(0)
 const filename = ref('')
 const total = ref(0)
 const current = ref(0)
+const isUploading = ref(false)
+const fileInput = ref<HTMLInputElement | null>(null)
 
 const items = [{
-  slot: 'uploadVideo',
-  label: '本地'
-}, {
   slot: 'onlineUrl',
-  label: '在线'
+  label: '在线视频'
+}, {
+  slot: 'uploadVideo',
+  label: '本地上传'
 }]
 
-const youtubeUrlTemplateList = [
-  {
-    reg: /src=['"](?:https?:)?(?:\/)*([^'"]+)['"]/,
-    template: 'https://@{placeholder}',
-  },
-  {
-    reg: /v=([^&#]+)/,
-    template: 'https://www.youtube.com/embed/@{placeholder}',
-  },
-  {
-    reg: /youtu\.be\/([^\/\?]+)/,
-    template: 'https://www.youtube.com/embed/@{placeholder}',
-  },
-]
-const bilibiliUrlTemplateList = [
-  {
-    reg: /src=['"](?:https?:)?(?:\/)*([^'"]+)['"]/,
-    template: 'https://@{placeholder}',
-  },
-  {
-    reg: /av(\d+)/i,
-    template: 'https://player.bilibili.com/player.html?aid=@{placeholder}',
-  },
-  {
-    reg: /(bv[\w]+)/i,
-    template: 'https://player.bilibili.com/player.html?bvid=@{placeholder}',
-  },
-]
-
-watch(props, () => {
-  if (props.type === 'youtube') {
-    youtubeUrl.value = props.value
-  } else if (props.type === 'bilibili') {
-    bilibiliUrl.value = props.value
-  } else if (props.type === 'online') {
-    onlineUrl.value = props.value
+watch(() => video.value, () => {
+  if (video.value.type === 'bilibili') {
+    bilibiliUrl.value = video.value.value
+  } else if (video.value.type === 'online') {
+    onlineUrl.value = video.value.value
   }
-})
+}, { immediate: true })
 
-const handleUploadVideo = async (files: FileList) => {
+const handleUploadVideo = async (event: Event) => {
+  const target = event.target as HTMLInputElement
+  const files = target.files
+  if (!files || files.length === 0) return
+
   for (let i = 0; i < files.length; i++) {
     if (files[i].type.indexOf("video") < 0) {
       toast.error("只能上传视频文件");
       return
     }
   }
+
+  isUploading.value = true
   const result = await useUpload(files, (totalSize: number, index: number, name: string, p: number) => {
     progress.value = Math.round(p * 100)
     filename.value = name
     total.value = totalSize
     current.value = index
   })
+  isUploading.value = false
+
   if (result.length) {
     toast.success("上传成功")
     onlineUrl.value = result[0]
@@ -157,10 +124,6 @@ const handleUploadVideo = async (files: FileList) => {
 }
 
 const emitUrl = (type: VideoType, value: string) => {
-  if (type !== 'youtube') {
-    youtubeUrl.value = ''
-  }
-
   if (type !== 'bilibili') {
     bilibiliUrl.value = ''
   }
@@ -175,75 +138,50 @@ const emitUrl = (type: VideoType, value: string) => {
   })
 }
 
-const confirm = (close: Function) => {
-  if (bilibiliUrl.value.trim() && youtubeUrl.value.trim()) {
-    toast.warning("请勿同时填写两个地址")
-    return
-  }
+const confirm = () => {
+  const result = parseVideoUrl(bilibiliUrl.value)
 
-  if (bilibiliUrl.value.trim()) {
-    if (bilibiliUrl.value.startsWith('https://player.bilibili.com/player.html')) {
-      emitUrl('bilibili', bilibiliUrl.value)
-      close()
-      return
-    }
-
-    for (const bilibiliUrlTemplate of bilibiliUrlTemplateList) {
-      const { reg, template } = bilibiliUrlTemplate
-      const [_, matchedValue] = bilibiliUrl.value.match(reg) || []
-      if (matchedValue) {
-        const url = template.replace('@{placeholder}', matchedValue)
-        emitUrl('bilibili', url)
-        close()
-        return
-      }
-    }
-
-    toast.warning("无效的B站视频地址")
-    return
-  }
-
-  if (youtubeUrl.value.trim()) {
-    if (youtubeUrl.value.startsWith('https://www.youtube.com/embed')) {
-      emitUrl('youtube', youtubeUrl.value)
-      close()
-      return
-    }
-
-    for (const youtubeUrlTemplate of youtubeUrlTemplateList) {
-      const { reg, template } = youtubeUrlTemplate
-      const [_, matchedValue] = youtubeUrl.value.match(reg) || []
-      if (matchedValue) {
-        const url = template.replace('@{placeholder}', matchedValue)
-        emitUrl('youtube', url)
-        close()
-        return
-      }
-    }
-
-    toast.warning("无效的Youtube视频地址")
+  if (result) {
+    emitUrl(result.type, result.value)
+    isOpen.value = false
     return
   }
 
   if (onlineUrl.value.trim()) {
     emitUrl('online', onlineUrl.value.trim())
-    close()
+    isOpen.value = false
     return
   }
+
+  if (bilibiliUrl.value.trim()) {
+    toast.warning("无效的B站视频地址")
+    return
+  }
+
+  isOpen.value = false
 }
 
 const reset = () => {
-  youtubeUrl.value = ''
   bilibiliUrl.value = ''
   onlineUrl.value = ''
+  progress.value = 0
+  filename.value = ''
 
   emit('confirm', {
-    type: 'youtube',
+    type: 'bilibili',
     value: ""
   })
 }
 
+const openFileDialog = () => {
+  fileInput.value?.click()
+}
 
+// 暴露方法给父组件
+defineExpose({
+  openFileDialog,
+  reset
+})
 </script>
 
 <style scoped></style>

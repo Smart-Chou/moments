@@ -45,8 +45,7 @@ func setupRouter(injector do.Injector) {
 	memoGroup.POST("/get", memoHandler.GetMemo)
 	memoGroup.POST("/setPinned", memoHandler.SetPinned)
 	memoGroup.POST("/getFaviconAndTitle", memoHandler.GetFaviconAndTitle)
-	memoGroup.POST("/getDoubanMovieInfo", memoHandler.GetDoubanMovieInfo)
-	memoGroup.POST("/getDoubanBookInfo", memoHandler.GetDoubanBookInfo)
+	memoGroup.POST("/view", memoHandler.ViewMemo)
 
 	commentGroup := apiGroup.Group("/comment")
 	commentGroup.POST("/add", commentHandler.AddComment)
@@ -99,7 +98,6 @@ func setupRouter(injector do.Injector) {
 	messageGroup.DELETE("/delete-all", messageHandler.DeleteAllMessages)
 
 	aiGroup := apiGroup.Group("/ai")
-	aiGroup.POST("/polish", aiHandler.AIPolish)
 	aiGroup.POST("/chat", aiHandler.AIChat)
 
 	oidcGroup := apiGroup.Group("/oidc")

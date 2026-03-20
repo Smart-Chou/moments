@@ -370,6 +370,12 @@
               <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">智谱AI的API地址，留空则使用默认地址</p>
             </UFormGroup>
           </div>
+          <div class="px-4 py-3 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors">
+            <UFormGroup label="AI模型" name="aiModel" :ui="{label:{base:'font-bold'}}" class="w-full">
+              <UInput v-model="state.aiModel" placeholder="留空则使用默认模型 glm-4-flash" size="md" class="h-10"/>
+              <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">AI模型名称，如 glm-4-flash、glm-4.7-flash 等</p>
+            </UFormGroup>
+          </div>
         </template>
       </div>
     </div>
@@ -413,21 +419,52 @@
     :ui="{
       container: 'flex justify-center items-center backdrop-blur-sm',
       width: 'sm:max-w-md',
-      rounded: 'rounded-lg',
-      shadow: 'shadow-lg'
+      rounded: 'rounded-xl',
+      shadow: 'shadow-2xl'
     }"
   >
-    <div class="p-6 bg-white dark:bg-gray-800 rounded-lg">
-      <h3 class="text-lg text-gray-900 dark:text-white mb-4 pb-4 border-b border-gray-200 dark:border-gray-700">谨慎操作</h3>
-      
-      <div class="text-gray-700 dark:text-gray-300 mb-6 space-y-2">
-        <h3>确认要清理未使用的文件（图片、视频）吗？</h3>
-        <p class="bg-gray-100 dark:bg-gray-700 px-1 py-0.5 rounded text-xs">文件将移至 {uploadDir}/removed 下，可手动删除以释放空间。</p>
+    <div class="bg-white dark:bg-gray-800 rounded-xl overflow-hidden">
+      <!-- 头部 -->
+      <div class="px-6 py-4 border-b border-gray-100 dark:border-gray-700">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-full bg-red-100 dark:bg-red-900/30 flex items-center justify-center flex-shrink-0">
+            <UIcon name="i-heroicons-exclamation-triangle" class="w-5 h-5 text-red-600 dark:text-red-400" />
+          </div>
+          <div>
+            <h3 class="text-base font-medium text-gray-900 dark:text-white">谨慎操作</h3>
+            <p class="text-xs text-gray-500 dark:text-gray-400">此操作不可自动撤销</p>
+          </div>
+        </div>
       </div>
       
-      <div class="flex justify-end gap-3">
-        <UButton color="gray" variant="soft" @click="showCleanFileModal = false">取消</UButton>
-        <UButton color="red" @click="cleanFile">确认</UButton>
+      <!-- 内容 -->
+      <div class="p-6">
+        <div class="text-gray-700 dark:text-gray-300 mb-6 space-y-4">
+          <p class="text-sm">确认要清理未使用的文件吗？</p>
+          <div class="flex items-start gap-3 bg-gray-50 dark:bg-gray-700/30 px-4 py-3 rounded-lg">
+            <UIcon name="i-heroicons-information-circle" class="w-5 h-5 text-gray-400 flex-shrink-0 mt-0.5" />
+            <div class="text-sm text-gray-600 dark:text-gray-400">
+              <p>文件将移至 <code class="bg-gray-200 dark:bg-gray-600 px-1.5 py-0.5 rounded text-xs">{uploadDir}/removed</code> 目录下，可手动删除以释放磁盘空间。</p>
+            </div>
+          </div>
+        </div>
+        
+        <!-- 按钮 -->
+        <div class="flex justify-end gap-3">
+          <UButton 
+            color="gray" 
+            variant="ghost" 
+            @click="showCleanFileModal = false"
+          >
+            取消
+          </UButton>
+          <UButton 
+            color="red"
+            @click="cleanFile"
+          >
+            确认
+          </UButton>
+        </div>
       </div>
     </div>
   </UModal>
@@ -500,6 +537,7 @@ const state = reactive({
   enableAI: false,
   aiApiKey: "",
   aiApiUrl: "",
+  aiModel: "",
 })
 
 const showCleanFileModal = ref<boolean>(false);
