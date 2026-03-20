@@ -76,13 +76,8 @@
   <!-- 相册内容 -->
   <div v-if="activeTab === 'album'" class="flex flex-col">
     <MemoAlbum :memos="memos" :loading="loading" />
-    <div v-if="!loading && albumMemos.length === 0" class="flex flex-col items-center justify-center py-16 text-gray-400">
-      <UIcon name="i-carbon-image" class="text-6xl mb-4 opacity-50" />
-      <p class="text-lg">暂无任何图片</p>
-      <p class="text-sm mt-2 opacity-70">期待 TA 的第一张照片吧</p>
-    </div>
     <div
-      v-else-if="hasNext"
+      v-if="hasNext"
       ref="loadMoreEle"
       class="text-xs text-center text-gray-500 py-2 cursor-pointer"
       @click="loadMore"
