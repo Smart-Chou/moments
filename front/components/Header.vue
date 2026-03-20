@@ -152,7 +152,7 @@
     <div class="absolute right-2 bottom-[-40px]">
         <div class="userinfo flex flex-col">
           <div class="flex flex-row items-center gap-4 justify-end">
-            <NuxtLink to="/" class="username text-lg font-bold text-white hover:text-primary-200 transition-colors">
+            <NuxtLink :to="$route.path === '/' ? `/user/${props.user.id}` : '/'" class="username text-lg font-bold text-white hover:text-primary-200 transition-colors">
               {{ props.user.nickname }}
             </NuxtLink>
             <img
