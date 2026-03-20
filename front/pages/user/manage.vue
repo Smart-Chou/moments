@@ -19,21 +19,21 @@
             :title="'列表视图'"
           />
           <UButton
-            :color="sortOrder === 'asc' ? 'primary' : 'gray'"
+            :color="state.sort === 'asc' ? 'primary' : 'gray'"
             variant="ghost"
             @click="toggleSort"
             :icon="
-              sortOrder === 'asc'
+              state.sort === 'asc'
                 ? 'i-heroicons-arrow-up'
                 : 'i-heroicons-arrow-down'
             "
-            :title="sortOrder === 'asc' ? '升序排序' : '降序排序'"
+            :title="state.sort === 'asc' ? '升序排序' : '降序排序'"
           />
         </UButtonGroup>
       </div>
       <div class="flex items-center space-x-4">
         <UInput
-          v-model="keyword"
+          v-model="state.keyword"
           placeholder="用户名或昵称..."
           icon="i-weui-search-outlined"
           size="sm"
@@ -41,14 +41,14 @@
           class="w-48"
           :ui="{ icon: { trailing: { pointer: '', wrapper: 'absolute inset-y-0 right-0 flex items-center' } } }"
         >
-          <template #trailing v-if="keyword">
+          <template #trailing v-if="state.keyword">
             <UButton
               icon="i-heroicons-x-mark-20-solid"
               size="2xs"
               color="gray"
               variant="link"
               :padded="false"
-              @click="keyword = ''; handleSearch()"
+              @click="state.keyword = ''; handleSearch()"
             />
           </template>
         </UInput>
@@ -90,7 +90,7 @@
               size="xs"
               icon="i-weui-pencil-outlined"
               @click="openUserSettings(user)"
-              class="opacity-100 group-hover:opacity-100 transition-opacity"
+              class="transition-opacity"
             />
           </UTooltip>
         </div>
@@ -129,7 +129,7 @@
             </span>
           </div>
           <div
-            class="absolute bottom-0 left-0 right-0 p-2 opacity-0 group-hover:opacity-100 transition-all duration-200 pointer-events-auto"
+            class="absolute bottom-0 left-0 right-0 p-2 sm:opacity-0 sm:group-hover:opacity-100 transition-all duration-200 pointer-events-auto"
           >
             <UButton
               v-if="user.id !== 1"
@@ -396,8 +396,16 @@ import { toast } from "vue-sonner";
 import UserSettings from "~/pages/user/settings.vue";
 import { useElementVisibility } from "@vueuse/core";
 
+interface UserListResponse {
+  list: UserVO[];
+  hasNext: boolean;
+  keyword?: string;
+}
+
 const currentUser = useState<UserVO>("userinfo");
 const sysConfig = useState<SysConfigVO>("sysConfig");
+const loadMoreEle = ref(null);
+const targetIsVisible = useElementVisibility(loadMoreEle);
 
 const columns = [
   { key: "id", label: "ID", class: "w-12 md:w-16 hidden sm:table-cell" },
@@ -426,37 +434,27 @@ const users = ref<UserVO[]>([]);
 const loading = ref(false);
 const hasNext = ref(false);
 const viewMode = ref<"table" | "card">("card");
-
-const state = reactive({
-  page: 1,
-  size: 12,
-  sort: "desc",
-  keyword: "",
-});
-
-const keyword = ref("");
-const sortOrder = ref<"asc" | "desc">("desc");
-
-const loadMoreEle = ref(null);
-const targetIsVisible = useElementVisibility(loadMoreEle);
-
-interface UserListResponse {
-  list: UserVO[];
-  hasNext: boolean;
-  keyword?: string;
-}
-
 const showUserSettingsModal = ref(false);
 const settingsTargetUser = ref<UserVO | null>(null);
-
 const showDeleteModal = ref(false);
 const deleteTarget = ref<UserVO | null>(null);
 const deleting = ref(false);
 
+const state = reactive({
+  page: 1,
+  size: 12,
+  sort: "desc" as "asc" | "desc",
+  keyword: "",
+});
+
+watch(targetIsVisible, async (visible) => {
+  if (visible && sysConfig.value.enableAutoLoadNextPage) {
+    await loadMore();
+  }
+});
+
 const loadUsers = async () => {
   state.page = 1;
-  state.sort = sortOrder.value;
-  state.keyword = keyword.value;
   const res = await useMyFetch<UserListResponse>("/user/list", state);
   if (res) {
     users.value = res.list || [];
@@ -464,14 +462,10 @@ const loadUsers = async () => {
   }
 };
 
-const handleSearch = () => {
-  loadUsers();
-};
+const handleSearch = () => loadUsers();
 
 const loadMore = async () => {
-  state.page = state.page + 1;
-  state.sort = sortOrder.value;
-  state.keyword = keyword.value;
+  state.page++;
   const res = await useMyFetch<UserListResponse>("/user/list", state);
   if (res) {
     users.value = [...users.value, ...res.list];
@@ -479,11 +473,15 @@ const loadMore = async () => {
   }
 };
 
-watch(targetIsVisible, async (visible) => {
-  if (visible && sysConfig.value.enableAutoLoadNextPage) {
-    await loadMore();
-  }
-});
+const openUserSettings = (user: UserVO) => {
+  settingsTargetUser.value = user;
+  showUserSettingsModal.value = true;
+};
+
+const handleUserSettingsSave = () => {
+  showUserSettingsModal.value = false;
+  loadUsers();
+};
 
 const confirmDelete = (user: UserVO) => {
   deleteTarget.value = user;
@@ -512,19 +510,8 @@ const doDelete = async () => {
   }
 };
 
-const openUserSettings = (user: UserVO) => {
-  settingsTargetUser.value = user;
-  showUserSettingsModal.value = true;
-};
-
-const handleUserSettingsSave = () => {
-  showUserSettingsModal.value = false;
-  state.page = 1;
-  loadUsers();
-};
-
 const toggleSort = () => {
-  sortOrder.value = sortOrder.value === "asc" ? "desc" : "asc";
+  state.sort = state.sort === "asc" ? "desc" : "asc";
   loadUsers();
 };
 
