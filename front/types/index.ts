@@ -76,7 +76,7 @@ export type SysConfigVO = {
     googleSiteKey: string,
     enableComment: boolean,
     maxCommentLength: number,
-    memoMaxHeight: number,
+    memoMaxLength: number,
     commentOrder: 'desc' | 'asc',
     timeFormat: 'timeAgo' | 'time',
     s3:{

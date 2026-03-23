@@ -12,10 +12,10 @@
         </div>
       </div>
       <div class="mb-2 relative">
-        <div :style="getMemoMaxHeightStyle()" class="overflow-hidden">
+        <div class="overflow-hidden">
           <div class="markdown-content" ref="contentRef" v-html="content"></div>
         </div>
-        <div v-if="showMore" class="text-[#576b95] text-sm my-1 cursor-pointer" @click="doShowMore">{{ getMemoMaxHeightStyle() === "" ? "收起" : "全文" }}</div>
+        <div v-if="showMore" class="text-[#576b95] text-sm my-1 cursor-pointer" @click="doShowMore">{{ isExpanded ? "收起" : "全文" }}</div>
         <div class="flex flex-col gap-2 mt-2">
           <ExternalUrlPreview v-if="item.externalFavicon && item.externalTitle && item.externalUrl" :favicon="item.externalFavicon" :title="item.externalTitle" :url="item.externalUrl" />
           <UploadImagePreview :imgs="item.imgs" :imgConfigs="item.imgConfigs" :memo-id="item.id" />
@@ -91,15 +91,73 @@ const sysConfig = useState<SysConfigVO>("sysConfig")
 
 const contentRef = ref<HTMLDivElement | null>(null)
 const showMore = ref(false)
-const showMoreClicked = ref(false)
+const isExpanded = ref(false)
 
-const getMemoMaxHeightStyle = () => {
-  if (showMoreClicked.value) return ""
-  if (sysConfig.value.memoMaxHeight) return `max-height:${sysConfig.value.memoMaxHeight}px`
-  return ""
+const doShowMore = () => { 
+  isExpanded.value = !isExpanded.value
+  applyContentLimit()
 }
 
-const doShowMore = () => { showMoreClicked.value = !showMoreClicked.value }
+// 应用内容长度限制
+const applyContentLimit = () => {
+  if (!contentRef.value) return
+  
+  const maxLength = sysConfig.value.memoMaxLength || 200
+  if (!maxLength || isExpanded.value) {
+    contentRef.value.innerHTML = content.value
+    return
+  }
+  
+  const text = contentRef.value.textContent || ''
+  if (text.length <= maxLength) return
+
+  truncateElement(contentRef.value, maxLength)
+}
+
+// 递归截断元素内容到指定字符数，并在末尾添加省略号
+const truncateElement = (element: HTMLElement, maxLength: number): number => {
+  let count = 0
+  const childNodes = Array.from(element.childNodes)
+  
+  for (let i = 0; i < childNodes.length; i++) {
+    const node = childNodes[i]
+    
+    if (node.nodeType === Node.TEXT_NODE) {
+      const text = node.textContent || ''
+      const remaining = maxLength - count
+      
+      if (text.length <= remaining) {
+        count += text.length
+      } else {
+        // 截断文本并添加省略号
+        node.textContent = text.substring(0, remaining) + '...'
+        count = maxLength
+        for (let j = i + 1; j < childNodes.length; j++) {
+          element.removeChild(childNodes[j])
+        }
+        return count
+      }
+    } else if (node.nodeType === Node.ELEMENT_NODE) {
+      const childCount = truncateElement(node as HTMLElement, maxLength - count)
+      count += childCount
+      if (count >= maxLength) {
+        const el = node as HTMLElement
+        if (!el.textContent?.endsWith('...')) {
+          const lastChild = el.lastChild
+          if (lastChild && lastChild.nodeType === Node.TEXT_NODE) {
+            lastChild.textContent = (lastChild.textContent || '') + '...'
+          }
+        }
+        for (let j = i + 1; j < childNodes.length; j++) {
+          element.removeChild(childNodes[j])
+        }
+        return count
+      }
+    }
+  }
+  
+  return count
+}
 
 const extJSON = computed(() => parseExtJSON<ExtDTO>(props.memo.ext))
 const tags = computed(() => parseTags(item.value.tags))
@@ -128,10 +186,17 @@ const formatTime = (time: string) => sysConfig.value.timeFormat === 'timeAgo' ? 
 
 onMounted(async () => {
   await getLike()
-  setTimeout(() => {
-    const { height } = useElementSize(contentRef.value)
-    if (height.value > sysConfig.value.memoMaxHeight) showMore.value = true
-  }, 20)
+  // 基于字符数判断是否显示"全文"按钮并应用截断
+  nextTick(() => {
+    const maxLength = sysConfig.value.memoMaxLength || 200
+    if (maxLength > 0 && contentRef.value) {
+      const text = contentRef.value.textContent || ''
+      if (text.length > maxLength) {
+        showMore.value = true
+        applyContentLimit()
+      }
+    }
+  })
 })
 
 memoChangedEvent.on(() => getLike())

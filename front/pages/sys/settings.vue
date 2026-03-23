@@ -85,15 +85,15 @@
           <UInput v-model.number="state.maxCommentLength" size="md" class="h-10"/>
         </div>
 
-        <div class="px-4 py-3 flex items-center justify-between hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors cursor-pointer" @click="showMemoMaxHeight = !showMemoMaxHeight">
-          <span class="text-gray-700 dark:text-gray-300">发言最大高度</span>
+        <div class="px-4 py-3 flex items-center justify-between hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors cursor-pointer" @click="showMemoMaxLength = !showMemoMaxLength">
+          <span class="text-gray-700 dark:text-gray-300">发言最大字符数</span>
           <div class="flex items-center space-x-2">
-            <span class="text-gray-500 dark:text-gray-400 text-sm">{{ state.memoMaxHeight ? state.memoMaxHeight + 'px' : '不限制' }}</span>
+            <span class="text-gray-500 dark:text-gray-400 text-sm">{{ state.memoMaxLength ? state.memoMaxLength + ' 字符' : '不限制' }}</span>
             <UIcon name="i-heroicons-chevron-right" class="w-4 h-4 text-gray-400"/>
           </div>
         </div>
-        <div v-show="showMemoMaxHeight" class="px-4 py-3 bg-gray-50 dark:bg-gray-700/30 border-t border-gray-100 dark:border-gray-600">
-          <UInput v-model.number="state.memoMaxHeight" placeholder="单位px,填0时则不限制高度" size="md" class="h-10"/>
+        <div v-show="showMemoMaxLength" class="px-4 py-3 bg-gray-50 dark:bg-gray-700/30 border-t border-gray-100 dark:border-gray-600">
+          <UInput v-model.number="state.memoMaxLength" placeholder="填0时则不限制，超出后显示...全文按钮" size="md" class="h-10"/>
         </div>
 
         <div class="px-4 py-3 flex items-center justify-between hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors cursor-pointer" @click="showCommentOrder = !showCommentOrder">
@@ -486,7 +486,7 @@ const showFavicon = ref(false)
 const showBeiAnNo = ref(false)
 const showRssMaxItems = ref(false)
 const showMaxCommentLength = ref(false)
-const showMemoMaxHeight = ref(false)
+const showMemoMaxLength = ref(false)
 const showCommentOrder = ref(false)
 const showTimeFormat = ref(false)
 const showCss = ref(false)
@@ -501,7 +501,7 @@ const state = reactive({
   enableComment: true,
   enableRegister: true,
   maxCommentLength: 120,
-  memoMaxHeight: 300,
+  memoMaxLength: 200,
   commentOrder: 'desc',
   timeFormat: 'timeAgo',
   adminUserName: "admin",
