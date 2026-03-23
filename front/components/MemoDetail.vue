@@ -142,7 +142,7 @@
                     <UIcon v-if="global.userinfo.id === item.userId || global.userinfo.id === Number(comment.author) || global.userinfo.id === 1" @click="removeComment(comment.id)" name="i-weui-delete-outlined" class="w-3.5 h-3.5 text-gray-400 hover:text-red-400 cursor-pointer transition-colors" />
                     <span class="text-xs text-gray-400 ml-auto">{{ $dayjs(comment.createdAt).fromNow() }}</span>
                   </div>
-                  <div class="text-gray-700 dark:text-gray-300 text-sm mt-1 leading-relaxed cursor-pointer" @click="replyComment(comment)">
+                  <div class="text-gray-700 dark:text-gray-300 text-sm mt-1 leading-relaxed cursor-pointer break-all" @click="replyComment(comment)">
                     <template v-if="comment.replyTo"><span class="text-gray-500">回复</span><span class="text-[#576b95] mx-1">{{ comment.replyTo }}</span><span class="text-gray-500">:</span></template>
                     <span v-html="renderedCommentContent(comment.content)"></span>
                   </div>
