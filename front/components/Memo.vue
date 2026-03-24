@@ -13,7 +13,11 @@
       </div>
       <div class="mb-2 relative">
         <div class="overflow-hidden">
-          <div class="markdown-content" ref="contentRef" v-html="content"></div>
+          <div class="markdown-content" :class="{ truncated: needsTruncation && !isExpanded }">
+            <span v-html="displayContent"></span>
+            <span v-if="needsTruncation && !isExpanded" class="text-[#576b95] text-sm cursor-pointer" @click="isExpanded = true">... 全文</span>
+            <div v-if="needsTruncation && isExpanded" class="text-[#576b95] text-sm cursor-pointer mt-1" @click="isExpanded = false">收起</div>
+          </div>
         </div>
         <div class="flex flex-col gap-2 mt-2">
           <ExternalUrlPreview v-if="item.externalFavicon && item.externalTitle && item.externalUrl" :favicon="item.externalFavicon" :title="item.externalTitle" :url="item.externalUrl" />
@@ -88,148 +92,20 @@ const props = defineProps<{ memo: MemoVO }>()
 const item = computed(() => props.memo)
 const sysConfig = useState<SysConfigVO>("sysConfig")
 
-const contentRef = ref<HTMLDivElement | null>(null)
-const showMore = ref(false)
 const isExpanded = ref(false)
+const maxLen = computed(() => sysConfig.value.memoMaxLength || 200)
+const needsTruncation = computed(() => maxLen.value > 0 && item.value.content.length > maxLen.value)
 
-const doShowMore = () => { 
-  isExpanded.value = !isExpanded.value
-  applyContentLimit()
-  
-  // 如果是展开状态，在内容末尾添加"收起"按钮
-  if (isExpanded.value && contentRef.value) {
-    const existingButton = contentRef.value.querySelector('[data-show-more-button="true"]')
-    if (!existingButton) {
-      const buttonSpan = document.createElement('div')
-      buttonSpan.textContent = '收起'
-      buttonSpan.className = 'text-[#576b95] text-sm cursor-pointer mt-1'
-      buttonSpan.dataset.showMoreButton = 'true'
-      buttonSpan.onclick = doShowMore
-      contentRef.value.appendChild(buttonSpan)
-    } else {
-      existingButton.textContent = '收起'
-    }
-  }
-}
-
-// 应用内容长度限制
-const applyContentLimit = () => {
-  if (!contentRef.value) return
-  
-  const maxLength = sysConfig.value.memoMaxLength || 200
-  if (!maxLength || isExpanded.value) {
-    contentRef.value.innerHTML = content.value
-    return
-  }
-  
-  const text = contentRef.value.textContent || ''
-  if (text.length <= maxLength) return
-
-  truncateElement(contentRef.value, maxLength)
-}
-
-// 递归截断元素内容到指定字符数，并在末尾添加省略号和全文按钮
-const truncateElement = (element: HTMLElement, maxLength: number): number => {
-  let count = 0
-  const childNodes = Array.from(element.childNodes)
-  let buttonAdded = false
-  
-  for (let i = 0; i < childNodes.length; i++) {
-    const node = childNodes[i]
-    
-    if (node.nodeType === Node.TEXT_NODE) {
-      const text = node.textContent || ''
-      const remaining = maxLength - count
-      
-      if (text.length <= remaining) {
-        count += text.length
-      } else {
-        // 截断文本并添加省略号和全文按钮
-        node.textContent = text.substring(0, remaining) + ' ... '
-        count = maxLength
-        
-        // 创建全文按钮元素
-        const buttonSpan = document.createElement('span')
-        buttonSpan.textContent = '全文'
-        buttonSpan.className = 'text-[#576b95] text-sm cursor-pointer'
-        buttonSpan.onclick = doShowMore
-        buttonSpan.dataset.showMoreButton = 'true'
-        element.insertBefore(buttonSpan, node.nextSibling)
-        buttonAdded = true
-        
-        for (let j = i + 1; j < childNodes.length; j++) {
-          element.removeChild(childNodes[j])
-        }
-        return count
-      }
-    } else if (node.nodeType === Node.ELEMENT_NODE) {
-      // 检查子元素中是否已经添加了全文按钮
-      const existingButton = (node as HTMLElement).querySelector('[data-show-more-button="true"]')
-      if (existingButton) {
-        // 如果子元素已经有按钮，移除后续所有节点
-        for (let j = i + 1; j < childNodes.length; j++) {
-          element.removeChild(childNodes[j])
-        }
-        return count
-      }
-      
-      const childCount = truncateElement(node as HTMLElement, maxLength - count)
-      count += childCount
-      if (count >= maxLength) {
-        // 检查子元素是否已经添加了按钮
-        const hasButton = (node as HTMLElement).querySelector('[data-show-more-button="true"]')
-        
-        if (!hasButton) {
-          const el = node as HTMLElement
-          const lastChild = el.lastChild
-          
-          // 检查是否已经有省略号
-          if (!el.textContent?.endsWith('...')) {
-            if (lastChild && lastChild.nodeType === Node.TEXT_NODE) {
-              lastChild.textContent = (lastChild.textContent || '') + ' ... '
-              // 添加全文按钮
-              const buttonSpan = document.createElement('span')
-              buttonSpan.textContent = '全文'
-              buttonSpan.className = 'text-[#576b95] text-sm cursor-pointer'
-              buttonSpan.onclick = doShowMore
-              buttonSpan.dataset.showMoreButton = 'true'
-              el.insertBefore(buttonSpan, lastChild.nextSibling)
-            } else {
-              // 在元素末尾添加文本节点和按钮
-              const textNode = document.createTextNode('... ')
-              const buttonSpan = document.createElement('span')
-              buttonSpan.textContent = '全文'
-              buttonSpan.className = 'text-[#576b95] text-sm cursor-pointer'
-              buttonSpan.onclick = doShowMore
-              buttonSpan.dataset.showMoreButton = 'true'
-              el.appendChild(textNode)
-              el.appendChild(buttonSpan)
-            }
-          } else if (lastChild && lastChild.nodeType === Node.TEXT_NODE && !lastChild.textContent?.includes('全文')) {
-            // 已有省略号，只添加按钮
-            const buttonSpan = document.createElement('span')
-            buttonSpan.textContent = '全文'
-            buttonSpan.className = 'text-[#576b95] text-sm cursor-pointer'
-            buttonSpan.onclick = doShowMore
-            buttonSpan.dataset.showMoreButton = 'true'
-            el.appendChild(buttonSpan)
-          }
-        }
-        
-        for (let j = i + 1; j < childNodes.length; j++) {
-          element.removeChild(childNodes[j])
-        }
-        return count
-      }
-    }
-  }
-  
-  return count
-}
+const displayContent = computed(() =>
+  renderMarkdown(
+    isExpanded.value || !needsTruncation.value
+      ? item.value.content
+      : item.value.content.substring(0, maxLen.value)
+  )
+)
 
 const extJSON = computed(() => parseExtJSON<ExtDTO>(props.memo.ext))
 const tags = computed(() => parseTags(item.value.tags))
-const content = computed(() => renderMarkdown(item.value.content))
 const location = computed(() => formatLocation(item.value.location))
 
 const moreIconSvg = "data:image/svg+xml,%3csvg%20t='1709204592505'%20class='icon'%20viewBox='0%200%201024%201024'%20version='1.1'%20xmlns='http://www.w3.org/2000/svg'%20p-id='16237'%20width='16'%20height='16'%3e%3cpath%20d='M229.2%20512m-140%200a140%20140%200%201%200%20280%200%20140%20140%200%201%200-280%200Z'%20p-id='16238'%20fill='%238a8a8a'%3e%3c/path%3e%3cpath%20d='M794.8%20512m-140%200a140%20140%200%201%200%20280%200%20140%20140%200%201%200-280%200Z'%20p-id='16239'%20fill='%238a8a8a'%3e%3c/path%3e%3c/svg%3e"
@@ -252,19 +128,10 @@ const doComment = () => {
 
 const formatTime = (time: string) => sysConfig.value.timeFormat === 'timeAgo' ? useDayjs()(time).fromNow() : useDayjs()(time).format('YYYY-MM-DD HH:mm')
 
+watch(() => props.memo.id, () => { isExpanded.value = false })
+
 onMounted(async () => {
   await getLike()
-  // 基于字符数判断是否显示"全文"按钮并应用截断
-  nextTick(() => {
-    const maxLength = sysConfig.value.memoMaxLength || 200
-    if (maxLength > 0 && contentRef.value) {
-      const text = contentRef.value.textContent || ''
-      if (text.length > maxLength) {
-        showMore.value = true
-        applyContentLimit()
-      }
-    }
-  })
 })
 
 memoChangedEvent.on(() => getLike())
@@ -273,4 +140,5 @@ memoChangedEvent.on(() => getLike())
 <style scoped>
 .markdown-content :deep(p) { margin-bottom: 0.5rem; }
 .markdown-content :deep(p:last-child) { margin-bottom: 0; }
+.markdown-content.truncated :deep(p:last-child) { display: inline; }
 </style>
