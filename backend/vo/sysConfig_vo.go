@@ -24,7 +24,7 @@ type SysConfigVO struct {
 	GoogleSiteKey          string `json:"googleSiteKey,omitempty"`    //google recaptcha siteKey
 	EnableComment          bool   `json:"enableComment"`              //是否启用评论
 	MaxCommentLength       int    `json:"maxCommentLength,omitempty"` //发言最大长度
-	MemoMaxHeight          int    `json:"memoMaxHeight,omitempty"`    //单个memo的最大高度,单位px
+	MemoMaxLength          int    `json:"memoMaxLength,omitempty"`    //单个memo的最大字符数，超出显示...全文
 	CommentOrder           string `json:"commentOrder,omitempty"`     //评论展示的顺序,asc:顺序,desc:逆序
 	TimeFormat             string `json:"timeFormat,omitempty"`       //时间格式
 	EnableRegister         bool   `json:"enableRegister"`             //是否开启注册用户
@@ -57,7 +57,7 @@ type FullSysConfigVO struct {
 	GoogleSecretKey        string `json:"googleSecretKey,omitempty"`  //google recaptcha secretKey
 	EnableComment          bool   `json:"enableComment"`              //是否启用评论
 	MaxCommentLength       int    `json:"maxCommentLength,omitempty"` //发言最大长度
-	MemoMaxHeight          int    `json:"memoMaxHeight,omitempty"`    //单个memo的最大高度,单位px
+	MemoMaxLength          int    `json:"memoMaxLength,omitempty"`    //单个memo的最大字符数，超出显示...全文
 	CommentOrder           string `json:"commentOrder,omitempty"`     //评论展示的顺序,asc:顺序,desc:逆序
 	TimeFormat             string `json:"timeFormat,omitempty"`       //时间格式
 	EnableRegister         bool   `json:"enableRegister"`             //是否开启注册用户

@@ -12,10 +12,13 @@
         </div>
       </div>
       <div class="mb-2 relative">
-        <div :style="getMemoMaxHeightStyle()" class="overflow-hidden">
-          <div class="markdown-content" ref="contentRef" v-html="content"></div>
+        <div class="overflow-hidden">
+          <div class="markdown-content" :class="{ truncated: needsTruncation && !isExpanded }">
+            <span v-html="displayContent"></span>
+            <span v-if="needsTruncation && !isExpanded" class="text-[#576b95] text-sm cursor-pointer" @click="isExpanded = true">... 全文</span>
+            <div v-if="needsTruncation && isExpanded" class="text-[#576b95] text-sm cursor-pointer mt-1" @click="isExpanded = false">收起</div>
+          </div>
         </div>
-        <div v-if="showMore" class="text-[#576b95] text-sm my-1 cursor-pointer" @click="doShowMore">{{ getMemoMaxHeightStyle() === "" ? "收起" : "全文" }}</div>
         <div class="flex flex-col gap-2 mt-2">
           <ExternalUrlPreview v-if="item.externalFavicon && item.externalTitle && item.externalUrl" :favicon="item.externalFavicon" :title="item.externalTitle" :url="item.externalUrl" />
           <UploadImagePreview :imgs="item.imgs" :imgConfigs="item.imgConfigs" :memo-id="item.id" />
@@ -89,21 +92,20 @@ const props = defineProps<{ memo: MemoVO }>()
 const item = computed(() => props.memo)
 const sysConfig = useState<SysConfigVO>("sysConfig")
 
-const contentRef = ref<HTMLDivElement | null>(null)
-const showMore = ref(false)
-const showMoreClicked = ref(false)
+const isExpanded = ref(false)
+const maxLen = computed(() => sysConfig.value.memoMaxLength || 200)
+const needsTruncation = computed(() => maxLen.value > 0 && item.value.content.length > maxLen.value)
 
-const getMemoMaxHeightStyle = () => {
-  if (showMoreClicked.value) return ""
-  if (sysConfig.value.memoMaxHeight) return `max-height:${sysConfig.value.memoMaxHeight}px`
-  return ""
-}
-
-const doShowMore = () => { showMoreClicked.value = !showMoreClicked.value }
+const displayContent = computed(() =>
+  renderMarkdown(
+    isExpanded.value || !needsTruncation.value
+      ? item.value.content
+      : item.value.content.substring(0, maxLen.value)
+  )
+)
 
 const extJSON = computed(() => parseExtJSON<ExtDTO>(props.memo.ext))
 const tags = computed(() => parseTags(item.value.tags))
-const content = computed(() => renderMarkdown(item.value.content))
 const location = computed(() => formatLocation(item.value.location))
 
 const moreIconSvg = "data:image/svg+xml,%3csvg%20t='1709204592505'%20class='icon'%20viewBox='0%200%201024%201024'%20version='1.1'%20xmlns='http://www.w3.org/2000/svg'%20p-id='16237'%20width='16'%20height='16'%3e%3cpath%20d='M229.2%20512m-140%200a140%20140%200%201%200%20280%200%20140%20140%200%201%200-280%200Z'%20p-id='16238'%20fill='%238a8a8a'%3e%3c/path%3e%3cpath%20d='M794.8%20512m-140%200a140%20140%200%201%200%20280%200%20140%20140%200%201%200-280%200Z'%20p-id='16239'%20fill='%238a8a8a'%3e%3c/path%3e%3c/svg%3e"
@@ -126,12 +128,10 @@ const doComment = () => {
 
 const formatTime = (time: string) => sysConfig.value.timeFormat === 'timeAgo' ? useDayjs()(time).fromNow() : useDayjs()(time).format('YYYY-MM-DD HH:mm')
 
+watch(() => props.memo.id, () => { isExpanded.value = false })
+
 onMounted(async () => {
   await getLike()
-  setTimeout(() => {
-    const { height } = useElementSize(contentRef.value)
-    if (height.value > sysConfig.value.memoMaxHeight) showMore.value = true
-  }, 20)
 })
 
 memoChangedEvent.on(() => getLike())
@@ -140,4 +140,5 @@ memoChangedEvent.on(() => getLike())
 <style scoped>
 .markdown-content :deep(p) { margin-bottom: 0.5rem; }
 .markdown-content :deep(p:last-child) { margin-bottom: 0; }
+.markdown-content.truncated :deep(p:last-child) { display: inline; }
 </style>
