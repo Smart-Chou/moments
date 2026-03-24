@@ -15,7 +15,6 @@
         <div class="overflow-hidden">
           <div class="markdown-content" ref="contentRef" v-html="content"></div>
         </div>
-        <div v-if="showMore" class="text-[#576b95] text-sm my-1 cursor-pointer" @click="doShowMore">{{ isExpanded ? "收起" : "全文" }}</div>
         <div class="flex flex-col gap-2 mt-2">
           <ExternalUrlPreview v-if="item.externalFavicon && item.externalTitle && item.externalUrl" :favicon="item.externalFavicon" :title="item.externalTitle" :url="item.externalUrl" />
           <UploadImagePreview :imgs="item.imgs" :imgConfigs="item.imgConfigs" :memo-id="item.id" />
@@ -96,6 +95,21 @@ const isExpanded = ref(false)
 const doShowMore = () => { 
   isExpanded.value = !isExpanded.value
   applyContentLimit()
+  
+  // 如果是展开状态，在内容末尾添加"收起"按钮
+  if (isExpanded.value && contentRef.value) {
+    const existingButton = contentRef.value.querySelector('[data-show-more-button="true"]')
+    if (!existingButton) {
+      const buttonSpan = document.createElement('div')
+      buttonSpan.textContent = '收起'
+      buttonSpan.className = 'text-[#576b95] text-sm cursor-pointer mt-1'
+      buttonSpan.dataset.showMoreButton = 'true'
+      buttonSpan.onclick = doShowMore
+      contentRef.value.appendChild(buttonSpan)
+    } else {
+      existingButton.textContent = '收起'
+    }
+  }
 }
 
 // 应用内容长度限制
@@ -114,10 +128,11 @@ const applyContentLimit = () => {
   truncateElement(contentRef.value, maxLength)
 }
 
-// 递归截断元素内容到指定字符数，并在末尾添加省略号
+// 递归截断元素内容到指定字符数，并在末尾添加省略号和全文按钮
 const truncateElement = (element: HTMLElement, maxLength: number): number => {
   let count = 0
   const childNodes = Array.from(element.childNodes)
+  let buttonAdded = false
   
   for (let i = 0; i < childNodes.length; i++) {
     const node = childNodes[i]
@@ -129,25 +144,78 @@ const truncateElement = (element: HTMLElement, maxLength: number): number => {
       if (text.length <= remaining) {
         count += text.length
       } else {
-        // 截断文本并添加省略号
-        node.textContent = text.substring(0, remaining) + '...'
+        // 截断文本并添加省略号和全文按钮
+        node.textContent = text.substring(0, remaining) + ' ... '
         count = maxLength
+        
+        // 创建全文按钮元素
+        const buttonSpan = document.createElement('span')
+        buttonSpan.textContent = '全文'
+        buttonSpan.className = 'text-[#576b95] text-sm cursor-pointer'
+        buttonSpan.onclick = doShowMore
+        buttonSpan.dataset.showMoreButton = 'true'
+        element.insertBefore(buttonSpan, node.nextSibling)
+        buttonAdded = true
+        
         for (let j = i + 1; j < childNodes.length; j++) {
           element.removeChild(childNodes[j])
         }
         return count
       }
     } else if (node.nodeType === Node.ELEMENT_NODE) {
+      // 检查子元素中是否已经添加了全文按钮
+      const existingButton = (node as HTMLElement).querySelector('[data-show-more-button="true"]')
+      if (existingButton) {
+        // 如果子元素已经有按钮，移除后续所有节点
+        for (let j = i + 1; j < childNodes.length; j++) {
+          element.removeChild(childNodes[j])
+        }
+        return count
+      }
+      
       const childCount = truncateElement(node as HTMLElement, maxLength - count)
       count += childCount
       if (count >= maxLength) {
-        const el = node as HTMLElement
-        if (!el.textContent?.endsWith('...')) {
+        // 检查子元素是否已经添加了按钮
+        const hasButton = (node as HTMLElement).querySelector('[data-show-more-button="true"]')
+        
+        if (!hasButton) {
+          const el = node as HTMLElement
           const lastChild = el.lastChild
-          if (lastChild && lastChild.nodeType === Node.TEXT_NODE) {
-            lastChild.textContent = (lastChild.textContent || '') + '...'
+          
+          // 检查是否已经有省略号
+          if (!el.textContent?.endsWith('...')) {
+            if (lastChild && lastChild.nodeType === Node.TEXT_NODE) {
+              lastChild.textContent = (lastChild.textContent || '') + ' ... '
+              // 添加全文按钮
+              const buttonSpan = document.createElement('span')
+              buttonSpan.textContent = '全文'
+              buttonSpan.className = 'text-[#576b95] text-sm cursor-pointer'
+              buttonSpan.onclick = doShowMore
+              buttonSpan.dataset.showMoreButton = 'true'
+              el.insertBefore(buttonSpan, lastChild.nextSibling)
+            } else {
+              // 在元素末尾添加文本节点和按钮
+              const textNode = document.createTextNode('... ')
+              const buttonSpan = document.createElement('span')
+              buttonSpan.textContent = '全文'
+              buttonSpan.className = 'text-[#576b95] text-sm cursor-pointer'
+              buttonSpan.onclick = doShowMore
+              buttonSpan.dataset.showMoreButton = 'true'
+              el.appendChild(textNode)
+              el.appendChild(buttonSpan)
+            }
+          } else if (lastChild && lastChild.nodeType === Node.TEXT_NODE && !lastChild.textContent?.includes('全文')) {
+            // 已有省略号，只添加按钮
+            const buttonSpan = document.createElement('span')
+            buttonSpan.textContent = '全文'
+            buttonSpan.className = 'text-[#576b95] text-sm cursor-pointer'
+            buttonSpan.onclick = doShowMore
+            buttonSpan.dataset.showMoreButton = 'true'
+            el.appendChild(buttonSpan)
           }
         }
+        
         for (let j = i + 1; j < childNodes.length; j++) {
           element.removeChild(childNodes[j])
         }
