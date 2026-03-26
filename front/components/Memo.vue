@@ -14,7 +14,7 @@
       <div class="mb-2 relative">
         <div class="overflow-hidden">
           <div class="markdown-content" :class="{ truncated: needsTruncation && !isExpanded }">
-            <span v-html="displayContent"></span>
+            <div v-html="displayContent"></div>
             <span v-if="needsTruncation && !isExpanded">...</span>
             <div v-if="needsTruncation" class="text-[#576b95] cursor-pointer" :class="isExpanded ? 'mt-1' : ''" @click="isExpanded = !isExpanded">{{ isExpanded ? '收起' : '全文' }}</div>
           </div>
