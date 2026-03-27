@@ -15,7 +15,6 @@
         <div class="overflow-hidden">
           <div class="markdown-content" :class="{ truncated: needsTruncation && !isExpanded }">
             <div v-html="displayContent"></div>
-            <span v-if="needsTruncation && !isExpanded">...</span>
             <div v-if="needsTruncation" class="text-[#576b95] cursor-pointer" :class="isExpanded ? 'mt-1' : ''" @click="isExpanded = !isExpanded">{{ isExpanded ? '收起' : '全文' }}</div>
           </div>
         </div>
@@ -100,7 +99,7 @@ const displayContent = computed(() =>
   renderMarkdown(
     isExpanded.value || !needsTruncation.value
       ? item.value.content
-      : item.value.content.substring(0, maxLen.value)
+      : item.value.content.substring(0, maxLen.value) + "..."
   )
 )
 
