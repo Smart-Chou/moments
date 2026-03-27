@@ -52,7 +52,7 @@ export default defineNuxtConfig({
                 "/upload": {
                     target: "http://localhost:37892",
                 },
-                "/rss": {
+                "/feed": {
                     target: "http://localhost:37892",
                 },
                 "/swagger": {

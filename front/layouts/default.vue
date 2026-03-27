@@ -77,7 +77,7 @@ useHead({
       rel: "alternate",
       type: "application/rss+xml",
       title: "我的 RSS 订阅",
-      href: `/rss`,
+      href: `/feed`,
     },
   ],
   style: [
