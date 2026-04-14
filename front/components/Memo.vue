@@ -14,9 +14,8 @@
       <div class="mb-2 relative">
         <div class="overflow-hidden">
           <div class="markdown-content" :class="{ truncated: needsTruncation && !isExpanded }">
-            <span v-html="displayContent"></span>
-            <span v-if="needsTruncation && !isExpanded" class="text-[#576b95] text-sm cursor-pointer" @click="isExpanded = true">... 全文</span>
-            <div v-if="needsTruncation && isExpanded" class="text-[#576b95] text-sm cursor-pointer mt-1" @click="isExpanded = false">收起</div>
+            <div v-html="displayContent"></div>
+            <div v-if="needsTruncation" class="text-[#576b95] cursor-pointer" :class="isExpanded ? 'mt-1' : ''" @click="isExpanded = !isExpanded">{{ isExpanded ? '收起' : '全文' }}</div>
           </div>
         </div>
         <div class="flex flex-col gap-2 mt-2">
@@ -94,13 +93,14 @@ const sysConfig = useState<SysConfigVO>("sysConfig")
 
 const isExpanded = ref(false)
 const maxLen = computed(() => sysConfig.value.memoMaxLength || 200)
-const needsTruncation = computed(() => maxLen.value > 0 && item.value.content.length > maxLen.value)
+const memoContent = computed(() => item.value.content || '')
+const needsTruncation = computed(() => maxLen.value > 0 && memoContent.value.length > maxLen.value)
 
 const displayContent = computed(() =>
   renderMarkdown(
     isExpanded.value || !needsTruncation.value
-      ? item.value.content
-      : item.value.content.substring(0, maxLen.value)
+      ? memoContent.value
+      : memoContent.value.substring(0, maxLen.value) + "..."
   )
 )
 

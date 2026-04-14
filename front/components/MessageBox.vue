@@ -275,11 +275,12 @@ watch(showMessageBox, (newValue) => {
 
 // 渲染markdown内容
 const renderMarkdown = (content: string) => {
-  if (content.length > 20 && !showMoreClicked.value) {
-    const truncated = content.substring(0, 20) + '...';
+  const safeContent = content || '';
+  if (safeContent.length > 20 && !showMoreClicked.value) {
+    const truncated = safeContent.substring(0, 20) + '...';
     return md.renderInline(truncated);
   }
-  return md.renderInline(content);
+  return md.renderInline(safeContent);
 }
 
 // 获取动态图片和扩展信息
@@ -508,13 +509,12 @@ onMounted(() => {
 
   // 监听消息数量变化事件
   const unsubscribe = messageChangedEvent.on((change) => {
-    // 如果是增加消息，直接增加未读计数
+    // 如果是增加消息，增加未读计数并刷新列表
     if (change > 0) {
       unreadCount.value += change;
-    } else {
-      // 如果是减少消息或刷新，重新获取所有消息
-      fetchAllMessages();
     }
+    // 无论增加还是减少，都刷新消息列表以显示最新内容
+    fetchAllMessages();
   });
 
   // 存储取消订阅函数，以便在组件卸载时调用

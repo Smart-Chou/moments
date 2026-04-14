@@ -63,15 +63,15 @@
 
     <div class="bg-white dark:bg-gray-800 shadow-sm mb-2 rounded-lg overflow-hidden">
       <div class="divide-y divide-gray-100 dark:divide-gray-700">
-        <div class="px-4 py-3 flex items-center justify-between hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors cursor-pointer" @click="showRssMaxItems = !showRssMaxItems">
-          <span class="text-gray-700 dark:text-gray-300">RSS最大条数</span>
+        <div class="px-4 py-3 flex items-center justify-between hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors cursor-pointer" @click="showFeedMaxItems = !showFeedMaxItems">
+          <span class="text-gray-700 dark:text-gray-300">Feed最大条数</span>
           <div class="flex items-center space-x-2">
-            <span class="text-gray-500 dark:text-gray-400 text-sm">{{ state.rssMaxItems || "15(默认)" }}</span>
+            <span class="text-gray-500 dark:text-gray-400 text-sm">{{ state.feedMaxItems || "15(默认)" }}</span>
             <UIcon name="i-heroicons-chevron-right" class="w-4 h-4 text-gray-400"/>
           </div>
         </div>
-        <div v-show="showRssMaxItems" class="px-4 py-3 bg-gray-50 dark:bg-gray-700/30 border-t border-gray-100 dark:border-gray-600">
-          <UInput v-model="rssMaxItemsComputed" placeholder="留空则默认(15条)" size="md" class="h-10"/>
+        <div v-show="showFeedMaxItems" class="px-4 py-3 bg-gray-50 dark:bg-gray-700/30 border-t border-gray-100 dark:border-gray-600">
+          <UInput v-model="feedMaxItemsComputed" placeholder="留空则默认(15条)" size="md" class="h-10"/>
         </div>
 
         <div class="px-4 py-3 flex items-center justify-between hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors cursor-pointer" @click="showMaxCommentLength = !showMaxCommentLength">
@@ -484,7 +484,7 @@ const showAdminUserName = ref(false)
 const showTitle = ref(false)
 const showFavicon = ref(false)
 const showBeiAnNo = ref(false)
-const showRssMaxItems = ref(false)
+const showFeedMaxItems = ref(false)
 const showMaxCommentLength = ref(false)
 const showMemoMaxLength = ref(false)
 const showCommentOrder = ref(false)
@@ -510,7 +510,7 @@ const state = reactive({
   beiAnNo: "",
   css: "",
   js: "",
-  rssMaxItems: 15,
+  feedMaxItems: 15,
   enableS3: false,
   s3: {
     domain: "",
@@ -541,14 +541,14 @@ const state = reactive({
 })
 
 const showCleanFileModal = ref<boolean>(false);
-// 处理 rssMaxItems，确保其始终为数字
-const rssMaxItemsComputed = computed({
-  get: () => state.rssMaxItems,
+// 处理 feedMaxItems，确保其始终为数字
+const feedMaxItemsComputed = computed({
+  get: () => state.feedMaxItems,
   set: (val: number | string | null | undefined) => {
     if (val === null || val === undefined || val === '') {
-      state.rssMaxItems = 0;
+      state.feedMaxItems = 0;
     } else {
-      state.rssMaxItems = Number(val);
+      state.feedMaxItems = Number(val);
     }
   }
 });

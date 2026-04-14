@@ -19,31 +19,31 @@ import (
 	"github.com/microcosm-cc/bluemonday"
 )
 
-type RssHandler struct {
+type FeedHandler struct {
 	base BaseHandler
 	hc   http.Client
 }
 
-func NewRssHandler(injector do.Injector) *RssHandler {
-	return &RssHandler{
+func NewFeedHandler(injector do.Injector) *FeedHandler {
+	return &FeedHandler{
 		base: do.MustInvoke[BaseHandler](injector),
 		hc:   http.Client{},
 	}
 }
 
-func (r RssHandler) GetRss(c echo.Context) error {
+func (r FeedHandler) GetFeed(c echo.Context) error {
 	frontendHost := fmt.Sprintf("%s://%s", c.Scheme(), c.Request().Host)
-	rss, err := r.generateRss(frontendHost)
+	feed, err := r.generateFeed(frontendHost)
 	if err != nil {
-		return FailRespWithMsg(c, Fail, "RSS生成失败")
+		return FailRespWithMsg(c, Fail, "Feed生成失败")
 	}
 
 	c.Response().Header().Set(echo.HeaderContentType, "application/rss+xml; charset=utf-8")
 
-	return c.String(http.StatusOK, rss)
+	return c.String(http.StatusOK, feed)
 }
 
-func (r RssHandler) generateRss(host string) (string, error) {
+func (r FeedHandler) generateFeed(host string) (string, error) {
 	var (
 		memos       []db.Memo
 		user        db.User
@@ -59,7 +59,7 @@ func (r RssHandler) generateRss(host string) (string, error) {
 	r.base.db.First(&user, "Username = ?", "admin")
 
 	// 查询动态
-	limit := sysConfigVO.RssMaxItems
+	limit := sysConfigVO.FeedMaxItems
 	if limit <= 0 {
 		limit = 15
 	}
@@ -74,26 +74,26 @@ func (r RssHandler) generateRss(host string) (string, error) {
 		}
 	}
 
-	feed := generateFeed(memos, &sysConfigVO, &user, host)
+	generatedFeed := generateFeedItems(memos, &sysConfigVO, &user, host)
 
-	return feed.ToRss()
+	return generatedFeed.ToRss()
 
-	// // 将RSS内容写入/rss/default_rss.xml
-	// target := "/rss/default_rss.xml"
+	// // 将RSS内容写入/feed/default_feed.xml
+	// target := "/feed/default_feed.xml"
 	// dir := filepath.Dir(target)
 	// if err := os.MkdirAll(dir, os.ModePerm); err != nil {
 	// 	return "", fmt.Errorf("创建目录失败: %w", err)
 	// }
-	// if err := os.WriteFile(target, []byte(rss), 0644); err != nil {
-	// 	return "", fmt.Errorf("写入RSS失败: %w", err)
+	// if err := os.WriteFile(target, []byte(feed), 0644); err != nil {
+	// 	return "", fmt.Errorf("写入Feed失败: %w", err)
 	// }
 }
 
-func generateFeed(memos []db.Memo, sysConfigVO *vo.FullSysConfigVO, user *db.User, host string) *feeds.Feed {
+func generateFeedItems(memos []db.Memo, sysConfigVO *vo.FullSysConfigVO, user *db.User, host string) *feeds.Feed {
 	now := time.Now()
 	feed := &feeds.Feed{
 		Title:       sysConfigVO.Title,
-		Link:        &feeds.Link{Href: fmt.Sprintf("%s/rss", host)},
+		Link:        &feeds.Link{Href: fmt.Sprintf("%s/feed", host)},
 		Description: user.Slogan,
 		Author:      &feeds.Author{Name: user.Nickname, Email: user.Email},
 		Created:     now,

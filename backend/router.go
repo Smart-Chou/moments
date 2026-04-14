@@ -17,7 +17,7 @@ func setupRouter(injector do.Injector) {
 	sycConfigHandler := handler.NewSysConfigHandler(injector)
 	fileHandler := handler.NewFileHandler(injector)
 	tagHandler := handler.NewTagHandler(injector)
-	rssHandler := handler.NewRssHandler(injector)
+	feedHandler := handler.NewFeedHandler(injector)
 	messageHandler := handler.NewMessageHandler(injector)
 	oidcHandler := handler.NewOIDCHandler(injector)
 	aiHandler := handler.NewAIHandler(injector)
@@ -80,8 +80,9 @@ func setupRouter(injector do.Injector) {
 		Browse:     false,
 	}))
 
-	rssGroup := e.Group("/rss")
-	rssGroup.GET("", rssHandler.GetRss)
+	feedGroup := e.Group("/feed")
+	feedGroup.GET("", feedHandler.GetFeed)
+	feedGroup.GET("/", feedHandler.GetFeed)
 
 	friendHandler := handler.NewFriendHandler(injector)
 	friendGroup := apiGroup.Group("/friend")

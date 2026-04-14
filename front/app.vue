@@ -1,7 +1,7 @@
 <template>
   <NuxtLayout>
     <NuxtPage/>
-    <Toaster richColors position="top-center"/>
+    <Toaster richColors position="bottom-left"/>
   </NuxtLayout>
 </template>
 
