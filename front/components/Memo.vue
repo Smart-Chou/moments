@@ -93,13 +93,14 @@ const sysConfig = useState<SysConfigVO>("sysConfig")
 
 const isExpanded = ref(false)
 const maxLen = computed(() => sysConfig.value.memoMaxLength || 200)
-const needsTruncation = computed(() => maxLen.value > 0 && item.value.content.length > maxLen.value)
+const memoContent = computed(() => item.value.content || '')
+const needsTruncation = computed(() => maxLen.value > 0 && memoContent.value.length > maxLen.value)
 
 const displayContent = computed(() =>
   renderMarkdown(
     isExpanded.value || !needsTruncation.value
-      ? item.value.content
-      : item.value.content.substring(0, maxLen.value) + "..."
+      ? memoContent.value
+      : memoContent.value.substring(0, maxLen.value) + "..."
   )
 )
 

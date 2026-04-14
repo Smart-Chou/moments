@@ -275,11 +275,12 @@ watch(showMessageBox, (newValue) => {
 
 // 渲染markdown内容
 const renderMarkdown = (content: string) => {
-  if (content.length > 20 && !showMoreClicked.value) {
-    const truncated = content.substring(0, 20) + '...';
+  const safeContent = content || '';
+  if (safeContent.length > 20 && !showMoreClicked.value) {
+    const truncated = safeContent.substring(0, 20) + '...';
     return md.renderInline(truncated);
   }
-  return md.renderInline(content);
+  return md.renderInline(safeContent);
 }
 
 // 获取动态图片和扩展信息
