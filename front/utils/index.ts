@@ -8,7 +8,28 @@ import { parseEmojis } from "./emoji"
 
 const global = useGlobalState()
 
-export const useMyFetch = async <T>(url: string, data?: any, signal?: AbortSignal) => {
+export const useMyFetch = async <T>(
+  url: string,
+  data?: any,
+  methodOrSignal?: "GET" | "POST" | "PUT" | "DELETE" | "PATCH" | AbortSignal,
+  signal?: AbortSignal,
+) => {
+  let method = "POST"
+  let actualSignal: AbortSignal | undefined = signal
+  let body = data
+
+  if (methodOrSignal) {
+    if (typeof methodOrSignal === "string") {
+      method = methodOrSignal
+    } else {
+      actualSignal = methodOrSignal
+    }
+  }
+
+  if (method === "GET" || method === "DELETE") {
+    body = undefined
+  }
+
   const headers: Record<string, string> = {}
 
   const userinfo = global.value.userinfo
@@ -23,10 +44,10 @@ export const useMyFetch = async <T>(url: string, data?: any, signal?: AbortSigna
   }
 
   const res = await $fetch<ResultVO<T>>(fullUrl, {
-    method: "post",
-    body: data,
-    headers: headers,
-    signal: signal,
+    method: method.toLowerCase() as any,
+    body,
+    headers,
+    signal: actualSignal,
   })
 
   if (!res || res.code !== 0) {

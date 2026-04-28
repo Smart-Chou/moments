@@ -180,7 +180,7 @@ func (u UserHandler) ProfileById(c echo.Context) error {
 	}
 	var user db.User
 	if err := u.base.db.Select("username", "nickname", "slogan", "id", "avatarUrl", "coverUrl", "email").First(&user, int32(id)).Error; err != nil {
-		return FailRespWithMsg(c, Fail, "用户不存在")
+		return FailRespWithMsg(c, NotFound, "用户不存在")
 	}
 	return SuccessResp(c, user)
 }
@@ -289,7 +289,7 @@ func (u UserHandler) isAdmin(c echo.Context) bool {
 //	@Router		/api/user/list [post]
 func (u UserHandler) UserList(c echo.Context) error {
 	if !u.isAdmin(c) {
-		return FailRespWithMsg(c, Fail, "无权限访问")
+		return FailRespWithMsg(c, NoPermission, "无权限访问")
 	}
 
 	type listReq struct {
@@ -352,7 +352,7 @@ func (u UserHandler) UserList(c echo.Context) error {
 //	@Router		/api/user/{id} [post]
 func (u UserHandler) GetUser(c echo.Context) error {
 	if !u.isAdmin(c) {
-		return FailRespWithMsg(c, Fail, "无权限访问")
+		return FailRespWithMsg(c, NoPermission, "无权限访问")
 	}
 
 	id, err := strconv.ParseInt(c.Param("id"), 10, 32)
@@ -362,7 +362,7 @@ func (u UserHandler) GetUser(c echo.Context) error {
 
 	var user db.User
 	if err := u.base.db.First(&user, int32(id)).Error; err != nil {
-		return FailRespWithMsg(c, Fail, "用户不存在")
+		return FailRespWithMsg(c, NotFound, "用户不存在")
 	}
 
 	return SuccessResp(c, user)
@@ -381,7 +381,7 @@ func (u UserHandler) GetUser(c echo.Context) error {
 //	@Router		/api/user/update [post]
 func (u UserHandler) UpdateUser(c echo.Context) error {
 	if !u.isAdmin(c) {
-		return FailRespWithMsg(c, Fail, "无权限访问")
+		return FailRespWithMsg(c, NoPermission, "无权限访问")
 	}
 
 	var req updateUserReq
@@ -391,7 +391,7 @@ func (u UserHandler) UpdateUser(c echo.Context) error {
 
 	var user db.User
 	if err := u.base.db.First(&user, req.Id).Error; err != nil {
-		return FailRespWithMsg(c, Fail, "用户不存在")
+		return FailRespWithMsg(c, NotFound, "用户不存在")
 	}
 
 	// 检查用户名是否已存在
@@ -444,7 +444,7 @@ func (u UserHandler) UpdateUser(c echo.Context) error {
 //	@Router		/api/user/{id} [post]
 func (u UserHandler) DeleteUser(c echo.Context) error {
 	if !u.isAdmin(c) {
-		return FailRespWithMsg(c, Fail, "无权限访问")
+		return FailRespWithMsg(c, NoPermission, "无权限访问")
 	}
 
 	id, err := strconv.ParseInt(c.Param("id"), 10, 32)
@@ -470,7 +470,7 @@ func (u UserHandler) DeleteUser(c echo.Context) error {
 
 	var user db.User
 	if err := u.base.db.First(&user, int32(id)).Error; err != nil {
-		return FailRespWithMsg(c, Fail, "用户不存在")
+		return FailRespWithMsg(c, NotFound, "用户不存在")
 	}
 
 	// 检查是否为管理员账户

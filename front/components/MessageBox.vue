@@ -368,25 +368,13 @@ const markAsRead = async (messageId: number) => {
   if (!global.value.userinfo.token) return;
 
   try {
-    const response = await fetch(`/api/message/read?id=${messageId}`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-api-token": global.value.userinfo.token,
-      },
-    });
-
-    if (response.ok) {
-      const data = await response.json();
-      if (data.code === 0) {
-        if (messages.value && messages.value.length > 0) {
-          const index = messages.value.findIndex((msg) => msg.id === messageId);
-          if (index !== -1) {
-            messages.value[index].isRead = true;
-            unreadCount.value--;
-            messageChangedEvent.emit(-1);
-          }
-        }
+    await useMyFetch(`/message/read?id=${messageId}`, null, "POST")
+    if (messages.value && messages.value.length > 0) {
+      const index = messages.value.findIndex((msg) => msg.id === messageId);
+      if (index !== -1) {
+        messages.value[index].isRead = true;
+        unreadCount.value--;
+        messageChangedEvent.emit(-1);
       }
     }
   } catch (error) {
@@ -411,30 +399,14 @@ const fetchAllMessages = async () => {
 
   fetching.value = true;
   try {
-    const response = await fetch("/api/message/all", {
-      method: "GET",
-      headers: {
-        "Content-Type": "application/json",
-        "x-api-token": global.value.userinfo.token,
-      },
+    const data = await useMyFetch<{ list: any[] }>("/message/all", null, "GET");
+    messages.value = data?.list || [];
+    // 过滤掉无效的 memo 关联消息（comment/like 但没有有效 memoId）
+    messages.value = (messages.value || []).filter((m: any) => {
+      return !(['comment', 'like'].includes(m.type)) || (m.memoId && Number(m.memoId) > 0);
     });
-
-    if (response.ok) {
-      const data = await response.json();
-      if (data.code === 0) {
-        messages.value = data.data.list || [];
-        // 过滤掉无效的 memo 关联消息（comment/like 但没有有效 memoId）
-        messages.value = (messages.value || []).filter((m: any) => {
-          return !(['comment', 'like'].includes(m.type)) || (m.memoId && Number(m.memoId) > 0);
-        });
-        unreadCount.value = messages.value.filter((msg: any) => !msg.isRead).length;
-        fetchMemoImages();
-      } else {
-        messages.value = [];
-      }
-    } else {
-      messages.value = [];
-    }
+    unreadCount.value = messages.value.filter((msg: any) => !msg.isRead).length;
+    fetchMemoImages();
   } catch (error) {
     console.error("获取所有消息失败:", error);
     messages.value = [];
@@ -447,22 +419,10 @@ const deleteMessage = async (messageId: number) => {
   if (!global.value.userinfo.token) return;
 
   try {
-    const response = await fetch(`/api/message/delete?id=${messageId}`, {
-      method: "DELETE",
-      headers: {
-        "Content-Type": "application/json",
-        "x-api-token": global.value.userinfo.token,
-      },
-    });
-
-    if (response.ok) {
-      const data = await response.json();
-      if (data.code === 0) {
-        messages.value = messages.value.filter(msg => msg.id !== messageId);
-        unreadCount.value = messages.value.filter(msg => !msg.isRead).length;
-        messageChangedEvent.emit(-1);
-      }
-    }
+    await useMyFetch(`/message/delete?id=${messageId}`, null, "DELETE");
+    messages.value = messages.value.filter(msg => msg.id !== messageId);
+    unreadCount.value = messages.value.filter(msg => !msg.isRead).length;
+    messageChangedEvent.emit(-1);
   } catch (error) {
     console.error("删除消息失败:", error);
   }
@@ -481,22 +441,10 @@ const confirmDeleteAllMessages = async () => {
   if (!global.value.userinfo.token || messages.value.length === 0) return;
 
   try {
-    const response = await fetch("/api/message/delete-all", {
-      method: "DELETE",
-      headers: {
-        "Content-Type": "application/json",
-        "x-api-token": global.value.userinfo.token,
-      },
-    });
-
-    if (response.ok) {
-      const data = await response.json();
-      if (data.code === 0) {
-        messages.value = [];
-        unreadCount.value = 0;
-        messageChangedEvent.emit(-1);
-      }
-    }
+    await useMyFetch("/message/delete-all", null, "DELETE");
+    messages.value = [];
+    unreadCount.value = 0;
+    messageChangedEvent.emit(-1);
   } catch (error) {
     console.error("删除所有消息失败:", error);
   }

@@ -17,3 +17,8 @@ logs
 upload
 *.sqlite
 moments.exe
+
+# Generated Swagger docs
+backend/docs/docs.go
+backend/docs/swagger.json
+backend/docs/swagger.yaml

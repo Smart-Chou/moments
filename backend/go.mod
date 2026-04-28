@@ -13,6 +13,7 @@ require (
 	github.com/emersion/go-smtp v0.22.0
 	github.com/glebarez/sqlite v1.11.0
 	github.com/golang-jwt/jwt/v5 v5.2.2
+	github.com/go-gormigrate/gormigrate/v2 v2.1.3
 	github.com/gomarkdown/markdown v0.0.0-20250311123330-531bef5e742b
 	github.com/google/uuid v1.6.0
 	github.com/gorilla/feeds v1.2.0

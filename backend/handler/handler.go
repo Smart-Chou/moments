@@ -18,6 +18,9 @@ const (
 	ParamError   BizError = 2
 	TokenInvalid BizError = 3
 	TokenMissing BizError = 4
+	NotFound     BizError = 5
+	NoPermission BizError = 6
+	InternalErr  BizError = 7
 )
 
 var errorMessageMap = map[BizError]string{
@@ -26,6 +29,9 @@ var errorMessageMap = map[BizError]string{
 	ParamError:   "参数错误",
 	TokenInvalid: "Token无效",
 	TokenMissing: "Token缺失",
+	NotFound:     "资源不存在",
+	NoPermission: "无权限访问",
+	InternalErr:  "服务器内部错误",
 }
 
 type BaseHandler struct {
