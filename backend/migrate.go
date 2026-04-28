@@ -135,11 +135,10 @@ func migrateTo3(tx *gorm.DB, log zerolog.Logger) {
 				ThumbnailSuffix: admin.ThumbnailSuffix,
 			}
 		}
-		item.EnableGoogleRecaptcha = false
-		item.EnableComment = true
-		item.MaxCommentLength = 120
-		item.MaxCommentLength = 300
-		item.CommentOrder = "desc"
+	item.EnableGoogleRecaptcha = false
+	item.EnableComment = true
+	item.MaxCommentLength = 300
+	item.CommentOrder = "desc"
 		item.TimeFormat = "timeAgo"
 		var sysConfig db.SysConfig
 
@@ -236,15 +235,6 @@ func migrateIframeVideoUrl(tx *gorm.DB, log zerolog.Logger) {
 			log.Warn().Msgf("memo id: %d 的 ext 不是标准的 json 格式 => %s", memo.Id, memo.Ext)
 			continue
 		}
-
-		// 测试数据开始
-		// if ext.Video.Value != "" {
-		// 	ext.Video.Type = "bilibili"
-		// 	ext.Video.Value = `<iframe src="//player.bilibili.com/player.html?isOutside=true&aid=123&bvid=FDA1FAD&cid=123&p=1" scrolling></iframe>`
-		// 	ext.Video.Value = `//player.bilibili.com/player.html?isOutside=true&aid=123&bvid=FDA1FAD&cid=123&p=1`
-		// 	ext.Video.Value = `https://player.bilibili.com/player.html?isOutside=true&aid=123&bvid=FDA1FAD&cid=123&p=1`
-		// }
-		// 测试数据结束
 
 		if ext.Video.Value == "" ||
 			strings.HasPrefix(ext.Video.Value, "https://player.bilibili.com/player.html") {

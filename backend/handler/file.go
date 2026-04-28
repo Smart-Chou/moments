@@ -118,7 +118,7 @@ func (f FileHandler) Upload(c echo.Context) error {
 		if SupportCompress(filename) {
 			thumb_filename := fmt.Sprintf("%s_thumb%s", sha256, ext)
 			thumb_filepath := path.Join(f.base.cfg.UploadDir, thumb_filename)
-			if err := CompressImage(f, filePath, thumb_filepath, 30); err != nil {
+			if err := CompressImage(f.base.log, filePath, thumb_filepath, 30); err != nil {
 				f.base.log.Error().Msgf("压缩文件异常: %v", err)
 			}
 		}
@@ -148,18 +148,25 @@ func (f FileHandler) Exist(c echo.Context) error {
 //	@Produce	json
 //	@Success	200
 //	@Router		/api/file/clean [post]
-func (f FileHandler) Clean(c echo.Context) error {
-	var (
-		sysConfig   db.SysConfig
-		sysConfigVo vo.FullSysConfigVO
-	)
-
-	if err := f.base.db.First(&sysConfig).Error; errors.Is(err, gorm.ErrRecordNotFound) {
-		return FailResp(c, Fail)
+func (f FileHandler) loadSysConfig() (vo.FullSysConfigVO, error) {
+	var sysConfig db.SysConfig
+	if err := f.base.db.First(&sysConfig).Error; err != nil {
+		return vo.FullSysConfigVO{}, err
 	}
-
+	var sysConfigVo vo.FullSysConfigVO
 	if err := json.Unmarshal([]byte(sysConfig.Content), &sysConfigVo); err != nil {
 		f.base.log.Error().Msgf("无法反序列化系统配置, %s", err)
+		return vo.FullSysConfigVO{}, err
+	}
+	return sysConfigVo, nil
+}
+
+func (f FileHandler) Clean(c echo.Context) error {
+	sysConfigVo, err := f.loadSysConfig()
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return FailResp(c, Fail)
+		}
 		return FailRespWithMsg(c, Fail, err.Error())
 	}
 
@@ -291,26 +298,21 @@ type s3PresignedResp struct {
 //	@Success	200			{object}	s3PresignedResp
 //	@Router		/api/file/s3PreSigned [post]
 func (f FileHandler) S3PreSigned(c echo.Context) error {
-	var (
-		req         PreSignedReq
-		sysConfig   db.SysConfig
-		sysConfigVo vo.FullSysConfigVO
-	)
+	var req PreSignedReq
 	if err := c.Bind(&req); err != nil {
 		return FailResp(c, ParamError)
 	}
 
-	if err := f.base.db.First(&sysConfig).Error; errors.Is(err, gorm.ErrRecordNotFound) {
-		return FailResp(c, Fail)
-	}
-
-	if err := json.Unmarshal([]byte(sysConfig.Content), &sysConfigVo); err != nil {
-		f.base.log.Error().Msgf("无法反序列化系统配置, %s", err)
+	sysConfigVo, err := f.loadSysConfig()
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return FailResp(c, Fail)
+		}
 		return FailRespWithMsg(c, Fail, err.Error())
 	}
 
 	cfg, err := config.LoadDefaultConfig(
-		context.TODO(),
+		c.Request().Context(),
 		config.WithRegion(sysConfigVo.S3.Region),
 		config.WithEndpointResolver(
 			aws.EndpointResolverFunc(
@@ -341,7 +343,7 @@ func (f FileHandler) S3PreSigned(c echo.Context) error {
 		strings.ReplaceAll(uuid.NewString(), "-", ""),
 	)
 	presignedResult, err := presignedClient.PresignPutObject(
-		context.TODO(),
+		c.Request().Context(),
 		&s3.PutObjectInput{
 			Bucket:      aws.String(sysConfigVo.S3.Bucket),
 			Key:         aws.String(key),

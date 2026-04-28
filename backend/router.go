@@ -103,8 +103,8 @@ func setupRouter(injector do.Injector) {
 	aiGroup.POST("/chat", aiHandler.AIChat)
 
 	oidcGroup := apiGroup.Group("/oidc")
-		oidcGroup.POST("/config", oidcHandler.GetOIDCConfig)
-		apiGroup.GET("/oidc/callback", oidcHandler.GetOIDCCallback)
+	oidcGroup.POST("/config", oidcHandler.GetOIDCConfig)
+	apiGroup.GET("/oidc/callback", oidcHandler.GetOIDCCallback)
 
 	if cfg.EnableSwagger {
 		e.GET("/swagger/*", echoSwagger.WrapHandler)
