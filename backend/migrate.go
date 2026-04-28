@@ -48,6 +48,12 @@ func getMigrations(log zerolog.Logger) []*gormigrate.Migration {
 				return migrateRemoveOIDC(tx, log)
 			},
 		},
+		{
+			ID: "20250401",
+			Migrate: func(tx *gorm.DB) error {
+				return migrateRemoveAI(tx, log)
+			},
+		},
 	}
 }
 
@@ -419,6 +425,47 @@ func migrateRemoveOIDC(tx *gorm.DB, log zerolog.Logger) error {
 			return err
 		}
 		log.Info().Msg("成功清理 SysConfig 中的 OIDC 字段")
+	}
+
+	return nil
+}
+
+func migrateRemoveAI(tx *gorm.DB, log zerolog.Logger) error {
+	// 清理 SysConfig Content JSON 中的 AI 字段
+	var sysConfig db.SysConfig
+	if err := tx.First(&sysConfig).Error; err != nil {
+		return nil
+	}
+
+	var content map[string]any
+	if err := json.Unmarshal([]byte(sysConfig.Content), &content); err != nil {
+		log.Warn().Msgf("清理 SysConfig 中的 AI 字段失败，无法解析 JSON: %v", err)
+		return nil
+	}
+
+	deletedKeys := []string{
+		"enableAI", "aiApiKey", "aiApiUrl", "aiModel",
+	}
+	modified := false
+	for _, key := range deletedKeys {
+		if _, exists := content[key]; exists {
+			delete(content, key)
+			modified = true
+		}
+	}
+
+	if modified {
+		newContent, err := json.Marshal(content)
+		if err != nil {
+			log.Error().Msgf("重新序列化 SysConfig 失败: %v", err)
+			return err
+		}
+		sysConfig.Content = string(newContent)
+		if err := tx.Save(&sysConfig).Error; err != nil {
+			log.Error().Msgf("保存清理后的 SysConfig 失败: %v", err)
+			return err
+		}
+		log.Info().Msg("成功清理 SysConfig 中的 AI 字段")
 	}
 
 	return nil

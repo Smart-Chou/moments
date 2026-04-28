@@ -87,10 +87,6 @@ export type SysConfigVO = {
     smtpPort: string
     smtpUsername: string
     smtpPassword: string
-    enableAI: boolean
-    aiApiKey: string
-    aiApiUrl: string
-    aiModel: string
 }
 
 

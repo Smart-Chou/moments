@@ -31,7 +31,6 @@ type SysConfigVO struct {
 	Version                string `json:"version,omitempty"`
 	CommitId               string `json:"commitId,omitempty"`
 	S3                     S3VO   `json:"s3"`                         //S3相关信息
-	EnableAI               bool   `json:"enableAI"`                   //是否启用AI润色功能
 }
 
 type FullSysConfigVO struct {
@@ -64,8 +63,4 @@ type FullSysConfigVO struct {
 	WechatWebhookUrl       string `json:"wechatWebhookUrl,omitempty"` //企业微信Webhook URL
 	Version                string `json:"version,omitempty"`
 	CommitId               string `json:"commitId,omitempty"`
-	EnableAI               bool   `json:"enableAI"`                   //是否启用AI润色功能
-	AIApiKey               string `json:"aiApiKey,omitempty"`         //AI API Key
-	AIApiUrl               string `json:"aiApiUrl,omitempty"`         //AI API URL
-	AIModel                string `json:"aiModel,omitempty"`          //AI模型名称
 }

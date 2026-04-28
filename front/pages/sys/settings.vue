@@ -306,39 +306,6 @@
     </div>
 
     <div class="bg-white dark:bg-gray-800 shadow-sm mb-2 rounded-lg overflow-hidden">
-      <div class="divide-y divide-gray-100 dark:divide-gray-700">
-        <div class="px-4 py-3 flex items-center justify-between">
-          <div class="flex flex-col">
-            <span class="text-gray-700 dark:text-gray-300">AI润色</span>
-            <span class="text-xs text-gray-500 dark:text-gray-400">使用AI智能润色文本内容</span>
-          </div>
-          <UToggle v-model="state.enableAI"/>
-        </div>
-
-        <template v-if="state.enableAI">
-          <div class="px-4 py-3 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors">
-            <UFormGroup label="API Key" name="aiApiKey" :ui="{label:{base:'font-bold'}}" class="w-full">
-              <UInput v-model="state.aiApiKey" type="password" size="md" class="h-10"/>
-              <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">智谱AI的API Key，用于调用AI润色服务</p>
-            </UFormGroup>
-          </div>
-          <div class="px-4 py-3 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors">
-            <UFormGroup label="API URL" name="aiApiUrl" :ui="{label:{base:'font-bold'}}" class="w-full">
-              <UInput v-model="state.aiApiUrl" placeholder="留空则使用默认API地址" size="md" class="h-10"/>
-              <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">智谱AI的API地址，留空则使用默认地址</p>
-            </UFormGroup>
-          </div>
-          <div class="px-4 py-3 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors">
-            <UFormGroup label="AI模型" name="aiModel" :ui="{label:{base:'font-bold'}}" class="w-full">
-              <UInput v-model="state.aiModel" placeholder="留空则使用默认模型 glm-4-flash" size="md" class="h-10"/>
-              <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">AI模型名称，如 glm-4-flash、glm-4.7-flash 等</p>
-            </UFormGroup>
-          </div>
-        </template>
-      </div>
-    </div>
-
-    <div class="bg-white dark:bg-gray-800 shadow-sm mb-2 rounded-lg overflow-hidden">
       <div class="px-4 py-2 border-b border-gray-100 dark:border-gray-700">
         <div class="flex items-center space-x-2">
           <UIcon name="i-weui-info-outlined" class="w-4 h-4 text-gray-500 dark:text-gray-400"/>
@@ -486,10 +453,6 @@ const state = reactive({
   smtpPassword: "",
   enableWechatWebhook: false,
   wechatWebhookUrl: "",
-  enableAI: false,
-  aiApiKey: "",
-  aiApiUrl: "",
-  aiModel: "",
 })
 
 const showCleanFileModal = ref<boolean>(false);
