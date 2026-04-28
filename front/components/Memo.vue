@@ -84,6 +84,7 @@
 import type { ExtDTO, MemoVO, SysConfigVO } from "~/types"
 import { memoChangedEvent } from "~/event"
 import Comment from "~/components/Comment.vue"
+import { onClickOutside } from "@vueuse/core"
 import { formatLocation, parseTags, parseExtJSON, renderMarkdown, useLike } from "~/utils"
 
 const props = defineProps<{ memo: MemoVO }>()
