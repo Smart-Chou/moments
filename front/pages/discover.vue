@@ -111,7 +111,6 @@
 import { toast } from "vue-sonner";
 import type { UserVO } from "~/types";
 import { useGlobalState } from "~/store";
-import { useColorMode } from "@vueuse/core";
 
 const global = useGlobalState();
 const currentUser = useState<UserVO>('userinfo');
