@@ -48,9 +48,6 @@ func (s SysConfigHandler) GetConfig(c echo.Context) error {
 	result.S3 = vo.S3VO{
 		ThumbnailSuffix: suffix,
 	}
-	// 过滤敏感的OIDC信息，只保留必要字段
-	result.OidcClientId = ""
-	result.OidcRedirectUri = ""
 	return SuccessResp(c, result)
 }
 
@@ -118,7 +115,7 @@ func (s SysConfigHandler) SaveConfig(c echo.Context) error {
 	}
 
 	// 记录绑定的配置数据（不记录敏感信息）
-	s.base.log.Info().Msgf("配置数据绑定成功，标题：%s，是否启用OIDC：%v", result.Title, result.EnableOIDC)
+	s.base.log.Info().Msgf("配置数据绑定成功，标题：%s", result.Title)
 
 	data, err := json.Marshal(result)
 	if err != nil {

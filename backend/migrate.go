@@ -267,3 +267,53 @@ func migrateIframeVideoUrl(tx *gorm.DB, log zerolog.Logger) {
 		}
 	}
 }
+
+func migrateRemoveOIDC(tx *gorm.DB, log zerolog.Logger) {
+	// 删除 User 表的 oidcSub 列（如果存在）
+	if tx.Migrator().HasColumn(&db.User{}, "oidcSub") {
+		log.Info().Msg("开始移除 User 表的 oidcSub 列...")
+		if err := tx.Migrator().DropColumn(&db.User{}, "oidcSub"); err != nil {
+			log.Error().Msgf("删除 oidcSub 列失败: %v", err)
+		} else {
+			log.Info().Msg("成功移除 User 表的 oidcSub 列")
+		}
+	}
+
+	// 清理 SysConfig Content JSON 中的 OIDC 字段
+	var sysConfig db.SysConfig
+	if err := tx.First(&sysConfig).Error; err != nil {
+		return
+	}
+
+	var content map[string]any
+	if err := json.Unmarshal([]byte(sysConfig.Content), &content); err != nil {
+		log.Warn().Msgf("清理 SysConfig 中的 OIDC 字段失败，无法解析 JSON: %v", err)
+		return
+	}
+
+	deletedKeys := []string{
+		"enableOIDC", "oidcIssuer", "oidcClientId",
+		"oidcClientSecret", "oidcRedirectUri", "oidcScopes",
+	}
+	modified := false
+	for _, key := range deletedKeys {
+		if _, exists := content[key]; exists {
+			delete(content, key)
+			modified = true
+		}
+	}
+
+	if modified {
+		newContent, err := json.Marshal(content)
+		if err != nil {
+			log.Error().Msgf("重新序列化 SysConfig 失败: %v", err)
+			return
+		}
+		sysConfig.Content = string(newContent)
+		if err := tx.Save(&sysConfig).Error; err != nil {
+			log.Error().Msgf("保存清理后的 SysConfig 失败: %v", err)
+		} else {
+			log.Info().Msg("成功清理 SysConfig 中的 OIDC 字段")
+		}
+	}
+}

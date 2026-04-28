@@ -19,7 +19,6 @@ func setupRouter(injector do.Injector) {
 	tagHandler := handler.NewTagHandler(injector)
 	feedHandler := handler.NewFeedHandler(injector)
 	messageHandler := handler.NewMessageHandler(injector)
-	oidcHandler := handler.NewOIDCHandler(injector)
 	aiHandler := handler.NewAIHandler(injector)
 	e := do.MustInvoke[*echo.Echo](injector)
 	cfg := do.MustInvoke[*vo.AppConfig](injector)
@@ -101,10 +100,6 @@ func setupRouter(injector do.Injector) {
 
 	aiGroup := apiGroup.Group("/ai")
 	aiGroup.POST("/chat", aiHandler.AIChat)
-
-	oidcGroup := apiGroup.Group("/oidc")
-	oidcGroup.POST("/config", oidcHandler.GetOIDCConfig)
-	apiGroup.GET("/oidc/callback", oidcHandler.GetOIDCCallback)
 
 	if cfg.EnableSwagger {
 		e.GET("/swagger/*", echoSwagger.WrapHandler)
