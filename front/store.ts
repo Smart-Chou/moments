@@ -1,4 +1,4 @@
-import { useStorage } from '@vueuse/core'
+import { createGlobalState, useStorage } from '@vueuse/core'
 import type {LoginResp} from "~/types";
 
 export type GlobalVO = {
