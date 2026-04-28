@@ -204,6 +204,7 @@ import { toast } from "vue-sonner"
 import { memoChangedEvent, memoReloadEvent, messageChangedEvent } from "~/event"
 import Comment from "~/components/Comment.vue"
 import { useGlobalState } from "~/store"
+import { useWindowScroll } from "@vueuse/core";
 import { formatViewCount, getAvatarColor, formatLocation, parseTags, parseExtJSON, renderMarkdown, renderMarkdownInline, formatWebsite, goBack as goBackUtil, useLike } from "~/utils"
 
 const props = defineProps<{ memo: MemoVO }>()

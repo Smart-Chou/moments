@@ -199,6 +199,7 @@ import { useGlobalState } from "~/store";
 import { memoReloadEvent } from "~/event";
 import MemoEdit from "~/components/MemoEdit.vue";
 import Search from "~/components/Search.vue";
+import { useWindowScroll } from "@vueuse/core";
 
 const props = defineProps<{
   user: UserVO;

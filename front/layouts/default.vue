@@ -49,6 +49,7 @@
 <script lang="ts" setup>
 import type { SysConfigVO, UserVO } from "~/types";
 import { useGlobalState } from "~/store";
+import { useWindowScroll } from "@vueuse/core";
 
 const global = useGlobalState();
 const mobileloginReg = useState<boolean>("mobileloginReg", () => false);
