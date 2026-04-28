@@ -20,6 +20,7 @@ RUN go mod download
 COPY backend/. .
 COPY --from=front /app/.output/public /app/public
 RUN go install github.com/swaggo/swag/cmd/swag@latest && swag init
+RUN go mod tidy
 RUN go build -tags prod -ldflags="-s -w -X main.version=${VERSION} -X main.commitId=${COMMIT_ID}" -o /app/moments
 
 FROM alpine

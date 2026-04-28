@@ -206,7 +206,6 @@
           </div>
         </template>
       </div>
-      </div>
     </div>
 
     <div class="bg-white dark:bg-gray-800 shadow-sm mb-2 rounded-lg overflow-hidden">
