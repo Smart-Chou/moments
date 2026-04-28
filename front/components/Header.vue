@@ -25,13 +25,7 @@
 
     <div
       v-if="$route.path !== '/'"
-      :class="{ 
-        'bg-[#F5F5F5] dark:bg-[#202020] backdrop-blur-md text-[#202020] dark:text-[#F5F5F5]': y > 100, 
-        'text-[#F5F5F5]': y <= 100,
-        'sm:mt-14': y > 100 && showNav,
-        'mt-0': true
-      }"
-      class="flex fixed justify-between items-center p-4 w-full md:w-[567px] top-0 z-10 transition-all duration-300"
+      class="flex justify-between items-center p-4 w-full md:w-[567px] z-10 text-[#F5F5F5] absolute top-0"
     >
       <NuxtLink class="flex items-center" title="返回">
         <UIcon
