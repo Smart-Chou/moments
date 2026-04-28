@@ -17,7 +17,7 @@ WORKDIR /app
 RUN apk add --no-cache tzdata
 COPY backend/go.mod backend/go.sum ./
 RUN --mount=type=cache,target=/go/pkg/mod \
-    go mod download
+    go mod tidy && go mod download
 COPY backend/. .
 COPY --from=front /app/.output/public /app/public
 RUN --mount=type=cache,target=/root/go/pkg/mod \
