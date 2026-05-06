@@ -133,11 +133,19 @@ const formatTime = (time: string) => sysConfig.value.timeFormat === 'timeAgo' ? 
 
 watch(() => props.memo.id, () => { isExpanded.value = false })
 
+watch(() => props.memo, () => {
+  getLike()
+})
+
 onMounted(async () => {
   await getLike()
 })
 
-memoChangedEvent.on(() => getLike())
+const offChanged = memoChangedEvent.on(() => getLike())
+
+onUnmounted(() => {
+  offChanged()
+})
 </script>
 
 <style scoped>

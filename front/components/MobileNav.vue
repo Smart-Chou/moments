@@ -68,6 +68,7 @@ const handleUserClick = async () => {
 const handleHomeClick = async () => {
   const route = useRoute();
   if (route.path === '/') {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
     const { memoReloadEvent } = await import('~/event');
     memoReloadEvent.emit('refresh');
   } else {

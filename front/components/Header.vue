@@ -227,6 +227,7 @@ const handleUserClick = async () => {
 
 const handleHomeClick = async () => {
   if (route.path === '/') {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
     memoReloadEvent.emit('refresh');
   } else {
     await navigateTo('/');
