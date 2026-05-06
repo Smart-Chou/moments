@@ -383,9 +383,9 @@ const markAsRead = async (messageId: number) => {
 };
 
 // 处理消息点击
-const handleMessageClick = (message: any) => {
+const handleMessageClick = async (message: any) => {
   if (!message.isRead) {
-    markAsRead(message.id);
+    await markAsRead(message.id);
   }
 
   // 根据消息类型跳转到相应页面

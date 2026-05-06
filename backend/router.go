@@ -23,6 +23,14 @@ func setupRouter(injector do.Injector) {
 	cfg := do.MustInvoke[*vo.AppConfig](injector)
 
 	apiGroup := e.Group("/api")
+	apiGroup.Use(func(next echo.HandlerFunc) echo.HandlerFunc {
+		return func(c echo.Context) error {
+			c.Response().Header().Set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate")
+			c.Response().Header().Set("Pragma", "no-cache")
+			c.Response().Header().Set("Expires", "0")
+			return next(c)
+		}
+	})
 
 	userGroup := apiGroup.Group("/user")
 	userGroup.POST("/login", userHandler.Login)

@@ -48,6 +48,7 @@ export const useMyFetch = async <T>(
     body,
     headers,
     signal: actualSignal,
+    cache: "no-store",
   })
 
   if (!res || res.code !== 0) {
