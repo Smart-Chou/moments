@@ -24,11 +24,11 @@
             </div>
 
             <div class="flex w-full flex-col pr-4 py-2">
-              <div class="grid grid-cols-3 gap-1 sm:gap-2">
+              <div class="grid grid-cols-3 gap-[2px]">
                 <div 
                   v-for="(image, imgIndex) in monthGroup.images" 
                   :key="image.id"
-                  class="relative w-full pb-[100%] overflow-hidden rounded-lg cursor-pointer group bg-gray-100 dark:bg-gray-800"
+                  class="relative w-full pb-[100%] overflow-hidden cursor-pointer group bg-gray-100 dark:bg-gray-800"
                   :data-fancybox="`gallery-${yearIndex}-${monthIndex}`"
                   :data-src="image.url"
                   :data-caption="image.memoContentHtml || '暂无描述'"
