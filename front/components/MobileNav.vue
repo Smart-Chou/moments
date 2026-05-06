@@ -46,9 +46,11 @@ const global = useGlobalState();
 const loginReg = useState<boolean>("loginReg", () => false);
 const route = useRoute();
 
-// 添加计算属性判断是否显示导航栏
+// 计算属性判断是否显示底部导航栏
+// 在编辑页、详情页隐藏，其余页面均展示，方便用户快速切换
 const showNav = computed(() => {
-  return ['/', '/discover', '/user/settings'].includes(route.path);
+  const hiddenPaths = ['/new', '/edit', '/memo'];
+  return !hiddenPaths.some(p => route.path.startsWith(p));
 });
 
 const navigate = async (url: string) => {

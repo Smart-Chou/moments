@@ -81,7 +81,9 @@
               <div class="flex text-xs text-[#9DA4B0] items-center gap-2">
                 <span>{{ formatTime(item.createdAt) }}</span>
                 <div v-if="item.location" class="flex items-center gap-0.5"><UIcon name="i-carbon-location" /><span>{{ formatLocation(item.location) }}</span></div>
-                <UIcon v-if="item.pinned" name="i-carbon-pin" class="text-yellow-500" />
+                <UBadge v-if="item.pinned" size="xs" color="yellow" variant="soft" class="mr-1">
+                  <UIcon name="i-carbon-pin-filled" class="w-3 h-3 mr-0.5" />置顶
+                </UBadge>
                 <UIcon v-if="item.showType === 0" name="i-carbon-locked" />
               </div>
               <div @click="showToolbar = !showToolbar" class="px-2 py-1 bg-[#f7f7f7] dark:bg-slate-700 hover:bg-[#dedede] cursor-pointer rounded flex items-center justify-center">

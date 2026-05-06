@@ -7,8 +7,10 @@
       <div class="username text-[#576b95] mb-1 dark:text-white flex justify-between">
         <NuxtLink class="cursor-pointer" :to="`/user/${item.user.id}`">{{ item.user.nickname }}</NuxtLink>
         <div>
-          <UIcon v-if="item.pinned" name="i-carbon-pin" />
-          <UIcon v-if="item.showType === 0" name="i-carbon-locked" class="text-red-500 ml-2 dark:text-white" />
+          <UBadge v-if="item.pinned" size="xs" color="yellow" variant="soft" class="mr-1">
+            <UIcon name="i-carbon-pin-filled" class="w-3 h-3 mr-0.5" />置顶
+          </UBadge>
+          <UIcon v-if="item.showType === 0" name="i-carbon-locked" class="text-red-500 dark:text-white" />
         </div>
       </div>
       <div class="mb-2 relative">

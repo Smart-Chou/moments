@@ -79,17 +79,17 @@
         'bg-[#F9F9F9]/95 dark:bg-[#202020]/95 backdrop-blur-md z-10': y > 100, 
         'text-[#F5F5F5]': y <= 100
       }"
-      class="flex md:justify-end justify-between items-center px-4 py-3 w-full md:w-[567px] md:absolute fixed top-0 transition-all duration-300"
-      title="发表"
-    >
+      class="flex md:justify-end justify-between items-center px-4 py-3 w-full md:w-[567px] md:absolute fixed top-0 transition-all duration-300">
       <div class="flex-1 flex justify-center md:hidden">
         <h1 v-show="y > 100">{{ props.user.nickname }}</h1>
       </div>
-      <UIcon 
-        :name="y > 100 ? 'i-weui-camera-outlined' : 'i-weui-camera-filled'" 
-        class="w-5 h-5 cursor-pointer" 
-        @click="openMemoDrawer"
-      />
+      <UTooltip text="发表">
+        <UIcon 
+          :name="y > 100 ? 'i-weui-camera-outlined' : 'i-weui-camera-filled'" 
+          class="w-5 h-5 cursor-pointer" 
+          @click="openMemoDrawer"
+        />
+      </UTooltip>
     </div>
 
     <div 
@@ -209,7 +209,12 @@ const loginReg = useState<boolean>("loginReg", () => false);
 
 const showMemoDrawer = ref(false);
 const showNav = computed(() => {
-  return ['/', '/discover', '/user/settings'].includes(route.path);
+  // 主页、发现、设置、友链，以及用户空间页面均显示导航
+  const navPages = ['/', '/discover', '/user/settings', '/friend'];
+  const isUserSpace = route.path.startsWith('/user/')
+    && route.path !== '/user/settings'
+    && !route.path.startsWith('/user/manage');
+  return navPages.includes(route.path) || isUserSpace;
 });
 
 const handleUserClick = async () => {
