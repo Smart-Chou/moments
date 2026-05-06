@@ -5,7 +5,7 @@
       ($route.path.startsWith('/new') || $route.path.startsWith('/edit') || props.inDrawer)
     "
     ref="el"
-    class="grid gap-[2px]"
+    class="grid gap-[3px]"
     :style="gridStyle"
   >
     <div
@@ -18,7 +18,7 @@
           : 'full-cover-image-mult'
       "
     >
-      <img :src="img" class="cursor-move" />
+      <img :src="img" class="cursor-move rounded-[2px]" />
       <div
         class="absolute top-0 right-0 px-1 bg-gray-300 dark:bg-gray-900 hover:text-red-500 cursor-pointer"
         @click="removeImage(img)"
@@ -42,7 +42,7 @@
         class="relative"
       >
         <img
-          class="cursor-zoom-in"
+          class="cursor-zoom-in rounded-[2px]"
           :src="imgConfig.thumbUrl"
           :onerror="`javascript:this.src='${imgConfig.url}';this.onerror=null`"
         />
@@ -126,7 +126,7 @@ onMounted(() => {
 
 const gridStyle = computed(() => {
   const displayCount = displayImages.value.length;
-  let style = "max-width:100%; display:grid; gap: 2px; align-items: start;"; // 确保内容顶部对齐
+  let style = "max-width:100%; display:grid; gap: 3px; align-items: start;"; // 确保内容顶部对齐
   switch (displayCount) {
     case 1:
       style += "grid-template-columns: 1fr; max-width:60%;";
