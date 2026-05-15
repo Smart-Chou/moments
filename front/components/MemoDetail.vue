@@ -270,7 +270,21 @@ const deleteConfig = computed(() => {
   }
 })
 
-const goBack = () => goBackUtil(router)
+const goBack = () => {
+  // 如果没有来源页（直接访问）或历史记录只有1条，直接返回首页
+  if (!document.referrer || window.history.length <= 1) {
+    navigateTo('/')
+  } else {
+    // 尝试返回上一页，如果失败则返回首页
+    router.back()
+    setTimeout(() => {
+      // 如果用户已经在同一页面没有移动，则跳转到首页
+      if (window.history.length <= 1) {
+        navigateTo('/')
+      }
+    }, 100)
+  }
+}
 const go2Edit = (id: number) => navigateTo(`/edit/${id}`)
 
 const setPinned = async (id: number) => {
