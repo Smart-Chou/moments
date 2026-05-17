@@ -10,6 +10,17 @@ export type LoginResp = {
     username: string
 }
 
+export type LoginLogVO = {
+    id: number
+    userId?: number
+    username: string
+    ip?: string
+    userAgent?: string
+    status: string
+    createdAt: string
+    avatarUrl?: string
+}
+
 export type CommentVO = {
     id: number
     content: string
@@ -128,4 +139,11 @@ export type Friend = {
     icon: string;
     url: string;
     desc: string;
+}
+
+export type FileItem = {
+    url: string
+    name: string
+    isUsed: boolean
+    isS3: boolean
 }

@@ -24,8 +24,9 @@ type loginSuccessDTO struct {
 }
 
 type userListResp struct {
-	List   []db.User `json:"list"`
+	List    []db.User `json:"list"`
 	HasNext bool      `json:"hasNext"`
+	Total   int64     `json:"total"`
 }
 
 type updateUserReq struct {
@@ -38,8 +39,6 @@ type updateUserReq struct {
 	CoverUrl  string `json:"coverUrl"`
 	Password  string `json:"password,omitempty"`
 }
-
-
 
 func NewUserHandler(injector do.Injector) *UserHandler {
 	return &UserHandler{do.MustInvoke[BaseHandler](injector)}
@@ -61,12 +60,31 @@ func (u UserHandler) Login(c echo.Context) error {
 		return FailResp(c, ParamError)
 	}
 
+	ip := c.RealIP()
+	userAgent := c.Request().Header.Get("User-Agent")
+	now := time.Now()
+
 	var user db.User
 	err = u.base.db.Where("username = ?", req.Username).First(&user).Error
 	if err != nil {
+		u.base.db.Create(&db.Log{
+			Username:  req.Username,
+			Ip:        ip,
+			UserAgent: userAgent,
+			Status:    "failed",
+			CreatedAt: &now,
+		})
 		return FailRespWithMsg(c, Fail, "用户不存在或密码不正确")
 	}
 	if bcrypt.CompareHashAndPassword([]byte(user.Password), []byte(req.Password)) != nil {
+		u.base.db.Create(&db.Log{
+			UserId:    user.Id,
+			Username:  user.Username,
+			Ip:        ip,
+			UserAgent: userAgent,
+			Status:    "failed",
+			CreatedAt: &now,
+		})
 		return FailRespWithMsg(c, Fail, "用户不存在或密码不正确")
 	}
 
@@ -80,6 +98,16 @@ func (u UserHandler) Login(c echo.Context) error {
 		u.base.log.Error().Msgf("生成jwt token异常:%s", err)
 		return FailRespWithMsg(c, Fail, "登录异常")
 	}
+
+	u.base.db.Create(&db.Log{
+		UserId:    user.Id,
+		Username:  user.Username,
+		Ip:        ip,
+		UserAgent: userAgent,
+		Status:    "success",
+		CreatedAt: &now,
+	})
+
 	return SuccessResp(c, loginSuccessDTO{
 		Token:    tokenString,
 		Username: user.Username,
@@ -298,12 +326,12 @@ func (u UserHandler) UserList(c echo.Context) error {
 		Sort    string `json:"sort"`
 		Keyword string `json:"keyword"`
 	}
-	
+
 	var req listReq
 	if err := c.Bind(&req); err != nil {
 		return FailResp(c, ParamError)
 	}
-	
+
 	page := req.Page
 	if page <= 0 {
 		page = 1
@@ -321,21 +349,22 @@ func (u UserHandler) UserList(c echo.Context) error {
 	var total int64
 
 	offset := (page - 1) * size
-	
+
 	// 构建查询条件
 	query := u.base.db.Model(&db.User{})
 	if req.Keyword != "" {
 		query = query.Where("username LIKE ? OR nickname LIKE ?", "%"+req.Keyword+"%", "%"+req.Keyword+"%")
 	}
-	
+
 	query.Count(&total)
 	query.Order("id " + sort).Limit(size).Offset(offset).Find(&users)
 
 	hasNext := offset+len(users) < int(total)
 
 	return SuccessResp(c, userListResp{
-		List:   users,
+		List:    users,
 		HasNext: hasNext,
+		Total:   total,
 	})
 }
 
@@ -462,7 +491,7 @@ func (u UserHandler) DeleteUser(c echo.Context) error {
 		return FailRespWithMsg(c, Fail, "无法获取当前用户信息")
 	}
 	currentUserId := currentUser.Id
-	
+
 	// 检查是否尝试删除自己
 	if int32(id) == currentUserId {
 		return FailRespWithMsg(c, Fail, "不能删除自己的账户")
@@ -486,6 +515,88 @@ func (u UserHandler) DeleteUser(c echo.Context) error {
 	// 删除用户
 	if err := u.base.db.Delete(&user).Error; err != nil {
 		return FailRespWithMsg(c, Fail, "删除用户失败")
+	}
+
+	return SuccessResp(c, h{})
+}
+
+type loginLogListResp struct {
+	List    []db.Log `json:"list"`
+	HasNext bool     `json:"hasNext"`
+	Total   int64    `json:"total"`
+}
+
+// LoginLogList godoc
+//
+//	@Tags		User
+//	@Summary	管理员获取登录日志列表
+//	@Description	管理员获取所有登录日志列表，支持分页
+//	@Accept		json
+//	@Produce	json
+//	@Param		object		body		loginLogReq	true	"分页参数"
+//	@Param		x-api-token	header		string		true	"登录TOKEN"
+//	@Success	200			{object}	loginLogListResp
+//	@Router		/api/user/loginLog/list [post]
+func (u UserHandler) LoginLogList(c echo.Context) error {
+	if !u.isAdmin(c) {
+		return FailRespWithMsg(c, NoPermission, "无权限访问")
+	}
+
+	var req loginLogReq
+	if err := c.Bind(&req); err != nil {
+		req.Page = 1
+		req.Size = 20
+	}
+	if req.Page <= 0 {
+		req.Page = 1
+	}
+	if req.Size <= 0 || req.Size > 100 {
+		req.Size = 20
+	}
+
+	var total int64
+	u.base.db.Model(&db.Log{}).Count(&total)
+
+	var logs []db.Log
+	offset := (req.Page - 1) * req.Size
+	if err := u.base.db.Order("Log.createdAt DESC").Offset(offset).Limit(req.Size).
+		Select("Log.*, user.avatarUrl").
+		Joins("LEFT JOIN user ON Log.userId = user.id").
+		Find(&logs).Error; err != nil {
+		return FailRespWithMsg(c, Fail, "查询登录日志失败")
+	}
+
+	hasNext := int64(req.Page*req.Size) < total
+
+	return SuccessResp(c, loginLogListResp{
+		List:    logs,
+		HasNext: hasNext,
+		Total:   total,
+	})
+}
+
+type loginLogReq struct {
+	Page int `json:"page"`
+	Size int `json:"size"`
+}
+
+// ClearLoginLog godoc
+//
+//	@Tags		User
+//	@Summary	管理员清空登录日志
+//	@Description	管理员清空所有登录日志
+//	@Accept		json
+//	@Produce	json
+//	@Param		x-api-token	header		string	true	"登录TOKEN"
+//	@Success	200
+//	@Router		/api/user/loginLog/clear [post]
+func (u UserHandler) ClearLoginLog(c echo.Context) error {
+	if !u.isAdmin(c) {
+		return FailRespWithMsg(c, NoPermission, "无权限访问")
+	}
+
+	if err := u.base.db.Exec("DELETE FROM Log").Error; err != nil {
+		return FailRespWithMsg(c, Fail, "清空登录日志失败")
 	}
 
 	return SuccessResp(c, h{})

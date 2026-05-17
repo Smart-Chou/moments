@@ -41,6 +41,8 @@ func setupRouter(injector do.Injector) {
 	userGroup.POST("/saveProfile", userHandler.SaveProfile)
 
 	userGroup.POST("/list", userHandler.UserList)
+	userGroup.POST("/loginLog/list", userHandler.LoginLogList)
+	userGroup.POST("/loginLog/clear", userHandler.ClearLoginLog)
 	userGroup.POST("/:id", userHandler.GetUser)
 	userGroup.POST("/update", userHandler.UpdateUser)
 	userGroup.POST("/:id", userHandler.DeleteUser)
@@ -53,10 +55,14 @@ func setupRouter(injector do.Injector) {
 	memoGroup.POST("/setPinned", memoHandler.SetPinned)
 	memoGroup.POST("/getFaviconAndTitle", memoHandler.GetFaviconAndTitle)
 	memoGroup.POST("/view", memoHandler.ViewMemo)
+	memoGroup.GET("/totalViews", memoHandler.GetTotalViews)
+	memoGroup.GET("/siteTotalViews", memoHandler.GetSiteTotalViews)
+	memoGroup.GET("/viewsTrend", memoHandler.GetViewsTrend)
 
 	commentGroup := apiGroup.Group("/comment")
 	commentGroup.POST("/add", commentHandler.AddComment)
 	commentGroup.POST("/remove", commentHandler.RemoveComment)
+	commentGroup.POST("/list", commentHandler.ListComments)
 
 	likeGroup := apiGroup.Group("/like")
 	likeGroup.POST("/add", likeHandler.AddLike)
@@ -77,6 +83,8 @@ func setupRouter(injector do.Injector) {
 	fileGroup.POST("/upload", fileHandler.Upload)
 	fileGroup.POST("/clean", fileHandler.Clean)
 	fileGroup.POST("/s3PreSigned", fileHandler.S3PreSigned)
+	fileGroup.POST("/list", fileHandler.List)
+	fileGroup.POST("/delete", fileHandler.Delete)
 
 	uploadGroup := e.Group("/upload")
 	uploadGroup.Use(middleware.StaticWithConfig(middleware.StaticConfig{

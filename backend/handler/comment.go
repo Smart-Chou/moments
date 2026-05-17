@@ -497,8 +497,60 @@ func (c CommentHandler) sendWechatNotify(comment db.Comment, host string) error 
 
 	// 发送企业微信通知
 	if err := wechat.SendWebhookNotification(webhookURL, title, content); err != nil {
-		return err
+		c.base.log.Error().Msgf("企业微信通知失败,原因:%s", err)
 	}
 
 	return nil
+}
+
+// ListComments godoc
+//
+//	@Tags		Comment
+//	@Summary	获取评论列表
+//	Accept		json
+//	Produce	json
+//	@Param		page	query	int		false	"页码"
+//	@Param		size	query	int		false	"每页数量"
+//	@Param		keyword	query	string	false	"搜索关键词"
+//	@Success	200		{object}	map[string]interface{}
+//	@Router		/api/comment/list [post]
+func (c CommentHandler) ListComments(ctx echo.Context) error {
+	var (
+		comments []db.Comment
+		total    int64
+		page, _  = strconv.Atoi(ctx.FormValue("page"))
+		size, _  = strconv.Atoi(ctx.FormValue("size"))
+		keyword = ctx.FormValue("keyword")
+	)
+
+	if page <= 0 {
+		page = 1
+	}
+	if size <= 0 {
+		size = 15
+	}
+
+	query := c.base.db.Model(&db.Comment{})
+	if keyword != "" {
+		query = query.Where("content LIKE ? OR username LIKE ?", "%"+keyword+"%", "%"+keyword+"%")
+	}
+
+	query.Count(&total)
+
+	offset := (page - 1) * size
+	result := query.Order("createdAt DESC").
+		Offset(offset).
+		Limit(size).
+		Find(&comments)
+
+	if result.Error != nil {
+		c.base.log.Error().Err(result.Error).Msg("查询评论列表失败")
+		return FailResp(ctx, Fail)
+	}
+
+	return SuccessResp(ctx, h{
+		"list":    comments,
+		"total":   total,
+		"hasNext": page*size < int(total),
+	})
 }

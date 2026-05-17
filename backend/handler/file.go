@@ -277,6 +277,128 @@ func (f FileHandler) Clean(c echo.Context) error {
 	})
 }
 
+// List godoc
+//
+//	@Tags		File
+//	@Summary	获取文件列表
+//	@Accept		json
+//	@Produce	json
+//	@Param		x-api-token	header	string	true	"登录TOKEN"
+//	@Success	200			{object}	vo.FileListResp
+//	@Router		/api/file/list [post]
+func (f FileHandler) List(c echo.Context) error {
+	sysConfigVo, err := f.loadSysConfig()
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return FailResp(c, Fail)
+		}
+		return FailRespWithMsg(c, Fail, err.Error())
+	}
+
+	context := c.(CustomContext)
+	currentUser := context.CurrentUser()
+	if currentUser == nil || currentUser.Id != 1 {
+		return FailRespWithMsg(c, Fail, "需要先登录")
+	}
+
+	uploadDir := f.base.cfg.UploadDir
+
+	// uploaded files
+	uploadedFiles, err := fs_util.GetFileList(uploadDir)
+	if err != nil {
+		f.base.log.Error().Msgf("获取上传文件列表异常: %v", err)
+		return FailRespWithMsg(c, Fail, "获取上传文件列表异常")
+	}
+
+	// used files
+	usedFilesMap := make(map[string]bool)
+
+	// memo imgs
+	memoImgFiles := make([]string, 0)
+	f.base.db.Model(&db.Memo{}).Where("imgs is not null and imgs != ''").Pluck("imgs", &memoImgFiles)
+	for _, file := range memoImgFiles {
+		files := strings.Split(file, ",")
+		for _, file := range files {
+			if strings.HasPrefix(file, "/upload/") {
+				usedFilesMap[file] = true
+
+				// add thumb filename to used files
+				ext := filepath.Ext(file)
+				filenameWithoutExt := strings.TrimSuffix(file, ext)
+				thumbFilename := fmt.Sprintf("%s_thumb%s", filenameWithoutExt, ext)
+				usedFilesMap[thumbFilename] = true
+			}
+		}
+	}
+
+	// memo video
+	memoVideoFiles := make([]string, 0)
+	f.base.db.Model(&db.Memo{}).Where("ext->>'video.value' is not null and ext->>'video.value' != ''").Pluck("ext->>'video.value'", &memoVideoFiles)
+	for _, file := range memoVideoFiles {
+		if strings.HasPrefix(file, "/upload/") {
+			usedFilesMap[file] = true
+		}
+	}
+
+	// sys config favicon
+	if sysConfigVo.Favicon != "" && strings.HasPrefix(sysConfigVo.Favicon, "/upload/") {
+		usedFilesMap[sysConfigVo.Favicon] = true
+	}
+
+	// user avatar url
+	userAvatarFiles := make([]string, 0)
+	f.base.db.Model(&db.User{}).Where("avatarUrl is not null and avatarUrl != ''").Pluck("avatarUrl", &userAvatarFiles)
+	for _, file := range userAvatarFiles {
+		if strings.HasPrefix(file, "/upload/") {
+			usedFilesMap[file] = true
+		}
+	}
+
+	// user cover url
+	userCoverFiles := make([]string, 0)
+	f.base.db.Model(&db.User{}).Where("coverUrl is not null and coverUrl != ''").Pluck("coverUrl", &userCoverFiles)
+	for _, file := range userCoverFiles {
+		if strings.HasPrefix(file, "/upload/") {
+			usedFilesMap[file] = true
+		}
+	}
+
+	// build file list
+	var fileList []vo.FileInfoVO
+	var totalFiles, usedFiles, unusedFiles int
+
+	for _, filename := range uploadedFiles {
+		// skip thumb files, we'll only show original files
+		if strings.HasSuffix(filename, "_thumb.jpg") || strings.HasSuffix(filename, "_thumb.jpeg") || strings.HasSuffix(filename, "_thumb.png") || strings.HasSuffix(filename, "_thumb.gif") || strings.HasSuffix(filename, "_thumb.webp") {
+			continue
+		}
+
+		fileUrl := fmt.Sprintf("/upload/%s", filename)
+		isUsed := usedFilesMap[fileUrl]
+
+		fileList = append(fileList, vo.FileInfoVO{
+			Url:    fileUrl,
+			Name:   filename,
+			IsUsed: isUsed,
+			IsS3:   false,
+		})
+
+		totalFiles++
+		if isUsed {
+			usedFiles++
+		} else {
+			unusedFiles++
+		}
+	}
+
+	return SuccessResp(c, vo.FileListResp{
+		Files:       fileList,
+		TotalFiles:  totalFiles,
+		UsedFiles:   usedFiles,
+		UnusedFiles: unusedFiles,
+	})
+}
+
 type PreSignedReq struct {
 	ContentType string `json:"contentType,omitempty"` //图片mime类型
 }
@@ -365,4 +487,65 @@ func (f FileHandler) S3PreSigned(c echo.Context) error {
 			ImageUrl:     fmt.Sprintf("%s/%s", sysConfigVo.S3.Domain, key),
 		},
 	)
+}
+
+// Delete godoc
+//
+//	@Tags		File
+//	@Summary	删除单个文件
+//	@Accept		json
+//	@Produce	json
+//	@Param		x-api-token	header	string	true	"登录TOKEN"
+//	@Param		object		body	vo.DeleteFileReq	true	"删除文件请求"
+//	@Success	200
+//	@Router		/api/file/delete [post]
+func (f FileHandler) Delete(c echo.Context) error {
+	context := c.(CustomContext)
+	currentUser := context.CurrentUser()
+	if currentUser == nil || currentUser.Id != 1 {
+		return FailRespWithMsg(c, Fail, "需要先登录")
+	}
+
+	var req vo.DeleteFileReq
+	if err := c.Bind(&req); err != nil {
+		return FailResp(c, ParamError)
+	}
+
+	if !strings.HasPrefix(req.Url, "/upload/") {
+		return FailRespWithMsg(c, Fail, "只能删除本地上传的文件")
+	}
+
+	uploadDir := f.base.cfg.UploadDir
+	removedDir := filepath.Join(uploadDir, "removed")
+	if err := os.MkdirAll(removedDir, 0755); err != nil {
+		f.base.log.Error().Msgf("创建删除文件目录异常: %v", err)
+		return FailRespWithMsg(c, Fail, "创建删除文件目录异常")
+	}
+
+	filename := strings.TrimPrefix(req.Url, "/upload/")
+	srcPath := filepath.Join(uploadDir, filename)
+	dstPath := filepath.Join(removedDir, filename)
+
+	if !fs_util.Exists(srcPath) {
+		return FailRespWithMsg(c, Fail, "文件不存在")
+	}
+
+	// 移动文件
+	if err := os.Rename(srcPath, dstPath); err != nil {
+		f.base.log.Error().Msgf("移动文件异常: %v", err)
+		return FailRespWithMsg(c, Fail, "移动文件异常")
+	}
+
+	// 尝试移动对应的缩略图
+	ext := filepath.Ext(filename)
+	filenameWithoutExt := strings.TrimSuffix(filename, ext)
+	thumbFilename := fmt.Sprintf("%s_thumb%s", filenameWithoutExt, ext)
+	thumbSrcPath := filepath.Join(uploadDir, thumbFilename)
+	thumbDstPath := filepath.Join(removedDir, thumbFilename)
+
+	if fs_util.Exists(thumbSrcPath) {
+		os.Rename(thumbSrcPath, thumbDstPath)
+	}
+
+	return SuccessResp(c, h{})
 }

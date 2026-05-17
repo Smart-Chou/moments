@@ -469,8 +469,29 @@ func (m MemoHandler) ViewMemo(c echo.Context) error {
 	}
 
 	// 增加访问量
-	if err = m.base.db.Model(&memo).Update("viewCount", memo.ViewCount+1).Error; err != nil {
+	if err = m.base.db.Model(&memo).Update("viewCount", gorm.Expr("viewCount + ?", 1)).Error; err != nil {
 		m.base.log.Error().Msgf("增加访问量失败: %s", err)
+	}
+
+	// 增加每日访问统计
+	today := time.Now().Format("2006-01-02")
+	var stat db.Stat
+	err = m.base.db.Where("date = ?", today).First(&stat).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		stat = db.Stat{Date: today, ViewCount: 1}
+		if err = m.base.db.Create(&stat).Error; err != nil {
+			m.base.log.Error().Msgf("创建每日访问统计失败: %s", err)
+		} else {
+			m.base.log.Info().Msgf("创建每日访问统计成功: date=%s, viewCount=1, id=%d", today, stat.Id)
+		}
+	} else if err != nil {
+		m.base.log.Error().Msgf("查询每日访问统计失败: %s", err)
+	} else {
+		if err = m.base.db.Model(&stat).Update("viewCount", gorm.Expr("viewCount + ?", 1)).Error; err != nil {
+			m.base.log.Error().Msgf("更新每日访问统计失败: %s", err)
+		} else {
+			m.base.log.Info().Msgf("更新每日访问统计成功: id=%d, date=%s, viewCount=%d", stat.Id, today, stat.ViewCount+1)
+		}
 	}
 
 	return SuccessResp(c, h{})
@@ -495,6 +516,107 @@ func (m MemoHandler) GetFaviconAndTitle(c echo.Context) error {
 	return SuccessResp(c, externalWebsite{
 		Favicon: favicon,
 		Title:   title,
+	})
+}
+
+type totalViewsResp struct {
+	TotalViews int64 `json:"totalViews"`
+}
+
+// GetTotalViews godoc
+//
+//	@Tags		Memo
+//	@Summary	获取动态总访问量
+//	@Description	获取所有动态的访问量总和
+//	@Accept		json
+//	@Produce	json
+//	@Success	200	{object}	totalViewsResp
+//	@Router		/api/memo/totalViews [get]
+func (m MemoHandler) GetTotalViews(c echo.Context) error {
+	var totalViews int64
+	if err := m.base.db.Model(&db.Memo{}).Select("COALESCE(SUM(viewCount), 0)").Scan(&totalViews).Error; err != nil {
+		return FailRespWithMsg(c, Fail, "获取访问量失败")
+	}
+	return SuccessResp(c, totalViewsResp{
+		TotalViews: totalViews,
+	})
+}
+
+// GetSiteTotalViews godoc
+//
+//	@Tags		Memo
+//	@Summary	获取站点总访问量
+//	@Description	获取 Stat 表中记录的所有访问量总和
+//	@Accept		json
+//	@Produce	json
+//	@Success	200	{object}	totalViewsResp
+//	@Router		/api/memo/siteTotalViews [get]
+func (m MemoHandler) GetSiteTotalViews(c echo.Context) error {
+	var totalViews int64
+	if err := m.base.db.Model(&db.Stat{}).Select("COALESCE(SUM(viewCount), 0)").Scan(&totalViews).Error; err != nil {
+		return FailRespWithMsg(c, Fail, "获取访问量失败")
+	}
+	return SuccessResp(c, totalViewsResp{
+		TotalViews: totalViews,
+	})
+}
+
+type viewsTrendResp struct {
+	Labels []string `json:"labels"`
+	Data   []int64  `json:"data"`
+}
+
+// GetViewsTrend godoc
+//
+//	@Tags		Memo
+//	@Summary	获取访问量趋势
+//	@Description	获取最近7天的访问量趋势
+//	@Accept		json
+//	@Produce	json
+//	@Success	200	{object}	viewsTrendResp
+//	@Router		/api/memo/viewsTrend [get]
+func (m MemoHandler) GetViewsTrend(c echo.Context) error {
+	var stats []db.Stat
+	now := time.Now()
+	sevenDaysAgo := now.AddDate(0, 0, -6)
+	sevenDaysStr := sevenDaysAgo.Format("2006-01-02")
+
+	m.base.log.Info().Msgf("查询访问趋势: now=%s, sevenDaysAgo=%s, queryDate>=%s", now.Format("2006-01-02"), sevenDaysAgo.Format("2006-01-02"), sevenDaysStr)
+
+	if err := m.base.db.Model(&db.Stat{}).
+		Where("date >= ?", sevenDaysStr).
+		Order("date ASC").
+		Find(&stats).Error; err != nil {
+		m.base.log.Error().Msgf("查询访问趋势失败: %s", err)
+		return FailRespWithMsg(c, Fail, "获取访问趋势失败")
+	}
+
+	m.base.log.Info().Msgf("查询到的记录数: %d", len(stats))
+	for _, s := range stats {
+		m.base.log.Info().Msgf("  - date=%s, viewCount=%d", s.Date, s.ViewCount)
+	}
+
+	dateMap := make(map[string]int64)
+	for _, s := range stats {
+		dateMap[s.Date] = s.ViewCount
+	}
+
+	labels := make([]string, 7)
+	data := make([]int64, 7)
+	for i := 0; i < 7; i++ {
+		date := sevenDaysAgo.AddDate(0, 0, i)
+		dateStr := date.Format("2006-01-02")
+		labels[i] = date.Format("01-02")
+		if v, ok := dateMap[dateStr]; ok {
+			data[i] = v
+		} else {
+			data[i] = 0
+		}
+	}
+
+	return SuccessResp(c, viewsTrendResp{
+		Labels: labels,
+		Data:   data,
 	})
 }
 

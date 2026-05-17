@@ -33,9 +33,7 @@
           name="i-carbon-chevron-left"
           class="w-5 h-5 cursor-pointer mr-4"
         />
-        <span v-if="$route.path === '/sys/settings'">系统设置</span>
-        <span v-else-if="$route.path === '/user/manage'">用户管理</span>
-        <span v-else-if="$route.path === '/user/settings'">个人资料</span>
+        <span v-if="$route.path === '/user/settings'">个人资料</span>
         <span v-else-if="$route.path.indexOf('/tags/') >= 0">
           {{ route.params.tag || "话题专栏" }}
         </span>
@@ -44,17 +42,8 @@
         <span v-else>{{ props.user.nickname }} 的空间</span>
       </NuxtLink>
 
-      <span
-        v-if="$route.path === '/sys/settings' && props.showCleanCache"
-        class="flex"
-        title="清理缓存"
-        @click="emit('clean-cache')"
-      >
-        <UIcon name="i-weui-refresh-filled" class="w-5 h-5 cursor-pointer" />
-      </span>
-
       <NuxtLink
-        v-else-if="$route.path === '/user/settings' && global.userinfo.token"
+        v-if="$route.path === '/user/settings' && global.userinfo.token"
         class="flex"
         title="登出"
         @click="logout"
@@ -63,7 +52,7 @@
       </NuxtLink>
 
       <span
-        v-else-if="$route.path === '/friend' && global.userinfo.id === 1"
+        v-if="$route.path === '/friend' && global.userinfo.id === 1"
         class="flex"
       >
         <UIcon
@@ -212,8 +201,7 @@ const showNav = computed(() => {
   // 主页、发现、设置、友链，以及用户空间页面均显示导航
   const navPages = ['/', '/discover', '/user/settings', '/friend'];
   const isUserSpace = route.path.startsWith('/user/')
-    && route.path !== '/user/settings'
-    && !route.path.startsWith('/user/manage');
+    && route.path !== '/user/settings';
   return navPages.includes(route.path) || isUserSpace;
 });
 

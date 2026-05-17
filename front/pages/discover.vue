@@ -54,7 +54,7 @@
       <div class="absolute bottom-0 left-0 w-40 h-40 bg-slate-200 dark:bg-slate-700 opacity-20 rounded-full -ml-20 -mb-20"></div>
       <div class="relative">
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <NuxtLink to="/user/manage" class="block bg-slate-100 dark:bg-gray-700/50 rounded-lg p-3 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">
+          <NuxtLink to="/admin/users" class="block bg-slate-100 dark:bg-gray-700/50 rounded-lg p-3 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">
             <div class="flex items-center justify-between">
               <div class="flex items-center space-x-3">
                 <div class="w-10 h-10 bg-amber-100 dark:bg-amber-900/30 rounded-lg flex items-center justify-center">
@@ -68,7 +68,7 @@
               <UIcon name="i-weui-arrow-outlined" class="w-4 h-4 text-gray-400" />
             </div>
           </NuxtLink>
-          <NuxtLink to="/sys/settings" class="block bg-slate-100 dark:bg-gray-700/50 rounded-lg p-3 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">
+          <NuxtLink to="/admin/settings" class="block bg-slate-100 dark:bg-gray-700/50 rounded-lg p-3 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">
             <div class="flex items-center justify-between">
               <div class="flex items-center space-x-3">
                 <div class="w-10 h-10 bg-blue-100 dark:bg-blue-900/30 rounded-lg flex items-center justify-center">
