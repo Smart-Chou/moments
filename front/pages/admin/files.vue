@@ -132,40 +132,22 @@
             :key="file.url"
             class="bg-gray-50 dark:bg-gray-800/50 rounded-lg p-3 flex items-center gap-3"
           >
-            <div class="w-16 h-16 rounded-lg overflow-hidden bg-gray-100 dark:bg-gray-700 flex items-center justify-center cursor-pointer shrink-0" @click="previewFile(file)">
+            <div class="w-14 h-14 rounded-lg overflow-hidden bg-gray-100 dark:bg-gray-700 flex items-center justify-center cursor-pointer shrink-0" @click="previewFile(file)">
               <img
                 v-if="isImage(file.name)"
                 :src="file.url"
                 :alt="file.name"
                 class="w-full h-full object-cover"
               />
-              <UIcon v-else-if="isVideo(file.name)" name="i-solar-video-bold-duotone" class="w-8 h-8 text-blue-500" />
-              <UIcon v-else-if="isAudio(file.name)" name="i-solar-music-note-bold-duotone" class="w-8 h-8 text-purple-500" />
-              <UIcon v-else name="i-solar-document-text-bold-duotone" class="w-8 h-8 text-gray-400" />
+              <UIcon v-else-if="isVideo(file.name)" name="i-solar-video-bold-duotone" class="w-6 h-6 text-blue-500" />
+              <UIcon v-else-if="isAudio(file.name)" name="i-solar-music-note-bold-duotone" class="w-6 h-6 text-purple-500" />
+              <UIcon v-else name="i-solar-document-text-bold-duotone" class="w-6 h-6 text-gray-400" />
             </div>
             <div class="flex-1 min-w-0">
               <p class="text-sm text-gray-900 dark:text-white truncate" :title="file.name">{{ file.name }}</p>
               <div class="flex items-center gap-2 mt-1">
                 <span class="text-xs px-2 py-0.5 rounded-full" :class="getFileTypeClass(file.name)">
                   {{ getFileTypeLabel(file.name) }}
-                </span>
-                <span
-                  v-if="!file.isUsed"
-                  class="text-xs px-2 py-0.5 rounded-full bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400"
-                >
-                  未使用
-                </span>
-                <span
-                  v-else
-                  class="text-xs px-2 py-0.5 rounded-full bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400"
-                >
-                  已使用
-                </span>
-                <span
-                  class="text-xs px-2 py-0.5 rounded-full"
-                  :class="file.isS3 ? 'bg-cyan-100 text-cyan-700 dark:bg-cyan-900/30 dark:text-cyan-400' : 'bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-400'"
-                >
-                  {{ file.isS3 ? 'S3' : '本地' }}
                 </span>
               </div>
             </div>
@@ -191,42 +173,41 @@
 
         <!-- 分页 -->
         <div v-if="filteredFiles.length > 0" class="mt-4 pt-4 border-t border-gray-100 dark:border-gray-700">
-          <div class="flex items-center justify-end gap-4">
+          <div class="flex items-center justify-between gap-3">
+            <!-- 总数 -->
+            <div class="text-gray-600 dark:text-gray-300 text-xs">
+              共 {{ filteredFiles.length }} 条
+            </div>
             <!-- 翻页按钮 -->
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-1">
+              <USelect
+                v-model="pageSize"
+                :options="pageSizeOptions"
+                size="xs"
+                class="w-24"
+                @change="currentPage = 1"
+              />
               <button
                 :disabled="currentPage === 1"
                 @click="currentPage--"
-                class="w-9 h-9 flex items-center justify-center rounded bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                class="w-7 h-7 flex items-center justify-center rounded bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
                 </svg>
               </button>
-              <div class="w-9 h-9 flex items-center justify-center rounded bg-green-200 dark:bg-green-900/50 text-green-700 dark:text-green-400 font-bold">
+              <div class="w-7 h-7 flex items-center justify-center rounded bg-green-200 dark:bg-green-900/50 text-green-700 dark:text-green-400 font-bold text-sm">
                 {{ currentPage }}
               </div>
               <button
                 :disabled="currentPage === totalPages"
                 @click="currentPage++"
-                class="w-9 h-9 flex items-center justify-center rounded bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                class="w-7 h-7 flex items-center justify-center rounded bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
                 </svg>
               </button>
-            </div>
-            <!-- 每页条数选择 -->
-            <USelect
-              v-model="pageSize"
-              :options="pageSizeOptions"
-              size="sm"
-              class="w-28"
-              @change="currentPage = 1"
-            />
-            <!-- 总数 -->
-            <div class="text-gray-600 dark:text-gray-300 text-sm">
-              共 {{ filteredFiles.length }} 条
             </div>
           </div>
         </div>
