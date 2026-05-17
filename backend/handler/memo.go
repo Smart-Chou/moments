@@ -481,16 +481,10 @@ func (m MemoHandler) ViewMemo(c echo.Context) error {
 		stat = db.Stat{Date: today, ViewCount: 1}
 		if err = m.base.db.Create(&stat).Error; err != nil {
 			m.base.log.Error().Msgf("创建每日访问统计失败: %s", err)
-		} else {
-			m.base.log.Info().Msgf("创建每日访问统计成功: date=%s, viewCount=1, id=%d", today, stat.Id)
 		}
-	} else if err != nil {
-		m.base.log.Error().Msgf("查询每日访问统计失败: %s", err)
-	} else {
+	} else if err == nil {
 		if err = m.base.db.Model(&stat).Update("viewCount", gorm.Expr("viewCount + ?", 1)).Error; err != nil {
 			m.base.log.Error().Msgf("更新每日访问统计失败: %s", err)
-		} else {
-			m.base.log.Info().Msgf("更新每日访问统计成功: id=%d, date=%s, viewCount=%d", stat.Id, today, stat.ViewCount+1)
 		}
 	}
 
@@ -526,32 +520,13 @@ type totalViewsResp struct {
 // GetTotalViews godoc
 //
 //	@Tags		Memo
-//	@Summary	获取动态总访问量
-//	@Description	获取所有动态的访问量总和
-//	@Accept		json
-//	@Produce	json
-//	@Success	200	{object}	totalViewsResp
-//	@Router		/api/memo/totalViews [get]
-func (m MemoHandler) GetTotalViews(c echo.Context) error {
-	var totalViews int64
-	if err := m.base.db.Model(&db.Memo{}).Select("COALESCE(SUM(viewCount), 0)").Scan(&totalViews).Error; err != nil {
-		return FailRespWithMsg(c, Fail, "获取访问量失败")
-	}
-	return SuccessResp(c, totalViewsResp{
-		TotalViews: totalViews,
-	})
-}
-
-// GetSiteTotalViews godoc
-//
-//	@Tags		Memo
 //	@Summary	获取站点总访问量
 //	@Description	获取 Stat 表中记录的所有访问量总和
 //	@Accept		json
 //	@Produce	json
 //	@Success	200	{object}	totalViewsResp
-//	@Router		/api/memo/siteTotalViews [get]
-func (m MemoHandler) GetSiteTotalViews(c echo.Context) error {
+//	@Router		/api/memo/totalViews [get]
+func (m MemoHandler) GetTotalViews(c echo.Context) error {
 	var totalViews int64
 	if err := m.base.db.Model(&db.Stat{}).Select("COALESCE(SUM(viewCount), 0)").Scan(&totalViews).Error; err != nil {
 		return FailRespWithMsg(c, Fail, "获取访问量失败")
@@ -570,7 +545,7 @@ type viewsTrendResp struct {
 //
 //	@Tags		Memo
 //	@Summary	获取访问量趋势
-//	@Description	获取最近7天的访问量趋势
+//	@Description	获取最近7天的访问量趋势（基于访问日期统计）
 //	@Accept		json
 //	@Produce	json
 //	@Success	200	{object}	viewsTrendResp

@@ -46,7 +46,7 @@
               </div>
               <div class="text-right">
                 <span class="text-gray-500 text-xs ml-1">总访问量：</span>
-                <span class="text-xl font-bold text-blue-500">{{ siteTotalViews }}</span>
+                <span class="text-xl font-bold text-blue-500">{{ formatNumber(siteTotalViews) }}</span>
               </div>
             </div>
           </div>
@@ -133,6 +133,18 @@ const trendLabels = ref<string[]>([])
 const trendData = ref<number[]>([])
 const siteTotalViews = ref<number>(0)
 
+// 词义化数字
+const formatNumber = (num: number): string => {
+  if (num >= 100000000) {
+    return (num / 100000000).toFixed(1) + '亿'
+  } else if (num >= 10000) {
+    return (num / 10000).toFixed(1) + 'w'
+  } else if (num >= 1000) {
+    return (num / 1000).toFixed(1) + 'k'
+  }
+  return num.toString()
+}
+
 const statCards = computed(() => [
   {
     label: '动态总数',
@@ -195,7 +207,7 @@ onMounted(async () => {
       useMyFetch<{ total: number }>('/memo/list', { page: 1, size: 1 }),
       useMyFetch<{ total: number }>('/comment/list', { page: 1, size: 1 }),
       useMyFetch<{ labels: string[]; data: number[] }>('/memo/viewsTrend', null, 'GET'),
-      useMyFetch<{ totalViews: number }>('/memo/siteTotalViews', null, 'GET'),
+      useMyFetch<{ totalViews: number }>('/memo/totalViews', null, 'GET'),
     ])
 
     if (memosRes) {

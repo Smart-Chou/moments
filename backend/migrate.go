@@ -54,6 +54,12 @@ func getMigrations(log zerolog.Logger) []*gormigrate.Migration {
 				return migrateRemoveAI(tx, log)
 			},
 		},
+		{
+			ID: "20250517",
+			Migrate: func(tx *gorm.DB) error {
+				return migrateInitStatFromMemo(tx, log)
+			},
+		},
 	}
 }
 
@@ -468,5 +474,61 @@ func migrateRemoveAI(tx *gorm.DB, log zerolog.Logger) error {
 		log.Info().Msg("成功清理 SysConfig 中的 AI 字段")
 	}
 
+	return nil
+}
+
+func migrateInitStatFromMemo(tx *gorm.DB, log zerolog.Logger) error {
+	log.Info().Msg("开始迁移 Memo 表的 viewCount 到 Stat 表...")
+
+	// 首先检查是否已经有 Stat 数据了
+	var statCount int64
+	tx.Model(&db.Stat{}).Count(&statCount)
+	if statCount > 0 {
+		log.Info().Msgf("Stat 表中已有 %d 条数据，跳过初始化", statCount)
+		return nil
+	}
+
+	// 按日期分组查询 Memo 表的 viewCount 总和
+	type DailyViewCount struct {
+		Date  string
+		Count int64
+	}
+	var dailyCounts []DailyViewCount
+
+	if err := tx.Model(&db.Memo{}).
+		Select("DATE(createdAt) as date, COALESCE(SUM(viewCount), 0) as count").
+		Group("DATE(createdAt)").
+		Order("date ASC").
+		Scan(&dailyCounts).Error; err != nil {
+		log.Error().Msgf("查询 Memo 表按日期统计的 viewCount 失败: %v", err)
+		return err
+	}
+
+	log.Info().Msgf("查询到 %d 天的数据需要迁移", len(dailyCounts))
+
+	// 批量插入到 Stat 表
+	now := time.Now()
+	successCount := 0
+	for _, dc := range dailyCounts {
+		if dc.Date == "" || dc.Count <= 0 {
+			continue
+		}
+
+		stat := db.Stat{
+			Date:      dc.Date,
+			ViewCount: dc.Count,
+			CreatedAt: &now,
+			UpdatedAt: &now,
+		}
+
+		if err := tx.Save(&stat).Error; err != nil {
+			log.Error().Msgf("插入 Stat 表日期 %s 失败: %v", dc.Date, err)
+		} else {
+			log.Info().Msgf("成功迁移日期 %s 的 %d 次访问量", dc.Date, dc.Count)
+			successCount++
+		}
+	}
+
+	log.Info().Msgf("迁移 Memo 表的 viewCount 到 Stat 表完成，成功迁移 %d 天的数据", successCount)
 	return nil
 }

@@ -56,7 +56,6 @@ func setupRouter(injector do.Injector) {
 	memoGroup.POST("/getFaviconAndTitle", memoHandler.GetFaviconAndTitle)
 	memoGroup.POST("/view", memoHandler.ViewMemo)
 	memoGroup.GET("/totalViews", memoHandler.GetTotalViews)
-	memoGroup.GET("/siteTotalViews", memoHandler.GetSiteTotalViews)
 	memoGroup.GET("/viewsTrend", memoHandler.GetViewsTrend)
 
 	commentGroup := apiGroup.Group("/comment")
