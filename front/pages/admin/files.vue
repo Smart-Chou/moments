@@ -1,29 +1,43 @@
 <template>
   <div class="space-y-4">
     <!-- 操作栏 -->
-    <div class="bg-white dark:bg-gray-800 rounded-xl p-4 shadow-sm border border-gray-100 dark:border-gray-700 flex flex-col sm:flex-row items-center justify-between gap-4">
-      <div class="flex flex-wrap items-center gap-3 w-full sm:w-auto">
-        <UInput
-          v-model="searchText"
-          placeholder="搜索文件名"
-          size="sm"
-          icon="i-solar-magnifer-bold-duotone"
-          class="w-full sm:w-48"
-        />
-      </div>
-      <div class="flex items-center space-x-2">
-        <div class="text-sm text-gray-500 dark:text-gray-400">
-          未使用: {{ stats.unusedFiles }} 个
+    <div class="bg-white dark:bg-gray-800 rounded-xl p-4 shadow-sm border border-gray-100 dark:border-gray-700">
+      <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+        <div class="flex items-center space-x-2 w-full sm:w-auto">
+          <UInput
+            v-model="state.keyword"
+            placeholder="搜索文件名..."
+            icon="i-weui-search-outlined"
+            size="sm"
+            @keyup.enter="handleSearch"
+            class="flex-1 sm:w-64"
+          >
+            <template #trailing v-if="state.keyword">
+              <UButton
+                icon="i-heroicons-x-mark-20-solid"
+                size="2xs"
+                color="gray"
+                variant="link"
+                :padded="false"
+                @click="state.keyword = ''; handleSearch()"
+              />
+            </template>
+          </UInput>
         </div>
-        <UButton
-          color="orange"
-          icon="i-solar-trash-bin-minimalistic-bold-duotone"
-          :loading="cleaning"
-          @click="confirmCleanUnused"
-          size="sm"
-        >
-          清理
-        </UButton>
+        <div class="flex items-center space-x-2">
+          <div class="text-sm text-gray-600 dark:text-gray-400">
+            未使用: {{ stats.unusedFiles }} 个
+          </div>
+          <UButton
+            color="gray"
+            icon="i-solar-trash-bin-minimalistic-bold-duotone"
+            :loading="cleaning"
+            @click="confirmCleanUnused"
+            size="sm"
+          >
+            清理
+          </UButton>
+        </div>
       </div>
     </div>
 
@@ -34,17 +48,15 @@
           <UIcon name="i-solar-folder-bold-duotone" class="w-4 h-4 text-blue-500" />
           <span>文件列表</span>
           <span class="text-xs font-normal text-gray-500">
-            ({{ filteredFiles.length }})
+            ({{ total }})
           </span>
         </h3>
-        <div class="flex items-center space-x-2">
-          <USelect
-            v-model="filterType"
-            :options="filterOptions"
-            size="xs"
-            class="w-32"
-          />
-        </div>
+        <USelect
+          v-model="state.type"
+          :options="filterOptions"
+          size="sm"
+          class="w-32"
+        />
       </div>
       <div class="p-4">
         <!-- 桌面端表格视图 -->
@@ -161,57 +173,24 @@
           </div>
         </div>
 
-        <div v-else-if="loading" class="py-12 text-center">
-          <UIcon name="i-solar-refresh-bold-duotone" class="w-10 h-10 mx-auto text-gray-400 animate-spin" />
-          <p class="text-sm text-gray-500 mt-2.5">加载中...</p>
+        <div v-else-if="loading" class="space-y-3 p-4">
+          <USkeleton v-for="i in 5" :key="i" class="h-24 w-full" />
         </div>
 
-        <div v-else class="py-12 text-center">
-          <UIcon name="i-solar-folder-bold-duotone" class="w-14 h-14 mx-auto text-gray-300 dark:text-gray-600" />
-          <p class="text-sm text-gray-500 mt-3">暂无文件</p>
-        </div>
-
-        <!-- 分页 -->
-        <div v-if="filteredFiles.length > 0" class="mt-4 pt-4 border-t border-gray-100 dark:border-gray-700">
-          <div class="flex items-center justify-between gap-3">
-            <!-- 总数 -->
-            <div class="text-gray-600 dark:text-gray-300 text-xs">
-              共 {{ filteredFiles.length }} 条
-            </div>
-            <!-- 翻页按钮 -->
-            <div class="flex items-center gap-1">
-              <USelect
-                v-model="pageSize"
-                :options="pageSizeOptions"
-                size="xs"
-                class="w-24"
-                @change="currentPage = 1"
-              />
-              <button
-                :disabled="currentPage === 1"
-                @click="currentPage--"
-                class="w-7 h-7 flex items-center justify-center rounded bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
-                </svg>
-              </button>
-              <div class="w-7 h-7 flex items-center justify-center rounded bg-green-200 dark:bg-green-900/50 text-green-700 dark:text-green-400 font-bold text-sm">
-                {{ currentPage }}
-              </div>
-              <button
-                :disabled="currentPage === totalPages"
-                @click="currentPage++"
-                class="w-7 h-7 flex items-center justify-center rounded bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
-                </svg>
-              </button>
-            </div>
-          </div>
+        <div v-else class="py-16 text-center">
+          <UIcon name="i-solar-folder-bold-duotone" class="w-12 h-12 mx-auto mb-3 text-gray-300 dark:text-gray-600" />
+          <p class="text-gray-500 dark:text-gray-400">暂无文件数据</p>
         </div>
       </div>
+    </div>
+
+    <div v-if="hasNext && currentPageFiles.length > 0" class="text-center py-4">
+      <UButton :loading="loadingMore" variant="ghost" size="sm" @click="loadMore">
+        加载更多
+      </UButton>
+    </div>
+    <div v-else-if="currentPageFiles.length > 0" class="text-center py-4 text-xs text-gray-400">
+      已经到底啦
     </div>
 
     <!-- 预览弹窗 -->
@@ -374,33 +353,29 @@ const sysConfig = useState('sysConfig');
 const loading = ref(false);
 const cleaning = ref(false);
 const deleting = ref(false);
-const searchText = ref('');
-const filterType = ref('all');
-const showPreviewModal = ref(false);
-const showCleanModal = ref(false);
-const showDeleteModal = ref(false);
-const previewTarget = ref<FileItem | null>(null);
-const deleteTarget = ref<FileItem | null>(null);
-const lastUpdateTime = ref('-');
-const currentPage = ref(1);
-const pageSize = ref(10);
-const pageSizeOptions = [
-  { label: '5条', value: 5 },
-  { label: '10条', value: 10 },
-  { label: '20条', value: 20 },
-  { label: '50条', value: 50 },
-];
+const state = reactive({
+  page: 1,
+  size: 15,
+  keyword: '',
+  type: 'all',
+})
+
+const showPreviewModal = ref(false)
+const showCleanModal = ref(false)
+const showDeleteModal = ref(false)
+const previewTarget = ref<FileItem | null>(null)
+const deleteTarget = ref<FileItem | null>(null)
 
 // 文件相关
-const allFiles = ref<FileItem[]>([]);
-const usedUrls = ref<Set<string>>(new Set());
+const allFiles = ref<FileItem[]>([])
+const loadingMore = ref(false)
 
 // 统计
 const stats = ref({
   totalFiles: 0,
   usedFiles: 0,
   unusedFiles: 0,
-});
+})
 
 // 筛选选项
 const filterOptions = [
@@ -410,84 +385,50 @@ const filterOptions = [
   { label: '音频', value: 'audio' },
   { label: '其他', value: 'other' },
   { label: '未使用', value: 'unused' },
-];
+]
 
 // 计算属性
 const filteredFiles = computed(() => {
   let result = [...allFiles.value];
 
   // 搜索
-  if (searchText.value) {
-    const search = searchText.value.toLowerCase();
+  if (state.keyword) {
+    const search = state.keyword.toLowerCase();
     result = result.filter(f => f.name.toLowerCase().includes(search));
   }
 
   // 类型筛选
-  if (filterType.value === 'image') {
+  if (state.type === 'image') {
     result = result.filter(f => isImage(f.name));
-  } else if (filterType.value === 'video') {
+  } else if (state.type === 'video') {
     result = result.filter(f => isVideo(f.name));
-  } else if (filterType.value === 'audio') {
+  } else if (state.type === 'audio') {
     result = result.filter(f => isAudio(f.name));
-  } else if (filterType.value === 'other') {
+  } else if (state.type === 'other') {
     result = result.filter(f => !isImage(f.name) && !isVideo(f.name) && !isAudio(f.name));
-  } else if (filterType.value === 'unused') {
+  } else if (state.type === 'unused') {
     result = result.filter(f => !f.isUsed);
   }
 
   return result;
 });
 
-const sortedFiles = computed(() => {
-  return [...filteredFiles.value];
-});
-
 // 分页计算
-const totalPages = computed(() => Math.ceil(filteredFiles.value.length / pageSize.value));
-
-const startIndex = computed(() => (currentPage.value - 1) * pageSize.value);
-
-const endIndex = computed(() => currentPage.value * pageSize.value);
-
 const currentPageFiles = computed(() => {
-  return sortedFiles.value.slice(startIndex.value, endIndex.value);
+  const start = (state.page - 1) * state.size;
+  const end = state.page * state.size;
+  return filteredFiles.value.slice(0, end);
 });
 
-const visiblePages = computed(() => {
-  const pages = [];
-  const total = totalPages.value;
-  const current = currentPage.value;
-  
-  if (total <= 7) {
-    for (let i = 1; i <= total; i++) {
-      pages.push(i);
-    }
-  } else {
-    if (current <= 4) {
-      for (let i = 1; i <= 5; i++) {
-        pages.push(i);
-      }
-      pages.push(total);
-    } else if (current >= total - 3) {
-      pages.push(1);
-      for (let i = total - 4; i <= total; i++) {
-        pages.push(i);
-      }
-    } else {
-      pages.push(1);
-      for (let i = current - 1; i <= current + 1; i++) {
-        pages.push(i);
-      }
-      pages.push(total);
-    }
-  }
-  
-  return pages;
+const hasNext = computed(() => {
+  return currentPageFiles.value.length < filteredFiles.value.length;
 });
+
+const total = computed(() => filteredFiles.value.length);
 
 // 监听筛选变化，重置页码
-watch(() => [searchText.value, filterType.value], () => {
-  currentPage.value = 1;
+watch(() => [state.keyword, state.type], () => {
+  state.page = 1;
 });
 
 // 工具函数
@@ -573,7 +514,8 @@ const doCleanUnused = async () => {
 };
 
 const loadFileStats = async () => {
-  loading.value = true;
+  state.page = 1
+  loading.value = true
   try {
     const res = await useMyFetch<{
       files: FileItem[];
@@ -586,13 +528,23 @@ const loadFileStats = async () => {
       stats.value.totalFiles = res.totalFiles || 0;
       stats.value.usedFiles = res.usedFiles || 0;
       stats.value.unusedFiles = res.unusedFiles || 0;
-      lastUpdateTime.value = new Date().toLocaleString('zh-CN');
     }
-  } catch (err) {
-    console.error('加载文件统计失败:', err);
-    toast.error('加载文件统计失败');
   } finally {
     loading.value = false;
+  }
+};
+
+const handleSearch = () => {
+  state.page = 1;
+};
+
+const loadMore = async () => {
+  if (loadingMore.value) return;
+  loadingMore.value = true;
+  try {
+    state.page++;
+  } finally {
+    loadingMore.value = false;
   }
 };
 

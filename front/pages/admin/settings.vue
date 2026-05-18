@@ -7,7 +7,6 @@
       </div>
       <UButton
         color="primary"
-        icon="i-heroicons-check"
         :loading="saving"
         @click="saveConfig"
       >
