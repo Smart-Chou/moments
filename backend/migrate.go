@@ -55,7 +55,7 @@ func getMigrations(log zerolog.Logger) []*gormigrate.Migration {
 			},
 		},
 		{
-			ID: "20250517",
+			ID: "20250518",
 			Migrate: func(tx *gorm.DB) error {
 				return migrateInitStatFromMemo(tx, log)
 			},
