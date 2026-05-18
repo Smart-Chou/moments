@@ -178,7 +178,7 @@ const sysConfig = useState<SysConfigVO>("sysConfig");
 const currentUser = useState<UserVO>("userinfo");
 const global = useGlobalState();
 const isLogin = ref(true);
-const loginReg = useState<boolean>("loginReg", () => false);
+const loginReg = defineModel<boolean>({ default: false });
 const state = reactive({
   username: "",
   password: "",

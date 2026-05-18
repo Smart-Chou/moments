@@ -6,17 +6,8 @@
         :class="{ 'text-[#07C160]': $route.path === '/' }"
         @click="handleHomeClick"
       >
-        <UIcon name="i-carbon-activity" class="w-6 h-6" />
+        <UIcon :name="$route.path === '/' ? 'i-weui-home-filled' : 'i-weui-home-outlined'" class="w-6 h-6" />
         <span class="text-[10px] mt-0.5">动态</span>
-      </div>
-
-      <div
-        class="flex flex-col items-center py-1"
-        :class="{ 'text-[#07C160]': $route.path === '/discover' }"
-        @click="navigate('/discover')"
-      >
-        <UIcon :name="$route.path === '/discover' ? 'i-weui-discover-filled' : 'i-weui-discover-outlined'" class="w-6 h-6" />
-        <span class="text-[10px] mt-0.5">发现</span>
       </div>
 
       <div
@@ -25,6 +16,15 @@
       >
         <UIcon name="i-heroicons-magnifying-glass" class="w-6 h-6" />
         <span class="text-[10px] mt-0.5">搜索</span>
+      </div>
+
+      <div
+        class="flex flex-col items-center py-1"
+        :class="{ 'text-[#07C160]': $route.path === '/friend' }"
+        @click="navigate('/friend')"
+      >
+        <UIcon :name="$route.path === '/friend' ? 'i-weui-contacts-filled' : 'i-weui-contacts-outlined'" class="w-6 h-6" />
+        <span class="text-[10px] mt-0.5">友链</span>
       </div>
 
       <div
@@ -43,7 +43,6 @@
 import { useGlobalState } from "~/store";
 
 const global = useGlobalState();
-const loginReg = useState<boolean>("loginReg", () => false);
 const route = useRoute();
 
 // 计算属性判断是否显示底部导航栏
@@ -61,6 +60,7 @@ const handleUserClick = async () => {
   if (global.value.userinfo.token) {
     await navigateTo("/user/settings");
   } else {
+    const loginReg = useState<boolean>("loginReg");
     loginReg.value = true;
   }
 };
