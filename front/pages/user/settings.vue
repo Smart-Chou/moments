@@ -2,6 +2,22 @@
   <Header :user="currentUser" v-if="!isAdminMode"/>
 
   <div class="bg-gray-100 dark:bg-gray-900 p-2">
+    <!-- 后台管理入口（仅管理员可见） -->
+    <div v-if="currentUser?.id === 1" class="mb-2">
+      <NuxtLink to="/admin">
+        <div class="bg-white dark:bg-gray-800 shadow-sm rounded-lg px-4 py-3 flex items-center justify-between hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer transition-colors">
+          <div>
+            <span class="text-gray-700 dark:text-gray-300 font-medium">后台管理</span>
+            <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">用户、评论、标签、文件及系统配置</p>
+          </div>
+          <div class="flex items-center space-x-2">
+            <UIcon name="i-solar-settings-bold-duotone" class="w-5 h-5 text-gray-500 dark:text-gray-400"/>
+            <UIcon name="i-heroicons-chevron-right" class="w-4 h-4 text-gray-400"/>
+          </div>
+        </div>
+      </NuxtLink>
+    </div>
+
     <div class="bg-white dark:bg-gray-800 shadow-sm mb-2 rounded-lg overflow-hidden">
       <div class="divide-y divide-gray-100 dark:divide-gray-700">
         <div class="px-4 py-3 flex items-center justify-between hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors cursor-pointer" @click="showAvatar = !showAvatar">
