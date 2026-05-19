@@ -33,9 +33,9 @@
           name="i-carbon-chevron-left"
           class="w-5 h-5 cursor-pointer mr-4"
         />
-        <span v-if="$route.path === '/user/settings'">个人资料</span>
+        <span v-if="$route.path === '/user/settings'">个人设置</span>
         <span v-else-if="$route.path.indexOf('/tags/') >= 0">
-          {{ route.params.tag || "话题专栏" }}
+          {{ route.params.tag }}
         </span>
         <span v-else-if="$route.path === '/friend'">友情链接</span>
         <span v-else>{{ props.user.nickname }} 的空间</span>

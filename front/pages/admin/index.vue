@@ -4,9 +4,37 @@
       <p class="text-sm text-gray-500 dark:text-gray-400 mt-0.5">欢迎回来，这是你的站点数据总览</p>
     </div>
 
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 lg:gap-5">
+    <div class="grid grid-cols-2 sm:grid-cols-3 gap-4 lg:gap-5">
       <NuxtLink
-        v-for="card in statCards"
+        :to="statCards[0].to"
+        class="group relative overflow-hidden rounded-2xl p-5 cursor-pointer transition-all duration-300 hover:scale-[1.02] hover:shadow-lg col-span-2 sm:col-span-1"
+        :class="statCards[0].bgClass"
+      >
+        <div class="absolute top-0 right-0 w-32 h-32 -translate-y-1/2 translate-x-1/2 rounded-full opacity-10 group-hover:opacity-20 transition-opacity duration-500"
+          :class="statCards[0].dotClass" />
+        <div class="absolute bottom-0 left-0 w-24 h-24 translate-y-1/2 -translate-x-1/2 rounded-full opacity-10 group-hover:opacity-20 transition-opacity duration-500"
+          :class="statCards[0].dotClass" />
+
+        <div class="relative z-10">
+          <div class="flex items-center justify-between mb-4">
+            <span class="text-sm font-medium opacity-80" :class="statCards[0].textClass">{{ statCards[0].label }}</span>
+            <div class="w-10 h-10 rounded-xl flex items-center justify-center shadow-sm group-hover:scale-110 transition-transform duration-300"
+              :class="statCards[0].iconBgClass">
+              <UIcon :name="statCards[0].icon" class="w-5 h-5" :class="statCards[0].iconColorClass" />
+            </div>
+          </div>
+          <div class="text-3xl font-extrabold tracking-tight mb-1" :class="statCards[0].valueClass">
+            {{ statCards[0].formattedValue }}
+          </div>
+          <div class="flex items-center space-x-1.5">
+            <UIcon :name="statCards[0].trendIcon" class="w-3.5 h-3.5" :class="statCards[0].trendColorClass" />
+            <span class="text-xs font-medium" :class="statCards[0].trendColorClass">{{ statCards[0].trendLabel }}</span>
+          </div>
+        </div>
+      </NuxtLink>
+
+      <NuxtLink
+        v-for="card in statCards.slice(1)"
         :key="card.label"
         :to="card.to"
         class="group relative overflow-hidden rounded-2xl p-5 cursor-pointer transition-all duration-300 hover:scale-[1.02] hover:shadow-lg"
@@ -149,7 +177,7 @@ const statCards = computed(() => [
   {
     label: '动态总数',
     value: stats.value.memos,
-    formattedValue: String(stats.value.memos),
+    formattedValue: formatNumber(stats.value.memos),
     icon: 'i-solar-document-text-bold-duotone',
     to: '/new',
     bgClass: 'bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 shadow-sm',
@@ -165,7 +193,7 @@ const statCards = computed(() => [
   {
     label: '用户总数',
     value: stats.value.users,
-    formattedValue: String(stats.value.users),
+    formattedValue: formatNumber(stats.value.users),
     icon: 'i-solar-users-group-rounded-bold-duotone',
     to: '/admin/users',
     bgClass: 'bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 shadow-sm',
@@ -180,7 +208,7 @@ const statCards = computed(() => [
   {
     label: '评论总数',
     value: stats.value.comments,
-    formattedValue: String(stats.value.comments),
+    formattedValue: formatNumber(stats.value.comments),
     icon: 'i-solar-chat-round-dots-bold-duotone',
     to: '/admin/comments',
     bgClass: 'bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 shadow-sm',
