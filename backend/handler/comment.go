@@ -520,8 +520,20 @@ func (c CommentHandler) ListComments(ctx echo.Context) error {
 		total    int64
 		page, _  = strconv.Atoi(ctx.FormValue("page"))
 		size, _  = strconv.Atoi(ctx.FormValue("size"))
-		keyword = ctx.FormValue("keyword")
+		keyword  string
 	)
+
+	// 尝试从 JSON body 中读取 keyword
+	var body struct {
+		Keyword string `json:"keyword"`
+	}
+	if err := ctx.Bind(&body); err == nil && body.Keyword != "" {
+		keyword = body.Keyword
+	}
+	// 如果 body 中没有，尝试从 form 中读取
+	if keyword == "" {
+		keyword = ctx.FormValue("keyword")
+	}
 
 	if page <= 0 {
 		page = 1

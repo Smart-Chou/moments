@@ -9,17 +9,18 @@
             placeholder="搜索文件名..."
             icon="i-weui-search-outlined"
             size="sm"
-            @keyup.enter="handleSearch"
+            :ui="{ icon: { trailing: { pointer: '' } } }"
             class="flex-1 sm:w-64"
           >
-            <template #trailing v-if="state.keyword">
+            <template #trailing>
               <UButton
+                v-show="state.keyword"
                 icon="i-heroicons-x-mark-20-solid"
                 size="2xs"
                 color="gray"
                 variant="link"
                 :padded="false"
-                @click="state.keyword = ''; handleSearch()"
+                @click="clearSearch"
               />
             </template>
           </UInput>
@@ -535,6 +536,11 @@ const loadFileStats = async () => {
 };
 
 const handleSearch = () => {
+  state.page = 1;
+};
+
+const clearSearch = () => {
+  state.keyword = '';
   state.page = 1;
 };
 

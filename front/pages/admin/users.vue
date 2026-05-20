@@ -7,17 +7,19 @@
           placeholder="搜索用户名或昵称..."
           icon="i-weui-search-outlined"
           size="sm"
-          @keyup.enter="handleSearch"
+          @input="debouncedSearch"
+          :ui="{ icon: { trailing: { pointer: '' } } }"
           class="w-full sm:w-64"
         >
-          <template #trailing v-if="state.keyword">
+          <template #trailing>
             <UButton
+              v-show="state.keyword"
               icon="i-heroicons-x-mark-20-solid"
               size="2xs"
               color="gray"
               variant="link"
               :padded="false"
-              @click="state.keyword = ''; handleSearch()"
+              @click="clearSearch"
             />
           </template>
         </UInput>
@@ -90,6 +92,7 @@
 
     <div v-if="viewMode === 'table'" class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
       <UTable
+        v-if="!loading && users.length > 0"
         :columns="columns"
         :rows="users"
         :loading="loading"
@@ -137,6 +140,7 @@
         </template>
       </UTable>
 
+      <!-- 空状态 -->
       <div v-if="!loading && users.length === 0" class="py-16 text-center">
         <UIcon name="i-weui-search-outlined" class="w-12 h-12 mx-auto mb-3 text-gray-300 dark:text-gray-600" />
         <p class="text-gray-500 dark:text-gray-400">未找到匹配的用户</p>
@@ -286,6 +290,13 @@ const loadUsers = async () => {
 }
 
 const handleSearch = () => loadUsers()
+
+const debouncedSearch = useDebounceFn(handleSearch, 300)
+
+const clearSearch = () => {
+  state.keyword = ''
+  loadUsers()
+}
 
 const loadMore = async () => {
   if (loadingMore.value) return

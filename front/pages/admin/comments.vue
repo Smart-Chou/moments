@@ -8,17 +8,19 @@
             placeholder="搜索评论内容..."
             icon="i-weui-search-outlined"
             size="sm"
-            @keyup.enter="handleSearch"
+            @input="debouncedSearch"
+            :ui="{ icon: { trailing: { pointer: '' } } }"
             class="flex-1 sm:w-64"
           >
-            <template #trailing v-if="state.keyword">
+            <template #trailing>
               <UButton
+                v-show="state.keyword"
                 icon="i-heroicons-x-mark-20-solid"
                 size="2xs"
                 color="gray"
                 variant="link"
                 :padded="false"
-                @click="state.keyword = ''; handleSearch()"
+                @click="clearSearch"
               />
             </template>
           </UInput>
@@ -235,6 +237,13 @@ const loadComments = async () => {
 }
 
 const handleSearch = () => loadComments()
+
+const debouncedSearch = useDebounceFn(handleSearch, 300)
+
+const clearSearch = () => {
+  state.keyword = ''
+  loadComments()
+}
 
 const loadMore = async () => {
   if (loadingMore.value) return

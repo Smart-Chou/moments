@@ -6,16 +6,18 @@
         placeholder="搜索标签..."
         icon="i-weui-search-outlined"
         size="sm"
+        :ui="{ icon: { trailing: { pointer: '' } } }"
         class="w-full sm:w-64"
       >
-        <template #trailing v-if="searchKeyword">
+        <template #trailing>
           <UButton
+            v-show="searchKeyword"
             icon="i-heroicons-x-mark-20-solid"
             size="2xs"
             color="gray"
             variant="link"
             :padded="false"
-            @click="searchKeyword = ''"
+            @click="clearSearch"
           />
         </template>
       </UInput>
@@ -143,6 +145,10 @@ const getTagColor = (count: number) => {
   if (ratio >= 0.3) return 'bg-yellow-50 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400'
   if (ratio >= 0.15) return 'bg-green-50 text-green-600 dark:bg-green-900/30 dark:text-green-400'
   return 'bg-blue-50 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400'
+}
+
+const clearSearch = () => {
+  searchKeyword.value = ''
 }
 
 const loadTags = async () => {
