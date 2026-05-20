@@ -8,7 +8,7 @@ RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
 COPY front/. .
 RUN pnpm run generate
 
-FROM golang:1.23-alpine AS backend
+FROM golang:1.26-alpine AS backend
 ARG VERSION
 ARG COMMIT_ID
 ENV GOPROXY="https://mirrors.cloud.tencent.com/go/" \
