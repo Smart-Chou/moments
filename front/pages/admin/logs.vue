@@ -62,11 +62,29 @@
           </code>
         </template>
 
-        <template #device-data="{ row }">
-          <span class="text-xs text-gray-600 dark:text-gray-400 truncate max-w-[150px]" :title="row.userAgent">
-            {{ parseDevice(row.userAgent) }}
-          </span>
-        </template>
+        <template #module-data="{ row }">
+			<span class="text-sm text-gray-600 dark:text-gray-400">
+				{{ row.module || '-' }}
+			</span>
+		</template>
+		
+		<template #action-data="{ row }">
+			<span class="text-sm text-gray-600 dark:text-gray-400">
+				{{ row.action || '-' }}
+			</span>
+		</template>
+		
+		<template #description-data="{ row }">
+			<span class="text-sm text-gray-600 dark:text-gray-400">
+				{{ row.description || '-' }}
+			</span>
+		</template>
+		
+		<template #device-data="{ row }">
+			<span class="text-xs text-gray-600 dark:text-gray-400 truncate max-w-[150px]" :title="row.userAgent">
+				{{ parseDevice(row.userAgent) }}
+			</span>
+		</template>
 
         <template #status-data="{ row }">
           <UBadge
@@ -124,12 +142,14 @@ interface LoginLogListResponse {
 }
 
 const columns = [
-  { key: 'id', label: 'ID', class: 'w-16' },
-  { key: 'user', label: '用户', class: 'min-w-[150px]' },
-  { key: 'ip', label: 'IP地址', class: 'min-w-[120px]' },
-  { key: 'device', label: '设备', class: 'min-w-[150px]' },
-  { key: 'status', label: '状态', class: 'w-20 text-center' },
-  { key: 'createdAt', label: '登录时间', class: 'min-w-[160px]' },
+	{ key: 'id', label: 'ID', class: 'w-16' },
+	{ key: 'user', label: '用户', class: 'min-w-[150px]' },
+	{ key: 'module', label: '模块', class: 'min-w-[100px]' },
+	{ key: 'action', label: '操作', class: 'min-w-[120px]' },
+	{ key: 'description', label: '描述', class: 'min-w-[200px]' },
+	{ key: 'ip', label: 'IP地址', class: 'min-w-[120px]' },
+	{ key: 'status', label: '状态', class: 'w-20 text-center' },
+	{ key: 'createdAt', label: '时间', class: 'min-w-[160px]' },
 ]
 
 const tableUi = {

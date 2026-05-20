@@ -52,16 +52,20 @@ func (c CommentHandler) RemoveComment(ctx echo.Context) error {
 		memo    db.Memo
 	)
 	if err = c.base.db.First(&comment, id).Error; errors.Is(err, gorm.ErrRecordNotFound) {
+		c.base.LogAction(ctx, currentUser, "DELETE_COMMENT", "COMMENT", "删除评论失败: 不存在", "failed")
 		return FailResp(ctx, ParamError)
 	}
 	if err = c.base.db.First(&memo, comment.MemoId).Error; errors.Is(err, gorm.ErrRecordNotFound) {
+		c.base.LogAction(ctx, currentUser, "DELETE_COMMENT", "COMMENT", "删除评论失败: 备忘录不存在", "failed")
 		return FailResp(ctx, ParamError)
 	}
 
 	if currentUser.Id != memo.UserId && currentUser.Id != 1 {
+		c.base.LogAction(ctx, currentUser, "DELETE_COMMENT", "COMMENT", "删除评论失败: 无权限", "failed")
 		return FailRespWithMsg(ctx, Fail, "没有权限")
 	}
 	if c.base.db.Delete(&comment).RowsAffected != 1 {
+		c.base.LogAction(ctx, currentUser, "DELETE_COMMENT", "COMMENT", "删除评论失败", "failed")
 		return FailRespWithMsg(ctx, Fail, "删除失败")
 	}
 
@@ -85,6 +89,7 @@ func (c CommentHandler) RemoveComment(ctx echo.Context) error {
 		}
 	}
 
+	c.base.LogAction(ctx, currentUser, "DELETE_COMMENT", "COMMENT", "删除评论成功: ID="+strconv.Itoa(id), "success")
 	return SuccessResp(ctx, h{})
 }
 

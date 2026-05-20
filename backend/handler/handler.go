@@ -1,6 +1,8 @@
 package handler
 
 import (
+	"time"
+
 	"github.com/kingwrcy/moments/db"
 	"github.com/kingwrcy/moments/vo"
 	"github.com/labstack/echo/v4"
@@ -93,4 +95,30 @@ func (c *CustomContext) SetUser(user *db.User) {
 }
 func (c *CustomContext) CurrentUser() *db.User {
 	return c.current
+}
+
+func (bh BaseHandler) LogAction(c echo.Context, user *db.User, action, module, description, status string) {
+	ip := c.RealIP()
+	userAgent := c.Request().Header.Get("User-Agent")
+	now := time.Now()
+
+	logEntry := db.Log{
+		Ip:          ip,
+		UserAgent:   userAgent,
+		Action:      action,
+		Module:      module,
+		Description: description,
+		Status:      status,
+		CreatedAt:   &now,
+	}
+
+	if user != nil {
+		logEntry.UserId = user.Id
+		logEntry.Username = user.Username
+		logEntry.AvatarUrl = user.AvatarUrl
+	} else {
+		logEntry.Username = "anonymous"
+	}
+
+	bh.db.Create(&logEntry)
 }

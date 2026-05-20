@@ -198,19 +198,44 @@
     </USlideover>
 
     <UModal v-model="showDeleteModal">
-      <template #header>
-        <div class="flex items-center space-x-2">
-          <div class="w-8 h-8 rounded-full bg-red-100 dark:bg-red-900/30 flex items-center justify-center">
-            <UIcon name="i-weui-delete-outlined" class="w-4 h-4 text-red-600" />
+      <div class="p-6 sm:p-8">
+        <div class="flex items-center space-x-4 pb-6 mb-6 border-b border-gray-100 dark:border-gray-800">
+          <div class="w-12 h-12 rounded-full bg-red-50 dark:bg-red-900/20 flex items-center justify-center flex-shrink-0">
+            <UIcon name="i-heroicons-trash" class="w-6 h-6 text-red-500 dark:text-red-400" />
           </div>
-          <span>删除用户</span>
+          <div>
+            <h3 class="text-lg font-semibold text-gray-900 dark:text-white">删除用户</h3>
+            <p class="text-sm text-gray-500 dark:text-gray-400 mt-0.5">此操作不可逆</p>
+          </div>
         </div>
-      </template>
-      <div class="space-y-4">
-        <p class="text-sm text-gray-600 dark:text-gray-400">确定要删除用户 "{{ deleteTarget?.username }}" 吗？此操作不可逆。</p>
+
+        <div class="mb-8">
+          <p class="text-base text-gray-700 dark:text-gray-300 leading-relaxed">
+            确定要删除用户 "{{ deleteTarget?.username }}" 吗？
+          </p>
+        </div>
+
         <div class="flex justify-end space-x-3">
-          <UButton color="gray" variant="ghost" @click="showDeleteModal = false">取消</UButton>
-          <UButton :loading="deleting" color="red" @click="doDelete">确认删除</UButton>
+          <UButton
+            color="gray"
+            variant="ghost"
+            size="md"
+            @click="showDeleteModal = false"
+            :disabled="deleting"
+            class="px-5"
+          >
+            取消
+          </UButton>
+          <UButton
+            :loading="deleting"
+            color="red"
+            variant="solid"
+            size="md"
+            @click="doDelete"
+            class="px-6 bg-red-600 hover:bg-red-700 text-white font-medium shadow-sm"
+          >
+            {{ deleting ? '删除中...' : '确认' }}
+          </UButton>
         </div>
       </div>
     </UModal>
@@ -333,7 +358,7 @@ const doDelete = async () => {
 
   deleting.value = true
   try {
-    await useMyFetch(`/user/${deleteTarget.value.id}`, null, 'DELETE')
+    await useMyFetch(`/user/${deleteTarget.value.id}`, null, 'POST')
     toast.success('删除成功')
     showDeleteModal.value = false
     await loadUsers()

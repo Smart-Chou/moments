@@ -11,14 +11,17 @@ export type LoginResp = {
 }
 
 export type LoginLogVO = {
-    id: number
-    userId?: number
-    username: string
-    ip?: string
-    userAgent?: string
-    status: string
-    createdAt: string
-    avatarUrl?: string
+	id: number
+	userId?: number
+	username: string
+	ip?: string
+	userAgent?: string
+	status: string
+	action?: string
+	module?: string
+	description?: string
+	createdAt: string
+	avatarUrl?: string
 }
 
 export type CommentVO = {

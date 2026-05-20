@@ -200,15 +200,20 @@ func (m MemoHandler) RemoveMemo(c echo.Context) error {
 		memo db.Memo
 	)
 	if err = m.base.db.First(&memo, id).Error; errors.Is(err, gorm.ErrRecordNotFound) {
+		m.base.LogAction(c, currentUser, "DELETE_MEMO", "MEMO", "删除备忘录失败: 不存在", "failed")
 		return FailResp(c, ParamError)
 	}
 
 	if currentUser.Id != memo.UserId && currentUser.Id != 1 {
+		m.base.LogAction(c, currentUser, "DELETE_MEMO", "MEMO", "删除备忘录失败: 无权限", "failed")
 		return FailRespWithMsg(c, Fail, "没有权限")
 	}
 	if m.base.db.Delete(&memo).RowsAffected != 1 {
+		m.base.LogAction(c, currentUser, "DELETE_MEMO", "MEMO", "删除备忘录失败", "failed")
 		return FailRespWithMsg(c, Fail, "删除失败")
 	}
+
+	m.base.LogAction(c, currentUser, "DELETE_MEMO", "MEMO", "删除备忘录成功: ID="+strconv.Itoa(id), "success")
 	return SuccessResp(c, h{})
 }
 
@@ -274,11 +279,18 @@ func (m MemoHandler) SaveMemo(c echo.Context) error {
 	ctx := c.(CustomContext)
 	currentUser := ctx.CurrentUser()
 
+	action := "CREATE_MEMO"
+	description := "创建备忘录成功"
+
 	if req.ID > 0 {
+		action = "UPDATE_MEMO"
+		description = "更新备忘录成功: ID=" + strconv.Itoa(req.ID)
 		if err = m.base.db.First(&memo, req.ID).Error; errors.Is(err, gorm.ErrRecordNotFound) {
+			m.base.LogAction(c, currentUser, action, "MEMO", "更新备忘录失败: 不存在", "failed")
 			return FailResp(c, ParamError)
 		}
 		if memo.UserId != currentUser.Id {
+			m.base.LogAction(c, currentUser, action, "MEMO", "更新备忘录失败: 无权限", "failed")
 			return FailResp(c, ParamError)
 		}
 		memo.UpdatedAt = &now
@@ -319,6 +331,7 @@ func (m MemoHandler) SaveMemo(c echo.Context) error {
 	}
 
 	m.base.db.Save(&memo)
+	m.base.LogAction(c, currentUser, action, "MEMO", description, "success")
 
 	return SuccessResp(c, h{})
 }
