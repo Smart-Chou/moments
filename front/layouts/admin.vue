@@ -222,7 +222,7 @@
 </template>
 
 <script setup lang="ts">
-import type { UserVO } from '~/types'
+import type { SysConfigVO, UserVO } from '~/types'
 import { toast } from 'vue-sonner'
 import { useMyFetch } from '~/utils'
 import { useGlobalState } from '~/store'
@@ -322,6 +322,19 @@ const currentPageTitle = computed(() => {
   })
   return item?.label || '管理后台'
 })
+
+const sysConfig = useState<SysConfigVO>('sysConfig')
+let sysConfigVO = sysConfig.value
+if (!sysConfigVO) {
+  sysConfigVO = await useMyFetch<SysConfigVO>('/sysConfig/get')
+  if (sysConfigVO) {
+    sysConfig.value = sysConfigVO
+  }
+}
+
+useHead(() => ({
+  title: `${currentPageTitle.value} - ${sysConfigVO?.title || '后台管理'}`
+}))
 
 const isActive = (path: string) => {
   if (path === '/admin') {
