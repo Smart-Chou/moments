@@ -2,7 +2,7 @@
   <Header :user="currentUser" v-if="!isAdminMode"/>
 
   <div class="bg-gray-100 dark:bg-gray-900 p-2">
-    <div v-if="currentUser?.id === 1" class="mb-2">
+    <div v-if="currentUser?.id === 1 && !isAdminMode" class="mb-2">
       <NuxtLink to="/admin">
         <div class="bg-white dark:bg-gray-800 shadow-sm rounded-lg px-4 py-3 flex items-center justify-between hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer transition-colors">
           <div>
