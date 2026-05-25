@@ -13,7 +13,7 @@
 </template>
 
 <script setup lang="ts">
-const props = defineProps<{ url: string }>()
+defineProps<{ url: string }>()
 
 const videoUrl = computed(() => {
   const url = new URL(props.url)

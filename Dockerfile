@@ -1,32 +1,38 @@
-FROM node:20.19.1-bookworm AS front
+# syntax=docker/dockerfile:1
+FROM node:20-alpine AS front
 WORKDIR /app
 RUN npm install -g pnpm@10.10.0 --registry=https://mirrors.cloud.tencent.com/npm/
-COPY front/package.json .
-COPY front/pnpm-lock.yaml .
-COPY front/pnpm-workspace.yaml .
-RUN pnpm install --registry=https://mirrors.cloud.tencent.com/npm/
+COPY front/package.json front/pnpm-lock.yaml front/pnpm-workspace.yaml ./
+RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
+    pnpm install --registry=https://mirrors.cloud.tencent.com/npm/
 COPY front/. .
 RUN pnpm run generate
 
-FROM golang:1.23.3-alpine AS backend
+FROM golang:1.26-alpine AS backend
 ARG VERSION
 ARG COMMIT_ID
-ENV GOPROXY="https://mirrors.cloud.tencent.com/go/"
+ENV GOPROXY="https://mirrors.cloud.tencent.com/go/" \
+    CGO_ENABLED=0
 WORKDIR /app
-RUN apk add --no-cache build-base tzdata
-COPY backend/go.mod .
-COPY backend/go.sum .
-RUN go mod download
+RUN apk add --no-cache tzdata
+COPY backend/go.mod backend/go.sum ./
+RUN --mount=type=cache,target=/go/pkg/mod \
+    go mod download
 COPY backend/. .
+RUN --mount=type=cache,target=/go/pkg/mod \
+    go mod tidy
 COPY --from=front /app/.output/public /app/public
+RUN --mount=type=cache,target=/root/go/pkg/mod \
+    go install github.com/swaggo/swag/cmd/swag@latest && \
+    swag init
 RUN go build -tags prod -ldflags="-s -w -X main.version=${VERSION} -X main.commitId=${COMMIT_ID}" -o /app/moments
 
-FROM alpine
+FROM scratch
 WORKDIR /app/data
-RUN apk update --no-cache && apk add --no-cache ca-certificates tzdata
-ENV PORT=3000
-ENV TZ=Asia/Shanghai
+ENV PORT=3000 \
+    TZ=Asia/Shanghai
+COPY --from=backend /usr/share/zoneinfo/Asia/Shanghai /usr/share/zoneinfo/Asia/Shanghai
+COPY --from=backend /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
 COPY --from=backend /app/moments /app/moments
-RUN chmod +x /app/moments
 EXPOSE 3000
-CMD ["/app/moments"]
+ENTRYPOINT ["/app/moments"]

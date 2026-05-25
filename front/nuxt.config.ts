@@ -17,10 +17,12 @@ export default defineNuxtConfig({
         },
     },
     tailwindcss: {
-        safelist: [
-            'grid-cols-1',
-            'grid-cols-3',
-        ]
+        config: {
+            safelist: [
+                'grid-cols-1',
+                'grid-cols-3',
+            ]
+        }
     },
     vue: {
         compilerOptions: {
@@ -39,7 +41,7 @@ export default defineNuxtConfig({
             script: [
                 {src: `/js/APlayer.min.js`, type: 'text/javascript', async: true, defer: true},
                 {src: `/js/Meting.min.js`, type: 'text/javascript', async: true, defer: true},
-                {src: `/js/main.js`, type: 'text/javascript', async: true, defer: true},
+
             ]
         }
     },

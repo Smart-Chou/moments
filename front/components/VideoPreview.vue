@@ -4,7 +4,7 @@
 </template>
 
 <script setup lang="ts">
-const props = defineProps<{url:string}>()
+defineProps<{url:string}>()
 </script>
 
 <style scoped>

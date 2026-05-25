@@ -19,12 +19,18 @@ func setupRouter(injector do.Injector) {
 	tagHandler := handler.NewTagHandler(injector)
 	feedHandler := handler.NewFeedHandler(injector)
 	messageHandler := handler.NewMessageHandler(injector)
-	oidcHandler := handler.NewOIDCHandler(injector)
-	aiHandler := handler.NewAIHandler(injector)
 	e := do.MustInvoke[*echo.Echo](injector)
 	cfg := do.MustInvoke[*vo.AppConfig](injector)
 
 	apiGroup := e.Group("/api")
+	apiGroup.Use(func(next echo.HandlerFunc) echo.HandlerFunc {
+		return func(c echo.Context) error {
+			c.Response().Header().Set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate")
+			c.Response().Header().Set("Pragma", "no-cache")
+			c.Response().Header().Set("Expires", "0")
+			return next(c)
+		}
+	})
 
 	userGroup := apiGroup.Group("/user")
 	userGroup.POST("/login", userHandler.Login)
@@ -35,6 +41,8 @@ func setupRouter(injector do.Injector) {
 	userGroup.POST("/saveProfile", userHandler.SaveProfile)
 
 	userGroup.POST("/list", userHandler.UserList)
+	userGroup.POST("/loginLog/list", userHandler.LoginLogList)
+	userGroup.POST("/loginLog/clear", userHandler.ClearLoginLog)
 	userGroup.POST("/:id", userHandler.GetUser)
 	userGroup.POST("/update", userHandler.UpdateUser)
 	userGroup.POST("/:id", userHandler.DeleteUser)
@@ -47,10 +55,13 @@ func setupRouter(injector do.Injector) {
 	memoGroup.POST("/setPinned", memoHandler.SetPinned)
 	memoGroup.POST("/getFaviconAndTitle", memoHandler.GetFaviconAndTitle)
 	memoGroup.POST("/view", memoHandler.ViewMemo)
+	memoGroup.GET("/totalViews", memoHandler.GetTotalViews)
+	memoGroup.GET("/viewsTrend", memoHandler.GetViewsTrend)
 
 	commentGroup := apiGroup.Group("/comment")
 	commentGroup.POST("/add", commentHandler.AddComment)
 	commentGroup.POST("/remove", commentHandler.RemoveComment)
+	commentGroup.POST("/list", commentHandler.ListComments)
 
 	likeGroup := apiGroup.Group("/like")
 	likeGroup.POST("/add", likeHandler.AddLike)
@@ -71,6 +82,8 @@ func setupRouter(injector do.Injector) {
 	fileGroup.POST("/upload", fileHandler.Upload)
 	fileGroup.POST("/clean", fileHandler.Clean)
 	fileGroup.POST("/s3PreSigned", fileHandler.S3PreSigned)
+	fileGroup.POST("/list", fileHandler.List)
+	fileGroup.POST("/delete", fileHandler.Delete)
 
 	uploadGroup := e.Group("/upload")
 	uploadGroup.Use(middleware.StaticWithConfig(middleware.StaticConfig{
@@ -98,13 +111,6 @@ func setupRouter(injector do.Injector) {
 	messageGroup.POST("/read-all", messageHandler.MarkAllMessagesAsRead)
 	messageGroup.DELETE("/delete", messageHandler.DeleteMessage)
 	messageGroup.DELETE("/delete-all", messageHandler.DeleteAllMessages)
-
-	aiGroup := apiGroup.Group("/ai")
-	aiGroup.POST("/chat", aiHandler.AIChat)
-
-	oidcGroup := apiGroup.Group("/oidc")
-		oidcGroup.POST("/config", oidcHandler.GetOIDCConfig)
-		apiGroup.GET("/oidc/callback", oidcHandler.GetOIDCCallback)
 
 	if cfg.EnableSwagger {
 		e.GET("/swagger/*", echoSwagger.WrapHandler)

@@ -81,7 +81,9 @@
               <div class="flex text-xs text-[#9DA4B0] items-center gap-2">
                 <span>{{ formatTime(item.createdAt) }}</span>
                 <div v-if="item.location" class="flex items-center gap-0.5"><UIcon name="i-carbon-location" /><span>{{ formatLocation(item.location) }}</span></div>
-                <UIcon v-if="item.pinned" name="i-carbon-pin" class="text-yellow-500" />
+                <UBadge v-if="item.pinned" size="xs" color="yellow" variant="soft" class="mr-1">
+                  <UIcon name="i-carbon-pin-filled" class="w-3 h-3 mr-0.5" />置顶
+                </UBadge>
                 <UIcon v-if="item.showType === 0" name="i-carbon-locked" />
               </div>
               <div @click="showToolbar = !showToolbar" class="px-2 py-1 bg-[#f7f7f7] dark:bg-slate-700 hover:bg-[#dedede] cursor-pointer rounded flex items-center justify-center">
@@ -204,6 +206,7 @@ import { toast } from "vue-sonner"
 import { memoChangedEvent, memoReloadEvent, messageChangedEvent } from "~/event"
 import Comment from "~/components/Comment.vue"
 import { useGlobalState } from "~/store"
+import { useWindowScroll, onClickOutside } from "@vueuse/core";
 import { formatViewCount, getAvatarColor, formatLocation, parseTags, parseExtJSON, renderMarkdown, renderMarkdownInline, formatWebsite, goBack as goBackUtil, useLike } from "~/utils"
 
 const props = defineProps<{ memo: MemoVO }>()
@@ -267,7 +270,21 @@ const deleteConfig = computed(() => {
   }
 })
 
-const goBack = () => goBackUtil(router)
+const goBack = () => {
+  // 如果没有来源页（直接访问）或历史记录只有1条，直接返回首页
+  if (!document.referrer || window.history.length <= 1) {
+    navigateTo('/')
+  } else {
+    // 尝试返回上一页，如果失败则返回首页
+    router.back()
+    setTimeout(() => {
+      // 如果用户已经在同一页面没有移动，则跳转到首页
+      if (window.history.length <= 1) {
+        navigateTo('/')
+      }
+    }, 100)
+  }
+}
 const go2Edit = (id: number) => navigateTo(`/edit/${id}`)
 
 const setPinned = async (id: number) => {

@@ -44,9 +44,6 @@ const state = reactive({
 })
 
 const memos = ref<Array<MemoVO>>([])
-onMounted(async () => {
-
-})
 
 const reload = async () => {
   state.page = 1

@@ -52,16 +52,20 @@ func (c CommentHandler) RemoveComment(ctx echo.Context) error {
 		memo    db.Memo
 	)
 	if err = c.base.db.First(&comment, id).Error; errors.Is(err, gorm.ErrRecordNotFound) {
+		c.base.LogAction(ctx, currentUser, "DELETE_COMMENT", "COMMENT", "删除评论失败: 不存在", "failed")
 		return FailResp(ctx, ParamError)
 	}
 	if err = c.base.db.First(&memo, comment.MemoId).Error; errors.Is(err, gorm.ErrRecordNotFound) {
+		c.base.LogAction(ctx, currentUser, "DELETE_COMMENT", "COMMENT", "删除评论失败: 备忘录不存在", "failed")
 		return FailResp(ctx, ParamError)
 	}
 
 	if currentUser.Id != memo.UserId && currentUser.Id != 1 {
+		c.base.LogAction(ctx, currentUser, "DELETE_COMMENT", "COMMENT", "删除评论失败: 无权限", "failed")
 		return FailRespWithMsg(ctx, Fail, "没有权限")
 	}
 	if c.base.db.Delete(&comment).RowsAffected != 1 {
+		c.base.LogAction(ctx, currentUser, "DELETE_COMMENT", "COMMENT", "删除评论失败", "failed")
 		return FailRespWithMsg(ctx, Fail, "删除失败")
 	}
 
@@ -85,6 +89,7 @@ func (c CommentHandler) RemoveComment(ctx echo.Context) error {
 		}
 	}
 
+	c.base.LogAction(ctx, currentUser, "DELETE_COMMENT", "COMMENT", "删除评论成功: ID="+strconv.Itoa(id), "success")
 	return SuccessResp(ctx, h{})
 }
 
@@ -497,8 +502,72 @@ func (c CommentHandler) sendWechatNotify(comment db.Comment, host string) error 
 
 	// 发送企业微信通知
 	if err := wechat.SendWebhookNotification(webhookURL, title, content); err != nil {
-		return err
+		c.base.log.Error().Msgf("企业微信通知失败,原因:%s", err)
 	}
 
 	return nil
+}
+
+// ListComments godoc
+//
+//	@Tags		Comment
+//	@Summary	获取评论列表
+//	Accept		json
+//	Produce	json
+//	@Param		page	query	int		false	"页码"
+//	@Param		size	query	int		false	"每页数量"
+//	@Param		keyword	query	string	false	"搜索关键词"
+//	@Success	200		{object}	map[string]interface{}
+//	@Router		/api/comment/list [post]
+func (c CommentHandler) ListComments(ctx echo.Context) error {
+	var (
+		comments []db.Comment
+		total    int64
+		page, _  = strconv.Atoi(ctx.FormValue("page"))
+		size, _  = strconv.Atoi(ctx.FormValue("size"))
+		keyword  string
+	)
+
+	// 尝试从 JSON body 中读取 keyword
+	var body struct {
+		Keyword string `json:"keyword"`
+	}
+	if err := ctx.Bind(&body); err == nil && body.Keyword != "" {
+		keyword = body.Keyword
+	}
+	// 如果 body 中没有，尝试从 form 中读取
+	if keyword == "" {
+		keyword = ctx.FormValue("keyword")
+	}
+
+	if page <= 0 {
+		page = 1
+	}
+	if size <= 0 {
+		size = 15
+	}
+
+	query := c.base.db.Model(&db.Comment{})
+	if keyword != "" {
+		query = query.Where("content LIKE ? OR username LIKE ?", "%"+keyword+"%", "%"+keyword+"%")
+	}
+
+	query.Count(&total)
+
+	offset := (page - 1) * size
+	result := query.Order("createdAt DESC").
+		Offset(offset).
+		Limit(size).
+		Find(&comments)
+
+	if result.Error != nil {
+		c.base.log.Error().Err(result.Error).Msg("查询评论列表失败")
+		return FailResp(ctx, Fail)
+	}
+
+	return SuccessResp(ctx, h{
+		"list":    comments,
+		"total":   total,
+		"hasNext": page*size < int(total),
+	})
 }

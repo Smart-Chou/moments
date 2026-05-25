@@ -1,41 +1,31 @@
 <template>
   <Header v-if="user" v-bind:user="user" />
 
-  <div class="flex border-b border-gray-200 dark:border-gray-700 mb-4 rounded-t-lg">
-    <button
-      @click="activeTab = 'memos'"
-      class="flex-1 px-4 py-3 text-base font-medium transition-all duration-200 relative"
-      :class="{
-        'text-blue-600 dark:text-blue-400 shadow-sm': activeTab === 'memos',
-        'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300': activeTab !== 'memos'
-      }"
-    >
-      <span class="flex items-center justify-center gap-2">
-        <UIcon name="i-carbon-activity" class="text-lg" />
+  <div class="flex justify-center">
+    <div class="inline-flex bg-gray-100 dark:bg-gray-800 rounded-full p-1 shadow-sm">
+      <button
+        @click="activeTab = 'memos'"
+        class="px-6 py-2 rounded-full text-sm font-medium transition-all duration-300 flex items-center gap-2"
+        :class="{
+          'bg-white dark:bg-gray-700 text-blue-600 dark:text-blue-400 shadow-md': activeTab === 'memos',
+          'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300': activeTab !== 'memos'
+        }"
+      >
+        <UIcon name="i-carbon-activity" class="text-base transition-transform duration-300" :class="{ 'scale-110': activeTab === 'memos' }" />
         动态
-      </span>
-      <div
-        v-if="activeTab === 'memos'"
-        class="absolute bottom-0 left-0 w-full h-0.5 bg-blue-600 dark:bg-blue-400 rounded-t-lg"
-      ></div>
-    </button>
-    <button
-      @click="activeTab = 'album'"
-      class="flex-1 px-4 py-3 text-base font-medium transition-all duration-200 relative"
-      :class="{
-        'text-blue-600 dark:text-blue-400 shadow-sm': activeTab === 'album',
-        'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300': activeTab !== 'album'
-      }"
-    >
-      <span class="flex items-center justify-center gap-2">
-        <UIcon name="i-carbon-image" class="text-lg" />
+      </button>
+      <button
+        @click="activeTab = 'album'"
+        class="px-6 py-2 rounded-full text-sm font-medium transition-all duration-300 flex items-center gap-2"
+        :class="{
+          'bg-white dark:bg-gray-700 text-blue-600 dark:text-blue-400 shadow-md': activeTab === 'album',
+          'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300': activeTab !== 'album'
+        }"
+      >
+        <UIcon name="i-carbon-image" class="text-base transition-transform duration-300" :class="{ 'scale-110': activeTab === 'album' }" />
         相册
-      </span>
-      <div
-        v-if="activeTab === 'album'"
-        class="absolute bottom-0 left-0 w-full h-0.5 bg-blue-600 dark:bg-blue-400 rounded-t-lg"
-      ></div>
-    </button>
+      </button>
+    </div>
   </div>
 
   <!-- 动态内容 -->

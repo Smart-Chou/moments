@@ -24,8 +24,9 @@ type loginSuccessDTO struct {
 }
 
 type userListResp struct {
-	List   []db.User `json:"list"`
+	List    []db.User `json:"list"`
 	HasNext bool      `json:"hasNext"`
+	Total   int64     `json:"total"`
 }
 
 type updateUserReq struct {
@@ -38,8 +39,6 @@ type updateUserReq struct {
 	CoverUrl  string `json:"coverUrl"`
 	Password  string `json:"password,omitempty"`
 }
-
-
 
 func NewUserHandler(injector do.Injector) *UserHandler {
 	return &UserHandler{do.MustInvoke[BaseHandler](injector)}
@@ -64,9 +63,11 @@ func (u UserHandler) Login(c echo.Context) error {
 	var user db.User
 	err = u.base.db.Where("username = ?", req.Username).First(&user).Error
 	if err != nil {
+		u.base.LogAction(c, nil, "LOGIN", "USER", "登录失败: 用户不存在", "failed")
 		return FailRespWithMsg(c, Fail, "用户不存在或密码不正确")
 	}
 	if bcrypt.CompareHashAndPassword([]byte(user.Password), []byte(req.Password)) != nil {
+		u.base.LogAction(c, &user, "LOGIN", "USER", "登录失败: 密码不正确", "failed")
 		return FailRespWithMsg(c, Fail, "用户不存在或密码不正确")
 	}
 
@@ -78,8 +79,12 @@ func (u UserHandler) Login(c echo.Context) error {
 	tokenString, err := token.SignedString([]byte(u.base.cfg.JwtKey))
 	if err != nil {
 		u.base.log.Error().Msgf("生成jwt token异常:%s", err)
+		u.base.LogAction(c, &user, "LOGIN", "USER", "登录失败: Token生成异常", "failed")
 		return FailRespWithMsg(c, Fail, "登录异常")
 	}
+
+	u.base.LogAction(c, &user, "LOGIN", "USER", "登录成功", "success")
+
 	return SuccessResp(c, loginSuccessDTO{
 		Token:    tokenString,
 		Username: user.Username,
@@ -119,19 +124,23 @@ func (u UserHandler) Reg(c echo.Context) error {
 	}
 
 	if len(req.Username) < 3 {
+		u.base.LogAction(c, nil, "REGISTER", "USER", "注册失败: 用户名过短", "failed")
 		return FailRespWithMsg(c, Fail, "用户名最少3个字符")
 	}
 	if req.Password != req.RepeatPassword {
+		u.base.LogAction(c, nil, "REGISTER", "USER", "注册失败: 两次密码不一致", "failed")
 		return FailRespWithMsg(c, Fail, "两次密码不一致")
 	}
 	u.base.db.Table("User").Where("username = ?", req.Username).Count(&count)
 	if count > 0 {
+		u.base.LogAction(c, nil, "REGISTER", "USER", "注册失败: 用户名已存在", "failed")
 		return FailRespWithMsg(c, Fail, "用户名已存在")
 	}
 	user.Username = req.Username
 	pwd, err := bcrypt.GenerateFromPassword([]byte(req.Password), 10)
 	if err != nil {
 		u.base.log.Error().Msgf("密码加密异常:%s", err)
+		u.base.LogAction(c, nil, "REGISTER", "USER", "注册失败: 密码加密异常", "failed")
 		return FailRespWithMsg(c, Fail, "密码加密异常")
 	}
 	user.Password = string(pwd)
@@ -143,8 +152,11 @@ func (u UserHandler) Reg(c echo.Context) error {
 	user.CoverUrl = "/cover.webp"
 	if err := u.base.db.Save(&user).Error; err != nil {
 		u.base.log.Error().Msgf("注册用户异常:%s", err)
+		u.base.LogAction(c, nil, "REGISTER", "USER", "注册失败: 保存异常", "failed")
 		return FailRespWithMsg(c, Fail, "注册用户异常")
 	}
+
+	u.base.LogAction(c, &user, "REGISTER", "USER", "注册成功", "success")
 	return SuccessResp(c, h{})
 }
 
@@ -180,7 +192,7 @@ func (u UserHandler) ProfileById(c echo.Context) error {
 	}
 	var user db.User
 	if err := u.base.db.Select("username", "nickname", "slogan", "id", "avatarUrl", "coverUrl", "email").First(&user, int32(id)).Error; err != nil {
-		return FailRespWithMsg(c, Fail, "用户不存在")
+		return FailRespWithMsg(c, NotFound, "用户不存在")
 	}
 	return SuccessResp(c, user)
 }
@@ -233,6 +245,7 @@ func (u UserHandler) SaveProfile(c echo.Context) error {
 	if req.Password != "" {
 		password, err := bcrypt.GenerateFromPassword([]byte(req.Password), 10)
 		if err != nil {
+			u.base.LogAction(c, currentUser, "UPDATE_PROFILE", "USER", "更新个人资料失败: 密码加密异常", "failed")
 			return FailResp(c, Fail)
 		}
 		user.Password = string(password)
@@ -256,8 +269,11 @@ func (u UserHandler) SaveProfile(c echo.Context) error {
 			Update("guestName", req.Nickname)
 	}
 	if err := u.base.db.Save(&user).Error; err != nil {
+		u.base.LogAction(c, currentUser, "UPDATE_PROFILE", "USER", "更新个人资料失败", "failed")
 		return FailResp(c, Fail)
 	}
+
+	u.base.LogAction(c, currentUser, "UPDATE_PROFILE", "USER", "更新个人资料成功", "success")
 	return SuccessResp(c, h{})
 }
 
@@ -289,7 +305,7 @@ func (u UserHandler) isAdmin(c echo.Context) bool {
 //	@Router		/api/user/list [post]
 func (u UserHandler) UserList(c echo.Context) error {
 	if !u.isAdmin(c) {
-		return FailRespWithMsg(c, Fail, "无权限访问")
+		return FailRespWithMsg(c, NoPermission, "无权限访问")
 	}
 
 	type listReq struct {
@@ -298,12 +314,12 @@ func (u UserHandler) UserList(c echo.Context) error {
 		Sort    string `json:"sort"`
 		Keyword string `json:"keyword"`
 	}
-	
+
 	var req listReq
 	if err := c.Bind(&req); err != nil {
 		return FailResp(c, ParamError)
 	}
-	
+
 	page := req.Page
 	if page <= 0 {
 		page = 1
@@ -321,21 +337,22 @@ func (u UserHandler) UserList(c echo.Context) error {
 	var total int64
 
 	offset := (page - 1) * size
-	
+
 	// 构建查询条件
 	query := u.base.db.Model(&db.User{})
 	if req.Keyword != "" {
 		query = query.Where("username LIKE ? OR nickname LIKE ?", "%"+req.Keyword+"%", "%"+req.Keyword+"%")
 	}
-	
+
 	query.Count(&total)
 	query.Order("id " + sort).Limit(size).Offset(offset).Find(&users)
 
 	hasNext := offset+len(users) < int(total)
 
 	return SuccessResp(c, userListResp{
-		List:   users,
+		List:    users,
 		HasNext: hasNext,
+		Total:   total,
 	})
 }
 
@@ -352,7 +369,7 @@ func (u UserHandler) UserList(c echo.Context) error {
 //	@Router		/api/user/{id} [post]
 func (u UserHandler) GetUser(c echo.Context) error {
 	if !u.isAdmin(c) {
-		return FailRespWithMsg(c, Fail, "无权限访问")
+		return FailRespWithMsg(c, NoPermission, "无权限访问")
 	}
 
 	id, err := strconv.ParseInt(c.Param("id"), 10, 32)
@@ -362,7 +379,7 @@ func (u UserHandler) GetUser(c echo.Context) error {
 
 	var user db.User
 	if err := u.base.db.First(&user, int32(id)).Error; err != nil {
-		return FailRespWithMsg(c, Fail, "用户不存在")
+		return FailRespWithMsg(c, NotFound, "用户不存在")
 	}
 
 	return SuccessResp(c, user)
@@ -381,7 +398,7 @@ func (u UserHandler) GetUser(c echo.Context) error {
 //	@Router		/api/user/update [post]
 func (u UserHandler) UpdateUser(c echo.Context) error {
 	if !u.isAdmin(c) {
-		return FailRespWithMsg(c, Fail, "无权限访问")
+		return FailRespWithMsg(c, NoPermission, "无权限访问")
 	}
 
 	var req updateUserReq
@@ -389,9 +406,13 @@ func (u UserHandler) UpdateUser(c echo.Context) error {
 		return FailResp(c, ParamError)
 	}
 
+	context := c.(CustomContext)
+	currentUser := context.CurrentUser()
+
 	var user db.User
 	if err := u.base.db.First(&user, req.Id).Error; err != nil {
-		return FailRespWithMsg(c, Fail, "用户不存在")
+		u.base.LogAction(c, currentUser, "ADMIN_UPDATE_USER", "USER", "更新用户失败: 用户不存在", "failed")
+		return FailRespWithMsg(c, NotFound, "用户不存在")
 	}
 
 	// 检查用户名是否已存在
@@ -399,6 +420,7 @@ func (u UserHandler) UpdateUser(c echo.Context) error {
 		var count int64
 		u.base.db.Model(&db.User{}).Where("username = ? AND id != ?", req.Username, req.Id).Count(&count)
 		if count > 0 {
+			u.base.LogAction(c, currentUser, "ADMIN_UPDATE_USER", "USER", "更新用户失败: 用户名已存在", "failed")
 			return FailRespWithMsg(c, Fail, "用户名已存在")
 		}
 	}
@@ -415,19 +437,23 @@ func (u UserHandler) UpdateUser(c echo.Context) error {
 	// 如果有密码更新，处理密码加密
 	if req.Password != "" {
 		if len(req.Password) < 6 {
+			u.base.LogAction(c, currentUser, "ADMIN_UPDATE_USER", "USER", "更新用户失败: 密码过短", "failed")
 			return FailRespWithMsg(c, Fail, "密码长度不能少于6位")
 		}
 		password, err := bcrypt.GenerateFromPassword([]byte(req.Password), 10)
 		if err != nil {
+			u.base.LogAction(c, currentUser, "ADMIN_UPDATE_USER", "USER", "更新用户失败: 密码加密失败", "failed")
 			return FailRespWithMsg(c, Fail, "密码加密失败")
 		}
 		user.Password = string(password)
 	}
 
 	if err := u.base.db.Save(&user).Error; err != nil {
+		u.base.LogAction(c, currentUser, "ADMIN_UPDATE_USER", "USER", "更新用户失败", "failed")
 		return FailRespWithMsg(c, Fail, "更新用户失败")
 	}
 
+	u.base.LogAction(c, currentUser, "ADMIN_UPDATE_USER", "USER", "更新用户成功: "+user.Username, "success")
 	return SuccessResp(c, h{})
 }
 
@@ -444,7 +470,7 @@ func (u UserHandler) UpdateUser(c echo.Context) error {
 //	@Router		/api/user/{id} [post]
 func (u UserHandler) DeleteUser(c echo.Context) error {
 	if !u.isAdmin(c) {
-		return FailRespWithMsg(c, Fail, "无权限访问")
+		return FailRespWithMsg(c, NoPermission, "无权限访问")
 	}
 
 	id, err := strconv.ParseInt(c.Param("id"), 10, 32)
@@ -462,19 +488,22 @@ func (u UserHandler) DeleteUser(c echo.Context) error {
 		return FailRespWithMsg(c, Fail, "无法获取当前用户信息")
 	}
 	currentUserId := currentUser.Id
-	
+
 	// 检查是否尝试删除自己
 	if int32(id) == currentUserId {
+		u.base.LogAction(c, currentUser, "ADMIN_DELETE_USER", "USER", "删除用户失败: 不能删除自己", "failed")
 		return FailRespWithMsg(c, Fail, "不能删除自己的账户")
 	}
 
 	var user db.User
 	if err := u.base.db.First(&user, int32(id)).Error; err != nil {
-		return FailRespWithMsg(c, Fail, "用户不存在")
+		u.base.LogAction(c, currentUser, "ADMIN_DELETE_USER", "USER", "删除用户失败: 用户不存在", "failed")
+		return FailRespWithMsg(c, NotFound, "用户不存在")
 	}
 
 	// 检查是否为管理员账户
 	if user.Id == 1 {
+		u.base.LogAction(c, currentUser, "ADMIN_DELETE_USER", "USER", "删除用户失败: 不能删除管理员账户", "failed")
 		return FailRespWithMsg(c, Fail, "不能删除管理员账户")
 	}
 
@@ -484,8 +513,93 @@ func (u UserHandler) DeleteUser(c echo.Context) error {
 	u.base.db.Where("userId = ?", user.Id).Delete(&db.Like{})
 
 	// 删除用户
+	deletedUsername := user.Username
 	if err := u.base.db.Delete(&user).Error; err != nil {
+		u.base.LogAction(c, currentUser, "ADMIN_DELETE_USER", "USER", "删除用户失败: "+deletedUsername, "failed")
 		return FailRespWithMsg(c, Fail, "删除用户失败")
+	}
+
+	u.base.LogAction(c, currentUser, "ADMIN_DELETE_USER", "USER", "删除用户成功: "+deletedUsername, "success")
+	return SuccessResp(c, h{})
+}
+
+type loginLogListResp struct {
+	List    []db.Log `json:"list"`
+	HasNext bool     `json:"hasNext"`
+	Total   int64    `json:"total"`
+}
+
+// LoginLogList godoc
+//
+//	@Tags		User
+//	@Summary	管理员获取登录日志列表
+//	@Description	管理员获取所有登录日志列表，支持分页
+//	@Accept		json
+//	@Produce	json
+//	@Param		object		body		loginLogReq	true	"分页参数"
+//	@Param		x-api-token	header		string		true	"登录TOKEN"
+//	@Success	200			{object}	loginLogListResp
+//	@Router		/api/user/loginLog/list [post]
+func (u UserHandler) LoginLogList(c echo.Context) error {
+	if !u.isAdmin(c) {
+		return FailRespWithMsg(c, NoPermission, "无权限访问")
+	}
+
+	var req loginLogReq
+	if err := c.Bind(&req); err != nil {
+		req.Page = 1
+		req.Size = 20
+	}
+	if req.Page <= 0 {
+		req.Page = 1
+	}
+	if req.Size <= 0 || req.Size > 100 {
+		req.Size = 20
+	}
+
+	var total int64
+	u.base.db.Model(&db.Log{}).Count(&total)
+
+	var logs []db.Log
+	offset := (req.Page - 1) * req.Size
+	if err := u.base.db.Order("Log.createdAt DESC").Offset(offset).Limit(req.Size).
+		Select("Log.*, user.avatarUrl").
+		Joins("LEFT JOIN user ON Log.userId = user.id").
+		Find(&logs).Error; err != nil {
+		return FailRespWithMsg(c, Fail, "查询登录日志失败")
+	}
+
+	hasNext := int64(req.Page*req.Size) < total
+
+	return SuccessResp(c, loginLogListResp{
+		List:    logs,
+		HasNext: hasNext,
+		Total:   total,
+	})
+}
+
+type loginLogReq struct {
+	Page int `json:"page"`
+	Size int `json:"size"`
+}
+
+// ClearLoginLog godoc
+//
+//	@Tags		User
+//	@Summary	管理员清空登录日志
+//	@Description	管理员清空所有登录日志
+//	@Accept		json
+//	@Produce	json
+//	@Param		x-api-token	header		string	true	"登录TOKEN"
+//	@Success	200
+//	@Router		/api/user/loginLog/clear [post]
+func (u UserHandler) ClearLoginLog(c echo.Context) error {
+	if !u.isAdmin(c) {
+		return FailRespWithMsg(c, NoPermission, "无权限访问")
+	}
+
+	if err := u.base.db.Exec("DELETE FROM Log").Error; err != nil {
+		return FailRespWithMsg(c, Fail, "清空登录日志失败")
 	}
 
 	return SuccessResp(c, h{})

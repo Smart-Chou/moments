@@ -25,13 +25,7 @@
 
     <div
       v-if="$route.path !== '/'"
-      :class="{ 
-        'bg-[#F5F5F5] dark:bg-[#202020] backdrop-blur-md text-[#202020] dark:text-[#F5F5F5]': y > 100, 
-        'text-[#F5F5F5]': y <= 100,
-        'sm:mt-14': y > 100 && showNav,
-        'mt-0': true
-      }"
-      class="flex fixed justify-between items-center p-4 w-full md:w-[567px] top-0 z-10 transition-all duration-300"
+      class="flex justify-between items-center p-4 w-full md:w-[567px] z-10 text-[#F5F5F5] absolute top-0"
     >
       <NuxtLink class="flex items-center" title="返回">
         <UIcon
@@ -39,28 +33,16 @@
           name="i-carbon-chevron-left"
           class="w-5 h-5 cursor-pointer mr-4"
         />
-        <span v-if="$route.path === '/sys/settings'">系统设置</span>
-        <span v-else-if="$route.path === '/user/manage'">用户管理</span>
-        <span v-else-if="$route.path === '/user/settings'">个人资料</span>
+        <span v-if="$route.path === '/user/settings'">个人设置</span>
         <span v-else-if="$route.path.indexOf('/tags/') >= 0">
-          {{ route.params.tag || "话题专栏" }}
+          {{ route.params.tag }}
         </span>
         <span v-else-if="$route.path === '/friend'">友情链接</span>
-        <span v-else-if="$route.path === '/discover'">发现</span>
         <span v-else>{{ props.user.nickname }} 的空间</span>
       </NuxtLink>
 
-      <span
-        v-if="$route.path === '/sys/settings' && props.showCleanCache"
-        class="flex"
-        title="清理缓存"
-        @click="emit('clean-cache')"
-      >
-        <UIcon name="i-weui-refresh-filled" class="w-5 h-5 cursor-pointer" />
-      </span>
-
       <NuxtLink
-        v-else-if="$route.path === '/user/settings' && global.userinfo.token"
+        v-if="$route.path === '/user/settings' && global.userinfo.token"
         class="flex"
         title="登出"
         @click="logout"
@@ -69,7 +51,7 @@
       </NuxtLink>
 
       <span
-        v-else-if="$route.path === '/friend' && global.userinfo.id === 1"
+        v-if="$route.path === '/friend' && global.userinfo.id === 1"
         class="flex"
       >
         <UIcon
@@ -85,89 +67,20 @@
         'bg-[#F9F9F9]/95 dark:bg-[#202020]/95 backdrop-blur-md z-10': y > 100, 
         'text-[#F5F5F5]': y <= 100
       }"
-      class="flex md:justify-end justify-between items-center px-4 py-3 w-full md:w-[567px] md:absolute fixed top-0 transition-all duration-300"
-      title="发表"
-    >
+      class="flex md:justify-end justify-between items-center px-4 py-3 w-full md:w-[567px] md:absolute fixed top-0 transition-all duration-300">
       <div class="flex-1 flex justify-center md:hidden">
         <h1 v-show="y > 100">{{ props.user.nickname }}</h1>
       </div>
-      <UIcon 
-        :name="y > 100 ? 'i-weui-camera-outlined' : 'i-weui-camera-filled'" 
-        class="w-5 h-5 cursor-pointer" 
-        @click="openMemoDrawer"
-      />
-    </div>
-
-    <div 
-      v-if="showNav"
-      class="hidden sm:flex fixed top-0 left-0 right-0 bg-white dark:bg-[#202020] backdrop-blur-md z-30 transition-all duration-300"
-      :class="{ 'translate-y-0': y > 100, '-translate-y-full': y <= 100 }"
-    >
-      <div class="max-w-6xl mx-auto w-full flex items-center justify-between px-6 py-3">
-        <div class="flex items-center space-x-4">
-          <NuxtLink to="/" class="flex items-center space-x-2 group">
-            <img
-              :src="props.user.avatarUrl"
-              class="avatar w-10 h-10 rounded-lg"
-            />
-            <span class="text-xl font-bold text-gray-800 dark:text-white">{{ props.user.nickname }}</span>
-          </NuxtLink>
-        </div>
-
-        <div class="hidden md:flex items-center space-x-1">
-          <div
-            class="relative px-4 py-2 rounded-lg cursor-pointer transition-all duration-200"
-            :class="{ 'bg-[#07C160]/10 dark:bg-[#07C160]/20 text-[#07C600]': $route.path === '/' }"
-            @click="handleHomeClick"
-          >
-            <div class="flex items-center space-x-2">
-              <UIcon name="i-carbon-activity" class="w-5 h-5" />
-              <span class="font-medium">动态</span>
-            </div>
-          </div>
-
-          <NuxtLink
-            to="/discover"
-            class="relative px-4 py-2 rounded-lg transition-all duration-200"
-            :class="{ 'bg-[#07C160]/10 dark:bg-[#07C160]/20 text-[#07C600]': $route.path === '/discover' }"
-          >
-            <div class="flex items-center space-x-2">
-              <UIcon :name="$route.path === '/discover' ? 'i-weui-discover-filled' : 'i-weui-discover-outlined'" class="w-5 h-5" />
-              <span class="font-medium">发现</span>
-            </div>
-          </NuxtLink>
-
-          <NuxtLink
-            v-if="global.userinfo.token"
-            to="/user/settings"
-            class="relative px-4 py-2 rounded-lg transition-all duration-200"
-            :class="{ 'bg-[#07C160]/10 dark:bg-[#07C160]/20 text-[#07C600]': $route.path === '/user/settings' }"
-          >
-            <div class="flex items-center space-x-2">
-              <UIcon :name="$route.path === '/user/settings' ? 'i-weui-me-filled' : 'i-weui-me-outlined'" class="w-5 h-5" />
-              <span class="font-medium">我的</span>
-            </div>
-          </NuxtLink>
-          <div
-            v-else
-            @click="handleUserClick"
-            class="relative px-4 py-2 rounded-lg cursor-pointer transition-all duration-200"
-          >
-            <div class="flex items-center space-x-2">
-              <UIcon :name="$route.path === '/user/settings' ? 'i-weui-me-filled' : 'i-weui-me-outlined'" class="w-5 h-5" />
-              <span class="font-medium">我</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="flex items-center space-x-3">
-          <UIcon @click="openSearchDrawer" name="i-heroicons-magnifying-glass" class="w-5 h-5 cursor-pointer" />
-        </div>
-      </div>
+      <UTooltip text="发表">
+        <UIcon 
+          :name="y > 100 ? 'i-weui-camera-outlined' : 'i-weui-camera-filled'" 
+          class="w-5 h-5 cursor-pointer hover:opacity-80 transition-opacity" 
+          @click="openMemoDrawer"
+        />
+      </UTooltip>
     </div>
 
     <MessageBox v-if="$route.path === '/' && global.userinfo.token" />
-    <LoginReg v-model="loginReg" />
 
     <USlideover
       v-model="showMemoDrawer"
@@ -189,8 +102,6 @@
         <MemoEdit :inDrawer="true" @success="handleMemoSuccess" @close="closeMemoDrawer" />
       </div>
     </USlideover>
-
-    <Search />
   </div>
 </template>
 <script setup lang="ts">
@@ -198,7 +109,7 @@ import type { UserVO } from "~/types";
 import { useGlobalState } from "~/store";
 import { memoReloadEvent } from "~/event";
 import MemoEdit from "~/components/MemoEdit.vue";
-import Search from "~/components/Search.vue";
+import { useWindowScroll } from "@vueuse/core";
 
 const props = defineProps<{
   user: UserVO;
@@ -210,28 +121,8 @@ const global = useGlobalState();
 const route = useRoute();
 const router = useRouter();
 const { y } = useWindowScroll();
-const loginReg = useState<boolean>("loginReg", () => false);
 
 const showMemoDrawer = ref(false);
-const showNav = computed(() => {
-  return ['/', '/discover', '/user/settings'].includes(route.path);
-});
-
-const handleUserClick = async () => {
-  if (global.value.userinfo.token) {
-    await navigateTo("/user/settings");
-  } else {
-    loginReg.value = true;
-  }
-};
-
-const handleHomeClick = async () => {
-  if (route.path === '/') {
-    memoReloadEvent.emit('refresh');
-  } else {
-    await navigateTo('/');
-  }
-};
 
 const goBack = () => {
   if (window.history.length > 1) {
@@ -248,6 +139,7 @@ const logout = async () => {
 
 const openMemoDrawer = () => {
   if (!global.value.userinfo.token) {
+    const loginReg = useState<boolean>("loginReg");
     loginReg.value = true;
     return;
   }
@@ -263,11 +155,6 @@ const handleMemoSuccess = async () => {
   if (route.path === '/') {
     memoReloadEvent.emit('refresh');
   }
-};
-
-const openSearchDrawer = () => {
-  const showSearchDrawer = useState<boolean>('showSearchDrawer');
-  showSearchDrawer.value = true;
 };
 </script>
 

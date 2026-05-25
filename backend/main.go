@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/go-gormigrate/gormigrate/v2"
 	"github.com/ilyakaznacheev/cleanenv"
 	_ "github.com/joho/godotenv/autoload"
 	"github.com/kingwrcy/moments/db"
@@ -100,9 +101,10 @@ func main() {
 		}))
 	}
 
-	migrateTo3(tx, myLogger)
-	migrateIframeVideoUrl(tx, myLogger)
-	migrateFriendLink(tx, myLogger)
+	m := gormigrate.New(tx, gormigrate.DefaultOptions, getMigrations(myLogger))
+	if err := m.Migrate(); err != nil {
+		myLogger.Fatal().Msgf("数据库迁移失败: %v", err)
+	}
 
 	e.HideBanner = true
 	err = e.Start(fmt.Sprintf(":%d", cfg.Port))

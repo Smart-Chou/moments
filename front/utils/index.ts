@@ -1,5 +1,4 @@
 import type { ResultVO, SysConfigVO } from "~/types"
-import CryptoJS from "crypto-js"
 import { toast } from "vue-sonner"
 import { useGlobalState } from "~/store"
 import markdownit from "markdown-it"
@@ -9,7 +8,28 @@ import { parseEmojis } from "./emoji"
 
 const global = useGlobalState()
 
-export const useMyFetch = async <T>(url: string, data?: any, signal?: AbortSignal) => {
+export const useMyFetch = async <T>(
+  url: string,
+  data?: any,
+  methodOrSignal?: "GET" | "POST" | "PUT" | "DELETE" | "PATCH" | AbortSignal,
+  signal?: AbortSignal,
+) => {
+  let method = "POST"
+  let actualSignal: AbortSignal | undefined = signal
+  let body = data
+
+  if (methodOrSignal) {
+    if (typeof methodOrSignal === "string") {
+      method = methodOrSignal
+    } else {
+      actualSignal = methodOrSignal
+    }
+  }
+
+  if (method === "GET" || method === "DELETE") {
+    body = undefined
+  }
+
   const headers: Record<string, string> = {}
 
   const userinfo = global.value.userinfo
@@ -24,10 +44,11 @@ export const useMyFetch = async <T>(url: string, data?: any, signal?: AbortSigna
   }
 
   const res = await $fetch<ResultVO<T>>(fullUrl, {
-    method: "post",
-    body: data,
-    headers: headers,
-    signal: signal,
+    method: method.toLowerCase() as any,
+    body,
+    headers,
+    signal: actualSignal,
+    cache: "no-store",
   })
 
   if (!res || res.code !== 0) {
@@ -45,27 +66,6 @@ export const useMyFetch = async <T>(url: string, data?: any, signal?: AbortSigna
   }
 
   return res.data
-}
-
-export const sha256 = async (file: File) => {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader()
-    reader.readAsArrayBuffer(file)
-    reader.onload = () => {
-      if (!reader.result) {
-        reject(new Error("File read failed"))
-        return
-      }
-
-      if (typeof reader.result === "string") {
-        resolve(CryptoJS.SHA256(reader.result).toString(CryptoJS.enc.Hex))
-        return
-      }
-
-      const wordArray = CryptoJS.lib.WordArray.create(reader.result)
-      resolve(CryptoJS.SHA256(wordArray).toString(CryptoJS.enc.Hex))
-    }
-  })
 }
 
 type OnProgressCallback = (progress: number) => void
@@ -110,7 +110,7 @@ const upload2S3 = async (
         preSignedUrl: string
         imageUrl: string
       }>("/file/s3PreSigned", {
-        contentType: files[0].type,
+        contentType: files[i].type,
       })
 
       if (!res || !res.preSignedUrl) {
@@ -180,19 +180,6 @@ const uploadFile2Server = async (
       if (onProgress) {
         onProgress(files.length, i + 1, file.name, 0)
       }
-
-      // const hash = await sha256(file)
-      // const ext = file.name.split(".").pop()
-      // const filename = `${hash}.${ext}`
-      // const res = await useMyFetch<{ exist: boolean, path: string }>(`/file/exist?filename=${filename}`)
-      // if (res.exist) {
-      //   result.push(res.path)
-      //   if (onProgress) {
-      //     onProgress(files.length, i + 1, file.name, 1)
-      //   }
-
-      //   continue
-      // }
 
       const urlList = await uploadFile2ServerWithProgress(
         "/api/file/upload",

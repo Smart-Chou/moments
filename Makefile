@@ -18,7 +18,7 @@ WINDOWS_ARM64_BINARY_NAME := $(BINARY_NAME)-windows-arm64-$(VERSION).exe
 BUILD_CMD_DEV := go build -ldflags="-X main.version=$(VERSION) -X main.commitId=$(COMMIT_ID)"
 BUILD_CMD_PROD := go build -tags prod -ldflags="-s -w -X main.version=$(VERSION) -X main.commitId=$(COMMIT_ID)"
 
-.PHONY: frontend-install frontend-dev backend-dev clean build frontend backend zip checksums
+.PHONY: frontend-install frontend-dev backend-dev clean build frontend backend swag zip checksums
 
 frontend-install:
 	cd $(WORK_DIR_FRONTEND) && pnpm i
@@ -44,7 +44,10 @@ frontend:
 	cd $(WORK_DIR_FRONTEND) && pnpm generate
 	cp -r $(WORK_DIR_FRONTEND)/.output/public $(WORK_DIR_BACKEND)
 
-backend:
+swag:
+	cd $(WORK_DIR_BACKEND) && go run github.com/swaggo/swag/cmd/swag@latest init
+
+backend: swag
 	cd $(WORK_DIR_BACKEND) && GOOS=linux GOARCH=amd64 $(BUILD_CMD_PROD) -o $(DIST_DIR_BACKEND)/$(LINUX_AMD64_BINARY_NAME)
 	cd $(WORK_DIR_BACKEND) && GOOS=linux GOARCH=arm64 $(BUILD_CMD_PROD) -o $(DIST_DIR_BACKEND)/$(LINUX_ARM64_BINARY_NAME)
 	cd $(WORK_DIR_BACKEND) && GOOS=linux GOARCH=arm GOARM=7 $(BUILD_CMD_PROD) -o $(DIST_DIR_BACKEND)/$(LINUX_ARMV7_BINARY_NAME)

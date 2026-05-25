@@ -45,12 +45,12 @@ func backupDatabase(log zerolog.Logger, cfg *vo.AppConfig) {
 		version = "unknown"
 	}
 
-	commitId, ok = config["commitId"].(string)
+	lastCommitId, ok := config["commitId"].(string)
 	if !ok {
-		commitId = "unknown"
+		lastCommitId = "unknown"
 	}
 
-	if version == cfg.Version && commitId == cfg.CommitId {
+	if version == cfg.Version && lastCommitId == cfg.CommitId {
 		log.Debug().Msgf("当前版本和上次启动时的版本一致, 所以无需备份数据库, version: %s, commitId: %s", version, commitId)
 		return
 	}
@@ -66,7 +66,7 @@ func backupDatabase(log zerolog.Logger, cfg *vo.AppConfig) {
 
 	now := time.Now()
 	datetime := now.Format("2006-01-02-15-04-05")
-	destinationFileName := fmt.Sprintf("backup-%s-%s-%s.sqlite3", datetime, version, commitId)
+	destinationFileName := fmt.Sprintf("backup-%s-%s-%s.sqlite3", datetime, version, lastCommitId)
 
 	destinationFile, err := os.Create(path.Join(path.Dir(cfg.DB), destinationFileName))
 	if err != nil {

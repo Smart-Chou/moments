@@ -5,7 +5,7 @@
       ($route.path.startsWith('/new') || $route.path.startsWith('/edit') || props.inDrawer)
     "
     ref="el"
-    class="grid gap-2"
+    class="grid gap-[3px]"
     :style="gridStyle"
   >
     <div
@@ -18,9 +18,9 @@
           : 'full-cover-image-mult'
       "
     >
-      <img :src="img" class="cursor-move rounded" />
+      <img :src="img" class="cursor-move rounded-[2px]" />
       <div
-        class="absolute top-0 right-0 px-1 bg-gray-300 dark:bg-gray-900 rounded-bl rounded-tr hover:text-red-500 cursor-pointer"
+        class="absolute top-0 right-0 px-1 bg-gray-300 dark:bg-gray-900 hover:text-red-500 cursor-pointer"
         @click="removeImage(img)"
       >
         <UIcon name="i-weui-close-outlined" />
@@ -42,13 +42,13 @@
         class="relative"
       >
         <img
-          class="cursor-zoom-in rounded"
+          class="cursor-zoom-in rounded-[2px]"
           :src="imgConfig.thumbUrl"
           :onerror="`javascript:this.src='${imgConfig.url}';this.onerror=null`"
         />
         <div
           v-if="showExpandOverlay && z === 8"
-          class="absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center rounded cursor-pointer z-10"
+          class="absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center cursor-pointer z-10"
           @click.stop="toggleExpand"
         >
           <span class="text-white text-lg flex items-center hover:text-primary-500">
@@ -126,7 +126,7 @@ onMounted(() => {
 
 const gridStyle = computed(() => {
   const displayCount = displayImages.value.length;
-  let style = "max-width:100%; display:grid; gap: 0.5rem; align-items: start;"; // 确保内容顶部对齐
+  let style = "max-width:100%; display:grid; gap: 3px; align-items: start;"; // 确保内容顶部对齐
   switch (displayCount) {
     case 1:
       style += "grid-template-columns: 1fr; max-width:60%;";

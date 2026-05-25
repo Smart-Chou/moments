@@ -56,11 +56,11 @@ const loadMore = async () => {
   hasNext.value = res.hasNext
 }
 
-memoReloadEvent.on(async () => {
+const offReload = memoReloadEvent.on(async () => {
   await reload()
 })
 
-memoChangedEvent.on(async (id: number) => {
+const offChanged = memoChangedEvent.on(async (id: number) => {
   const res = await useMyFetch<MemoVO>('/memo/get?latest=1&id=' + id)
   if (memos.value && memos.value.length > 0) {
     const index = memos.value.findIndex(r => r.id === id)
@@ -68,6 +68,11 @@ memoChangedEvent.on(async (id: number) => {
       memos.value[index] = res
     }
   }
+})
+
+onUnmounted(() => {
+  offReload()
+  offChanged()
 })
 </script>
 

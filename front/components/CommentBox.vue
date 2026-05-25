@@ -64,7 +64,7 @@ import { toast } from "vue-sonner"
 import { memoChangedEvent, messageChangedEvent } from "~/event"
 import Emoji from "~/components/Emoji.vue"
 import { useGlobalState } from "~/store"
-import { useStorage } from '@vueuse/core'
+import { useStorage, onClickOutside } from '@vueuse/core'
 import type { SysConfigVO } from "~/types"
 import { getGuestId } from "~/utils"
 

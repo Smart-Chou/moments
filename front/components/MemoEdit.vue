@@ -77,9 +77,6 @@
         <UButton color="gray" variant="ghost" size="sm" @click="openLinkSlideover" title="链接">
           <UIcon name="i-carbon-link" class="w-5 h-5"/>
         </UButton>
-        <UButton v-if="aiConfig.enableAI" color="gray" variant="ghost" size="sm" @click="isAISlideoverOpen = true" title="AI润文">
-          <UIcon name="i-heroicons-sparkles" class="w-5 h-5 text-purple-500"/>
-        </UButton>
       </div>
     </div>
 
@@ -395,34 +392,6 @@
       </div>
     </USlideover>
 
-    <!-- AI润文 Slideover -->
-    <USlideover v-model="isAISlideoverOpen" :ui="{ width: 'w-full max-w-md' }">
-      <div class="h-full flex flex-col">
-        <div class="flex items-center justify-between p-4 border-b border-gray-100 dark:border-gray-700">
-          <h3 class="text-lg font-medium flex items-center gap-2">AI 润文</h3>
-          <div class="flex items-center gap-2">
-            <UButton v-if="aiChatRef?.messages?.length > 0" color="gray" variant="ghost" size="xs" @click="aiChatRef?.clearHistory">
-              <UIcon name="i-weui-delete-outlined" class="w-4 h-4 mr-1"/>
-              清空
-            </UButton>
-            <UButton v-if="aiChatRef?.lastAIResponse" color="green" variant="soft" size="xs" @click="applyAIContentFromChat">
-              <UIcon name="i-weui-done-filled" class="w-4 h-4 mr-1"/>
-              应用
-            </UButton>
-            <UIcon name="i-carbon-close" class="w-5 h-5 cursor-pointer ml-2" @click="isAISlideoverOpen = false"/>
-          </div>
-        </div>
-        <div class="flex-1 overflow-hidden">
-          <AIChat 
-            ref="aiChatRef"
-            :content="state.content" 
-            :embedded="true"
-            @close="isAISlideoverOpen = false" 
-            @applyContent="applyAIContent"
-          />
-        </div>
-      </div>
-    </USlideover>
   </div>
 </template>
 
@@ -439,7 +408,6 @@ import type {
 } from "~/types";
 import {toast} from "vue-sonner";
 import Emoji from "~/components/Emoji.vue";
-import AIChat from "~/components/AIChat.vue";
 import dayjs from "dayjs";
 import { useUpload } from "~/utils";
 
@@ -536,7 +504,6 @@ const isVideoSlideoverOpen = ref(false)
 const isMusicSlideoverOpen = ref(false)
 const isLinkSlideoverOpen = ref(false)
 const isAttachmentSlideoverOpen = ref(false)
-const isAISlideoverOpen = ref(false)
 
 const openPermissionSlideover = () => {
   isPermissionSlideoverOpen.value = true
@@ -766,8 +733,6 @@ const loadTags = async () => {
 
 const emojiShow = ref(false)
 const newTag = ref('')
-const aiConfig = ref({enableAI: false})
-const showAIChat = ref(false)
 
 const isSmallScreen = useBreakpoints({ sm: 640 }).smaller('sm')
 
@@ -814,12 +779,6 @@ const goBack = () => {
 };
 
 onMounted(async () => {
-  // 加载AI配置
-  const config = await useMyFetch<any>('/sysConfig/get')
-  if (config) {
-    aiConfig.value = {enableAI: config.enableAI || false}
-  }
-  
   if (state.id > 0) {
     const res = await useMyFetch<MemoVO>('/memo/get?id=' + state.id)
     Object.assign(state, res)
@@ -842,29 +801,6 @@ onMounted(async () => {
   }
   await loadTags()
 })
-
-const openAIChat = () => {
-  showAIChat.value = true;
-};
-
-const closeAIChat = () => {
-  showAIChat.value = false;
-};
-
-const applyAIContent = (content: string) => {
-  state.content = content;
-  toast.success("已应用AI润文内容");
-};
-
-const applyAIContentFromChat = () => {
-  if (aiChatRef.value?.lastAIResponse) {
-    state.content = aiChatRef.value.lastAIResponse;
-    toast.success("已应用AI润文内容");
-    isAISlideoverOpen.value = false;
-  }
-};
-
-const aiChatRef = ref<any>(null)
 
 const saveMemo = async () => {
   await useMyFetch('/memo/save', {
