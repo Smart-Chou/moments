@@ -140,6 +140,14 @@
             </div>
             <UToggle v-model="state.enableRegister" color="primary" />
           </div>
+
+          <div class="flex items-center justify-between py-2">
+            <div>
+              <p class="font-medium text-gray-900 dark:text-white">侧边悬浮导航</p>
+              <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">切换为底部悬浮导航</p>
+            </div>
+            <UToggle v-model="state.enableHorizontalNav" color="primary" />
+          </div>
         </div>
       </div>
 
@@ -327,6 +335,7 @@ const state = reactive({
   enableNewMemo: true,
   enableComment: true,
   enableRegister: false,
+  enableHorizontalNav: false,
   enableGoogleRecaptcha: false,
   googleSiteKey: '',
   googleSecretKey: '',
