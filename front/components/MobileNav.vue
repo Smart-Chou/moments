@@ -12,19 +12,19 @@
 
       <div
         class="flex flex-col items-center py-1"
-        @click="openSearchDrawer"
-      >
-        <UIcon name="i-heroicons-magnifying-glass" class="w-6 h-6" />
-        <span class="text-[10px] mt-0.5">搜索</span>
-      </div>
-
-      <div
-        class="flex flex-col items-center py-1"
         :class="{ 'text-[#07C160]': $route.path === '/friend' }"
         @click="navigate('/friend')"
       >
         <UIcon :name="$route.path === '/friend' ? 'i-weui-contacts-filled' : 'i-weui-contacts-outlined'" class="w-6 h-6" />
         <span class="text-[10px] mt-0.5">友链</span>
+      </div>
+      
+      <div
+        class="flex flex-col items-center py-1"
+        @click="openSearchDrawer"
+      >
+        <UIcon name="i-heroicons-magnifying-glass" class="w-6 h-6" />
+        <span class="text-[10px] mt-0.5">搜索</span>
       </div>
 
       <div
