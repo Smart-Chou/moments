@@ -86,6 +86,7 @@ export type SysConfigVO = {
     enableNewMemo: boolean
     enableS3: boolean
     enableRegister: boolean
+    enableHorizontalNav: boolean
     enableGoogleRecaptcha: boolean,
     googleSiteKey: string,
     enableComment: boolean,

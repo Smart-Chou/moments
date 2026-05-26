@@ -28,6 +28,7 @@ type SysConfigVO struct {
 	CommentOrder           string `json:"commentOrder,omitempty"`     //评论展示的顺序,asc:顺序,desc:逆序
 	TimeFormat             string `json:"timeFormat,omitempty"`       //时间格式
 	EnableRegister         bool   `json:"enableRegister"`             //是否开启注册用户
+	EnableHorizontalNav    bool   `json:"enableHorizontalNav"`        //是否启用底部横向导航
 	Version                string `json:"version,omitempty"`
 	CommitId               string `json:"commitId,omitempty"`
 	S3                     S3VO   `json:"s3"`                         //S3相关信息
@@ -54,6 +55,7 @@ type FullSysConfigVO struct {
 	CommentOrder           string `json:"commentOrder,omitempty"`     //评论展示的顺序,asc:顺序,desc:逆序
 	TimeFormat             string `json:"timeFormat,omitempty"`       //时间格式
 	EnableRegister         bool   `json:"enableRegister"`             //是否开启注册用户
+	EnableHorizontalNav    bool   `json:"enableHorizontalNav"`        //是否启用底部横向导航
 	EnableEmail            bool   `json:"enableEmail,omitempty"`      //是否启用邮箱
 	SmtpHost               string `json:"smtpHost,omitempty"`         //smtp host
 	SmtpPort               string `json:"smtpPort,omitempty"`         //smtp port
