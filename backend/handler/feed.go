@@ -105,8 +105,10 @@ func generateFeedItems(memos []db.Memo, sysConfigVO *vo.FullSysConfigVO, user *d
 	for _, memo := range memos {
 		memoLink := fmt.Sprintf("%s/memo/%d", host, memo.Id)
 		title := ""
-		// 检查内容是否为空
-		if memo.Content != "" {
+		// 优先使用动态的标题
+		if memo.Title != "" {
+			title = memo.Title
+		} else if memo.Content != "" {
 			// 按换行符分割内容，取第一行
 			lines := strings.Split(memo.Content, "\n")
 			if len(lines) > 0 {
