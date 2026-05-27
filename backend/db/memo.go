@@ -8,6 +8,7 @@ import (
 
 type Memo struct {
 	Id              int32            `gorm:"column:id;primary_key;NOT NULL" json:"id,omitempty"`
+	Title           string           `gorm:"column:title" json:"title,omitempty"`
 	Content         string           `gorm:"column:content" json:"content,omitempty"`
 	Imgs            string           `gorm:"column:imgs" json:"imgs,omitempty"`
 	CommentCount    int32            `gorm:"column:commentCount;default:0;NOT NULL" json:"commentCount,omitempty"`
