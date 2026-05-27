@@ -61,19 +61,19 @@
 
         <div class="flex-1 flex flex-col justify-between">
           <div class="bg-neutral-100 dark:bg-neutral-800 p-2 pb-1">
-            <div v-if="item.title" class="font-bold text-sm mb-0.5 dark:text-white line-clamp-1">{{ item.title }}</div>
+            <div v-if="item.title" class="font-bold text-sm mb-0.5 dark:text-white line-clamp-1 px-1">{{ item.title }}</div>
             <div
-              class="markdown-content !leading-7 line-clamp-2 sm:line-clamp-3"
+              class="markdown-content px-1 !leading-7 line-clamp-2 sm:line-clamp-3"
               v-if="(imageCount === 0 && !hasMediaContent) && content"
               v-html="content"
             ></div>
             <div
-              class="markdown-content !leading-5 line-clamp-2 sm:line-clamp-3"
+              class="markdown-content px-1 !leading-5 line-clamp-2 sm:line-clamp-3"
               v-if="(imageCount > 0 || hasMediaContent) && content"
               v-html="content"
             ></div>
             <div
-              class="text-gray-500 dark:text-gray-400 text-sm"
+              class="text-gray-500 dark:text-gray-400 text-sm px-1"
               v-if="!content && !item.title"
             >
               无文字描述
