@@ -99,6 +99,7 @@ const upload2S3WithProgress = async (
     xhr.upload.addEventListener("progress", e => onProgress(e.loaded / e.total))
 
     xhr.open("PUT", preSignedUrl, true)
+    xhr.setRequestHeader("Content-Type", file.type || "application/octet-stream")
     xhr.send(file)
   })
 
