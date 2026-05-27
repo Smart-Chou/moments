@@ -48,7 +48,7 @@
       </div>
 
       <!-- 导航菜单 -->
-      <nav class="p-3 space-y-1 overflow-y-auto h-[calc(100%-8rem)]">
+      <nav class="p-3 space-y-1 overflow-y-auto h-[calc(100%-8rem)] scrollbar">
         <NuxtLink
           v-for="item in menuItems"
           :key="item.path"
@@ -214,7 +214,7 @@
       </header>
 
       <!-- 页面内容 -->
-      <main class="p-4 lg:p-6">
+      <main class="p-4 lg:p-6 overflow-y-auto h-[calc(100vh-4rem)] scrollbar">
         <slot />
       </main>
     </div>
@@ -361,3 +361,32 @@ onUnmounted(() => {
   document.removeEventListener('click', handleClickOutside)
 })
 </script>
+
+<style scoped>
+/* 自定义滚动条样式 */
+.scrollbar::-webkit-scrollbar {
+  width: 10px;
+}
+
+.scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.scrollbar::-webkit-scrollbar-thumb {
+  background-color: rgba(156, 163, 175, 0.5);
+  padding: 2px;
+}
+
+.scrollbar::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(156, 163, 175, 0.8);
+}
+
+/* 暗色模式下的滚动条样式 */
+.dark .scrollbar::-webkit-scrollbar-thumb {
+  background-color: rgba(75, 85, 99, 0.5);
+}
+
+.dark .scrollbar::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(75, 85, 99, 0.8);
+}
+</style>

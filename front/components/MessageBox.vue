@@ -296,7 +296,7 @@ const fetchMemoImages = () => {
 
         if (memo) {
           // 存储memo内容
-          memoContents.value[message.memoId] = memo.content || '';
+          memoContents.value[message.memoId] = (memo.title ? memo.title + ' ' : '') + (memo.content || '');
           
           // 存储memo扩展信息
           memoExts.value[message.memoId] = memo.ext || '{}';

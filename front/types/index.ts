@@ -41,6 +41,7 @@ export type CommentVO = {
 
 export type  MemoVO = {
     id: number
+    title: string
     content: string
     location: string
     imgs: string

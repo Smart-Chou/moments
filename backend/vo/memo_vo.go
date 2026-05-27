@@ -36,6 +36,7 @@ type Video struct {
 
 type SaveMemoReq struct {
 	ID              int        `json:"id,omitempty"`              //Memo's ID
+	Title           string     `json:"title,omitempty"`           //标题
 	Content         string     `json:"content,omitempty"`         //正文
 	Ext             MemoExt    `json:"ext"`                       //扩展
 	Pinned          *bool      `json:"pinned,omitempty"`          //是否置顶

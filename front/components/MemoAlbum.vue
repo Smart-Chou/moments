@@ -147,13 +147,14 @@ const groupedImages = computed(() => {
   allMemos.value.forEach(memo => {
       if (memo.imgs) {
         const imgUrls = memo.imgs.split(',').filter(Boolean);
-        const processedContent = processContent(memo.content || '');
+        const titlePrefix = memo.title ? `<strong>${memo.title}</strong><br>` : '';
+        const processedContent = titlePrefix + processContent(memo.content || '');
         imgUrls.forEach(url => {
           images.push({
             id: memo.id,
             url,
             memoId: memo.id,
-            memoContent: memo.content,
+            memoContent: memo.title ? `${memo.title} ${memo.content}` : memo.content,
             memoContentHtml: processedContent,
             createdAt: memo.createdAt,
             displayDate: dayjs(memo.createdAt).format('YYYY-MM-DD'),

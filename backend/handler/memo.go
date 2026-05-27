@@ -311,6 +311,7 @@ func (m MemoHandler) SaveMemo(c echo.Context) error {
 			memo.Tags = &memoTags
 		}
 	}
+	memo.Title = strings.TrimSpace(req.Title)
 	memo.Content = strings.TrimSpace(req.Content)
 
 	bytes, _ := json.Marshal(req.Ext)

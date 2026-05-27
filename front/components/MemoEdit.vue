@@ -12,8 +12,21 @@
 
     <!-- 输入区 + 附件预览 + 上传按钮 + 功能按钮 -->
     <div class="bg-white dark:bg-gray-800 rounded-xl overflow-visible">
-      <div class="p-4 relative">
-        <div v-if="state.content" class="absolute right-1 top-1 z-10">
+      <div class="p-4 relative space-y-3">
+        <UInput
+          v-model="state.title"
+          placeholder="标题（选填）"
+          class="text-base font-medium"
+          :ui="{
+            base: '!border-0 !bg-transparent !shadow-none !ring-0 focus:!ring-0 focus:!border-0 placeholder:text-gray-400',
+            padding: {
+              sm: 'px-0 py-0'
+            },
+            wrapper: '!border-0 !shadow-none !ring-0',
+            input: '!border-0 !bg-transparent !shadow-none !ring-0 focus:!ring-0'
+          }"
+        />
+        <div v-if="state.content" class="absolute right-1 top-[52px] z-10">
           <UIcon
             name="i-carbon-close-filled"
             class="w-5 h-5 text-gray-300 hover:text-gray-500 cursor-pointer transition-colors"
@@ -416,6 +429,7 @@ const emit = defineEmits(['success', 'close'])
 const defaultState = {
   id: props.id || 0,
   createdAt: '' as string,
+  title: "",
   content: "",
   ext: "",
   pinned: false,
@@ -482,6 +496,7 @@ const locationLabel = computed(() => {
 
 const hasContent = computed(() => {
   return !!(
+    state.title.trim() ||
     state.content.trim() ||
     state.imgs.trim() ||
     state.externalUrl.trim() ||
@@ -805,6 +820,7 @@ onMounted(async () => {
 const saveMemo = async () => {
   await useMyFetch('/memo/save', {
     id: state.id,
+    title: state.title,
     content: state.content,
     ext: {
       music: state.music.id ? state.music : {},
