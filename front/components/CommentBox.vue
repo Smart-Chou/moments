@@ -123,20 +123,14 @@ const textareaUi = computed(() => {
   if (isDetailPage.value) {
     return {
       base: 'transition-all duration-200 px-4 py-2 bg-gray-100 dark:bg-neutral-700 text-gray-800 dark:text-gray-200 placeholder:text-gray-400 dark:placeholder:text-gray-500',
-      rounded: 'rounded-full'
+      rounded: 'rounded-2xl'
     }
   }
   return {
     base: 'transition-all duration-200 px-4 py-2',
-    rounded: 'rounded-full',
+    rounded: 'rounded-2xl',
     placeholder: 'placeholder:text-gray-400',
     background: 'bg-gray-100 dark:bg-gray-700'
-  }
-})
-
-onClickOutside(commentBoxRef, () => {
-  if (!isDetailPage.value && currentCommentBox.value === pid.value) {
-    currentCommentBox.value = ''
   }
 })
 
