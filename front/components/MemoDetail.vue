@@ -62,6 +62,7 @@
           </div>
           <div class="flex flex-col gap-1 flex-1">
             <NuxtLink :to="`/user/${item.user.id}`" class="text-[#576b95] font-medium text-base cursor-pointer">{{ item.user.nickname }}</NuxtLink>
+            <div v-if="item.title" class="font-bold mt-1 dark:text-white">{{ item.title }}</div>
             <div class="markdown-content" v-html="content"></div>
             <div v-if="imgConfigs.length > 0" class="mt-2"><UploadImagePreview :imgConfigs="imgConfigs" /></div>
             <ExternalUrlPreview v-if="item.externalFavicon && item.externalTitle" :favicon="item.externalFavicon" :title="item.externalTitle" :url="item.externalUrl" />

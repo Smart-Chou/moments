@@ -64,6 +64,7 @@
                   <span class="font-medium text-sm">{{ result.user.nickname }}</span>
                   <span class="text-xs text-gray-500">{{ formatDate(result.createdAt) }}</span>
                 </div>
+                <div v-if="result.title" class="font-bold text-sm mb-1 dark:text-white">{{ result.title }}</div>
                 <div 
                   class="markdown-content text-gray-700 dark:text-gray-300 text-sm leading-relaxed line-clamp-3" 
                   v-html="renderMarkdown(result.content)"
@@ -72,7 +73,7 @@
                   <img v-for="(img, index) in getImages(result.imgs).slice(0, 3)" 
                       :key="index"
                       :src="img" 
-                      :alt="`图片 ${index + 1}`"
+                      :alt="`图片 ${Number(index) + 1}`"
                       class="w-full h-20 object-cover rounded-md">
                 </div>
               </div>

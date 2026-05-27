@@ -14,7 +14,7 @@
         </div>
       </div>
       <div class="mb-2 relative">
-        <div v-if="item.title" class="font-bold text-base mb-1 dark:text-white">{{ item.title }}</div>
+        <div v-if="item.title" class="font-bold mb-1 dark:text-white">{{ item.title }}</div>
         <div class="overflow-hidden">
           <div class="markdown-content" :class="{ truncated: needsTruncation && !isExpanded }">
             <div v-html="displayContent"></div>
