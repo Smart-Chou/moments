@@ -80,7 +80,6 @@ type OnTotalProgressCallback = (
 const upload2S3WithProgress = async (
   preSignedUrl: string,
   file: File,
-  contentType: string,
   onProgress: OnProgressCallback,
 ): Promise<void> =>
   new Promise<void>((resolve, reject) => {
@@ -100,7 +99,6 @@ const upload2S3WithProgress = async (
     xhr.upload.addEventListener("progress", e => onProgress(e.loaded / e.total))
 
     xhr.open("PUT", preSignedUrl, true)
-    xhr.setRequestHeader("Content-Type", contentType)
     xhr.send(file)
   })
 
@@ -125,8 +123,7 @@ const upload2S3 = async (
       }
 
       const file = files[i]
-      const contentType = file.type || "application/octet-stream"
-      await upload2S3WithProgress(res.preSignedUrl, file, contentType, progress => {
+      await upload2S3WithProgress(res.preSignedUrl, file, progress => {
         if (onProgress) {
           onProgress(files.length, i + 1, file.name, progress)
         }
