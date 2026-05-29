@@ -103,6 +103,7 @@
           </div>
           <!-- 开关样式 -->
           <div
+            v-show="!collapsed || isMobile"
             class="relative w-10 h-5 bg-gray-200 dark:bg-gray-700 rounded-full transition-colors"
             :class="{
               'bg-green-500/20 dark:bg-green-400/30': mode.preference === 'dark',
@@ -238,11 +239,11 @@ if (!isLoggedIn.value || global.value.userinfo.id !== 1) {
 
 const modeText = computed(() => {
   if (mode.preference === 'light') {
-    return '夜间模式'
+    return '深色'
   } else if (mode.preference === 'dark') {
-    return '日间模式'
+    return '浅色'
   } else {
-    return '跟随系统'
+    return '自动'
   }
 })
 
@@ -253,7 +254,6 @@ const toggleColorMode = () => {
     mode.preference = 'light'
   } else {
     mode.preference = 'system'
-    toast.success('显示模式将跟随系统设置')
   }
 }
 
