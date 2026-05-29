@@ -2,59 +2,116 @@
   <div 
     v-if="shouldShow"
     :class="containerClass"
-    ref="commentBoxRef"
   >
-    <div class="flex items-end gap-2">
-      <div class="flex-1" :class="{ 'relative': !isDetailPage }">
+    <!-- 移动端单行 -->
+    <div class="md:hidden border border-emerald-500/80 rounded-xl p-2 flex items-end gap-2">
+      <div class="flex-1 min-w-0 self-stretch flex items-center">
         <UTextarea 
-          ref="textareaRef"
+          ref="textareaRefMobile"
           :rows="1" 
           :maxrows="4"
           autoresize
+          variant="none"
+          :autofocus="!isDetailPage"
+          :placeholder="replyTo ? `回复 ${replyTo}` : '评论'" 
+          v-model="state.content"
+          class="w-full text-sm"
+          :ui="textareaUiMobile"
+          @keydown.enter="isDetailPage ? ($event.preventDefault(), comment()) : undefined"
+        />
+      </div>
+      <div class="flex items-center gap-2 flex-shrink-0 pb-0.5">
+        <UPopover v-if="!global.userinfo.token" :popper="{ placement: 'top', strategy: 'fixed' }" mode="click" class="flex items-center">
+          <template #default="{ open }">
+            <UIcon 
+              class="text-gray-400 dark:text-gray-300 w-5 h-5 cursor-pointer hover:text-emerald-500 dark:hover:text-emerald-400 transition-colors block" 
+              :name="open ? 'weui-keyboard-outlined' : 'ri:user-4-fill'" 
+            />
+          </template>
+          <template #panel>
+            <div class="w-64 p-3 flex flex-col gap-2">
+              <div class="text-xs text-gray-500 dark:text-neutral-400">访客信息</div>
+              <UInput placeholder="姓名" v-model="state.username" size="sm"/>
+              <UInput placeholder="网站" v-model="state.website" size="sm"/>
+              <UInput placeholder="邮箱" v-model="state.email" size="sm"/>
+            </div>
+          </template>
+        </UPopover>
+        <UIcon 
+          class="text-gray-400 dark:text-gray-300 w-5 h-5 cursor-pointer select-none hover:text-emerald-500 dark:hover:text-emerald-400 transition-colors block" 
+          :name="emojiShow ? 'weui-keyboard-outlined' : 'weui-sticker-outlined'" 
+          @click="toggleEmoji"
+        />
+        <button
+          class="text-xs font-medium rounded-lg px-3 py-1.5 transition-colors"
+          :class="state.content.trim() 
+            ? 'bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer' 
+            : 'bg-gray-200 dark:bg-neutral-700 text-gray-400 dark:text-neutral-500 cursor-not-allowed'"
+          :disabled="!state.content.trim()"
+          @click="comment"
+        >
+          发送
+        </button>
+      </div>
+    </div>
+
+    <!-- PC 端多行 -->
+    <div class="hidden md:flex border border-emerald-500/80 rounded-xl p-3 flex-col gap-2">
+      <div class="flex-1">
+        <UTextarea 
+          ref="textareaRef"
+          :rows="2" 
+          :maxrows="6"
+          autoresize
+          variant="none"
           :autofocus="!isDetailPage"
           :placeholder="replyTo ? `回复 ${replyTo}` : '评论'" 
           v-model="state.content"
           class="w-full text-sm"
           :ui="textareaUi"
-          @keydown.enter.prevent="isDetailPage && comment()"
+          @keydown.enter="isDetailPage ? ($event.preventDefault(), comment()) : undefined"
         />
       </div>
       
-      <div class="flex items-center gap-2">
-        <UIcon 
-          v-if="!global.userinfo.token" 
-          class="text-gray-500 dark:text-gray-400 w-6 h-6 cursor-pointer" 
-          :class="{ 'w-7 h-7': !isDetailPage }"
-          :name="userShow ? 'weui-keyboard-outlined' : 'i-ep-user'" 
-          @click="toggleUser"
-        />
-        <UIcon 
-          class="text-gray-500 dark:text-gray-400 w-6 h-6 cursor-pointer select-none" 
-          :class="{ 'w-7 h-7': !isDetailPage }"
-          :name="emojiShow ? 'weui-keyboard-outlined' : 'i-weui-sticker-outlined'" 
-          @click="toggleEmoji"
-        />
-        <UButton 
-          class="cursor-pointer text-md" 
-          :class="isDetailPage ? 'rounded-full px-4' : 'px-3'"
-          :color="state.content.trim() ? 'primary' : 'gray'" 
-          :variant="state.content.trim() ? 'solid' : 'ghost'"
+      <div class="flex items-center justify-between mt-1">
+        <div class="flex items-center gap-4 pl-1">
+          <UPopover v-if="!global.userinfo.token" :popper="{ placement: 'top-start', strategy: 'fixed' }" mode="click" class="flex items-center">
+            <template #default="{ open }">
+              <UIcon 
+                class="text-gray-400 dark:text-gray-300 w-6 h-6 cursor-pointer hover:text-emerald-500 dark:hover:text-emerald-400 transition-colors block" 
+                :name="open ? 'weui-keyboard-outlined' : 'ri:user-4-fill'" 
+              />
+            </template>
+            <template #panel>
+              <div class="w-64 p-3 flex flex-col gap-2">
+                <div class="text-xs text-gray-500 dark:text-neutral-400">访客信息</div>
+                <UInput placeholder="姓名" v-model="state.username" size="sm"/>
+                <UInput placeholder="网站" v-model="state.website" size="sm"/>
+                <UInput placeholder="邮箱" v-model="state.email" size="sm"/>
+              </div>
+            </template>
+          </UPopover>
+          <UIcon 
+            class="text-gray-400 dark:text-gray-300 w-6 h-6 cursor-pointer select-none hover:text-emerald-500 dark:hover:text-emerald-400 transition-colors block" 
+            :name="emojiShow ? 'weui-keyboard-outlined' : 'weui-sticker-outlined'" 
+            @click="toggleEmoji"
+          />
+        </div>
+        <button
+          class="text-sm font-medium rounded-lg px-5 py-2 transition-colors"
+          :class="state.content.trim() 
+            ? 'bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer' 
+            : 'bg-gray-200 dark:bg-neutral-700 text-gray-400 dark:text-neutral-500 cursor-not-allowed'"
           :disabled="!state.content.trim()"
-          size="sm"
-          @click="comment">
+          @click="comment"
+        >
           发送
-        </UButton>
+        </button>
       </div>
     </div>
     
     <div v-if="emojiShow" class="mt-2 pt-2 border-t border-gray-100 dark:border-neutral-700">
       <Emoji @selected="emojiSelected"/>
-    </div>
-    
-    <div v-if="userShow && !global.userinfo.token" class="mt-3 grid grid-cols-1 gap-2 md:grid-cols-3">
-      <UInput placeholder="姓名" v-model="state.username" size="sm"/>
-      <UInput placeholder="网站" v-model="state.website" size="sm"/>
-      <UInput placeholder="邮箱" v-model="state.email" size="sm"/>
     </div>
   </div>
 </template>
@@ -64,7 +121,7 @@ import { toast } from "vue-sonner"
 import { memoChangedEvent, messageChangedEvent } from "~/event"
 import Emoji from "~/components/Emoji.vue"
 import { useGlobalState } from "~/store"
-import { useStorage, onClickOutside } from '@vueuse/core'
+import { useStorage } from '@vueuse/core'
 import type { SysConfigVO } from "~/types"
 import { getGuestId } from "~/utils"
 
@@ -89,12 +146,11 @@ const localCommentUserinfo = useStorage('localCommentUserinfo', {
   email: "",
 })
 
-const userShow = ref(false)
 const emojiShow = ref(false)
 const currentCommentBox = useState('currentCommentBox')
 const sysConfig = useState<SysConfigVO>('sysConfig')
-const commentBoxRef = ref<HTMLElement>()
 const textareaRef = ref()
+const textareaRefMobile = ref()
 
 const isDetailPage = computed(() => props.isDetailPage)
 
@@ -112,25 +168,40 @@ const containerClass = computed(() => {
     ]
   }
   return [
-    'flex flex-col mt-1 rounded',
-    'fixed inset-x-0 bottom-0 bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 shadow-lg z-50',
-    'md:static md:border-0 md:shadow-none',
+    'flex flex-col mt-1 bg-white dark:bg-neutral-900',
+    'fixed inset-x-0 bottom-0 z-50',
+    'md:static md:mx-0',
     props.replyTo ? 'p-3' : 'p-3 md:mx-3'
   ]
 })
 
 const textareaUi = computed(() => {
-  if (isDetailPage.value) {
-    return {
-      base: 'transition-all duration-200 px-4 py-2 bg-gray-100 dark:bg-neutral-700 text-gray-800 dark:text-gray-200 placeholder:text-gray-400 dark:placeholder:text-gray-500',
-      rounded: 'rounded-2xl'
+  return {
+    base: 'px-2 py-1 bg-transparent text-neutral-900 dark:text-neutral-200 placeholder:text-neutral-400 dark:placeholder:text-neutral-600 ring-0 border-0 focus:ring-0 focus:border-0 focus:ring-offset-0 focus-visible:ring-0 focus-visible:outline-none',
+    rounded: 'rounded-none',
+    wrapper: 'relative',
+    placeholder: 'placeholder:text-neutral-400 dark:placeholder:text-neutral-600',
+    background: 'bg-transparent',
+    ring: 'ring-0 focus:ring-0',
+    border: 'border-0 focus:border-0',
+    padding: {
+      sm: 'px-0 py-0'
     }
   }
+})
+
+const textareaUiMobile = computed(() => {
   return {
-    base: 'transition-all duration-200 px-4 py-2',
-    rounded: 'rounded-2xl',
-    placeholder: 'placeholder:text-gray-400',
-    background: 'bg-gray-100 dark:bg-gray-700'
+    base: 'px-2 py-0.5 bg-transparent text-neutral-900 dark:text-neutral-200 placeholder:text-neutral-400 dark:placeholder:text-neutral-600 ring-0 border-0 focus:ring-0 focus:border-0 focus:ring-offset-0 focus-visible:ring-0 focus-visible:outline-none',
+    rounded: 'rounded-none',
+    wrapper: 'relative',
+    placeholder: 'placeholder:text-neutral-400 dark:placeholder:text-neutral-600',
+    background: 'bg-transparent',
+    ring: 'ring-0 focus:ring-0',
+    border: 'border-0 focus:border-0',
+    padding: {
+      sm: 'px-0 py-0'
+    }
   }
 })
 
@@ -153,7 +224,9 @@ watch(() => props.replyEmail, (newVal) => {
 })
 
 const focusInput = () => {
-  textareaRef.value?.$el?.querySelector('textarea')?.focus()
+  const el = textareaRef.value?.$el?.querySelector('textarea')
+    || textareaRefMobile.value?.$el?.querySelector('textarea')
+  el?.focus()
 }
 
 const comment = async () => {
@@ -206,10 +279,6 @@ const doComment = async (token?: string) => {
   }
   
   emit('commented')
-}
-
-const toggleUser = () => {
-  userShow.value = !userShow.value
 }
 
 const toggleEmoji = () => {

@@ -399,7 +399,6 @@ const toggleMode = () => {
     mode.preference = "light";
   } else {
     mode.preference = "system";
-    toast.success("自动跟随系统设置");
   }
 };
 
