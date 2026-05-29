@@ -24,7 +24,7 @@
         <UPopover v-if="!global.userinfo.token" :popper="{ placement: 'top', strategy: 'fixed' }" mode="click" class="flex items-center">
           <template #default="{ open }">
             <UIcon 
-              class="text-gray-400 dark:text-gray-300 w-5 h-5 cursor-pointer hover:text-emerald-500 dark:hover:text-emerald-400 transition-colors block" 
+              class="text-gray-400 dark:text-gray-300 w-7 h-7 cursor-pointer hover:text-emerald-500 dark:hover:text-emerald-400 transition-colors block" 
               :name="open ? 'weui-keyboard-outlined' : 'ri:user-4-fill'" 
             />
           </template>
@@ -38,7 +38,7 @@
           </template>
         </UPopover>
         <UIcon 
-          class="text-gray-400 dark:text-gray-300 w-5 h-5 cursor-pointer select-none hover:text-emerald-500 dark:hover:text-emerald-400 transition-colors block" 
+          class="text-gray-400 dark:text-gray-300 w-7 h-7 cursor-pointer select-none hover:text-emerald-500 dark:hover:text-emerald-400 transition-colors block" 
           :name="emojiShow ? 'weui-keyboard-outlined' : 'weui-sticker-outlined'" 
           @click="toggleEmoji"
         />
@@ -78,7 +78,7 @@
           <UPopover v-if="!global.userinfo.token" :popper="{ placement: 'top-start', strategy: 'fixed' }" mode="click" class="flex items-center">
             <template #default="{ open }">
               <UIcon 
-                class="text-gray-400 dark:text-gray-300 w-6 h-6 cursor-pointer hover:text-emerald-500 dark:hover:text-emerald-400 transition-colors block" 
+                class="text-gray-400 dark:text-gray-300 w-7 h-7 cursor-pointer hover:text-emerald-500 dark:hover:text-emerald-400 transition-colors block" 
                 :name="open ? 'weui-keyboard-outlined' : 'ri:user-4-fill'" 
               />
             </template>
@@ -92,7 +92,7 @@
             </template>
           </UPopover>
           <UIcon 
-            class="text-gray-400 dark:text-gray-300 w-6 h-6 cursor-pointer select-none hover:text-emerald-500 dark:hover:text-emerald-400 transition-colors block" 
+            class="text-gray-400 dark:text-gray-300 w-7 h-7 cursor-pointer select-none hover:text-emerald-500 dark:hover:text-emerald-400 transition-colors block" 
             :name="emojiShow ? 'weui-keyboard-outlined' : 'weui-sticker-outlined'" 
             @click="toggleEmoji"
           />
