@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/kingwrcy/moments/db"
+	"github.com/kingwrcy/moments/pkg/util"
 	fs_util "github.com/kingwrcy/moments/util"
 	"github.com/kingwrcy/moments/vo"
 	"github.com/labstack/echo/v4"
@@ -165,6 +166,14 @@ func (m MemoHandler) ListMemos(c echo.Context) error {
 	for i, memo := range list {
 		var comments []db.Comment
 		m.base.db.Where("memoId = ?", memo.Id).Order(fmt.Sprintf("createdAt %s", sysConfigVO.CommentOrder)).Limit(5).Find(&comments)
+		for j := range comments {
+		if comments[j].AvatarUrl == "" && comments[j].Email != "" {
+			comments[j].AvatarUrl = util.CacheGravatar(comments[j].Email, 64, sysConfigVO.AvatarSource, m.base.cfg.UploadDir)
+			if comments[j].AvatarUrl == "" {
+				comments[j].AvatarUrl = util.GetGravatarURL(comments[j].Email, 64, sysConfigVO.AvatarSource)
+			}
+		}
+		}
 		list[i].Comments = comments
 	}
 
@@ -410,6 +419,13 @@ func (m MemoHandler) GetMemo(c echo.Context) error {
 			authorID, _ := strconv.Atoi(comments[i].Author)
 			if user, ok := userMap[authorID]; ok {
 				comments[i].AvatarUrl = user.AvatarUrl
+			}
+		}
+		// 没有头像且邮箱不为空时，使用 Gravatar
+		if comments[i].AvatarUrl == "" && comments[i].Email != "" {
+			comments[i].AvatarUrl = util.CacheGravatar(comments[i].Email, 64, sysConfigVO.AvatarSource, m.base.cfg.UploadDir)
+			if comments[i].AvatarUrl == "" {
+				comments[i].AvatarUrl = util.GetGravatarURL(comments[i].Email, 64, sysConfigVO.AvatarSource)
 			}
 		}
 	}

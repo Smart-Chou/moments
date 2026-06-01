@@ -565,6 +565,48 @@ func (c CommentHandler) ListComments(ctx echo.Context) error {
 		return FailResp(ctx, Fail)
 	}
 
+	// 加载系统配置用于头像源
+	var sysConfig db.SysConfig
+	var sysConfigVO vo.FullSysConfigVO
+	c.base.db.First(&sysConfig)
+	_ = json.Unmarshal([]byte(sysConfig.Content), &sysConfigVO)
+
+	// 收集作者ID用于查询注册用户头像
+	authorIDs := make([]int, 0)
+	for _, comment := range comments {
+		if comment.Author != "" {
+			authorID, _ := strconv.Atoi(comment.Author)
+			if authorID > 0 {
+				authorIDs = append(authorIDs, authorID)
+			}
+		}
+	}
+	userMap := make(map[int]db.User)
+	if len(authorIDs) > 0 {
+		var users []db.User
+		if err := c.base.db.Where("id IN ?", authorIDs).Find(&users).Error; err == nil {
+			for _, user := range users {
+				userMap[int(user.Id)] = user
+			}
+		}
+	}
+
+	// 填充头像
+	for i := range comments {
+		if comments[i].Author != "" {
+			authorID, _ := strconv.Atoi(comments[i].Author)
+			if user, ok := userMap[authorID]; ok {
+				comments[i].AvatarUrl = user.AvatarUrl
+			}
+		}
+		if comments[i].AvatarUrl == "" && comments[i].Email != "" {
+			comments[i].AvatarUrl = util.CacheGravatar(comments[i].Email, 64, sysConfigVO.AvatarSource, c.base.cfg.UploadDir)
+			if comments[i].AvatarUrl == "" {
+				comments[i].AvatarUrl = util.GetGravatarURL(comments[i].Email, 64, sysConfigVO.AvatarSource)
+			}
+		}
+	}
+
 	return SuccessResp(ctx, h{
 		"list":    comments,
 		"total":   total,

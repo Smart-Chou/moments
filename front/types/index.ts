@@ -95,6 +95,7 @@ export type SysConfigVO = {
     memoMaxLength: number,
     commentOrder: 'desc' | 'asc',
     timeFormat: 'timeAgo' | 'time',
+    avatarSource?: string,
     s3:{
         thumbnailSuffix:string
     }

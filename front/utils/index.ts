@@ -370,6 +370,14 @@ export const getAvatarColor = (username: string) => {
   return colors[Math.abs(hash) % colors.length]
 }
 
+export const getGravatarUrl = (email: string, size = 64, source?: string) => {
+  if (!email) return ''
+  const defaultSource = 'https://gravatar.loli.net/avatar/'
+  const base = (source?.trim() || defaultSource).replace(/\/$/, '') + '/'
+  const normalizedEmail = email.toLowerCase().trim()
+  return `${base}${normalizedEmail}?s=${size}&d=identicon&r=g`
+}
+
 export const formatLocation = (location: string | undefined) => {
   return (location || '').replaceAll(' ', ' · ')
 }
