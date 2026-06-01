@@ -29,6 +29,7 @@ type SysConfigVO struct {
 	TimeFormat             string `json:"timeFormat,omitempty"`       //时间格式
 	EnableRegister         bool   `json:"enableRegister"`             //是否开启注册用户
 	EnableHorizontalNav    bool   `json:"enableHorizontalNav"`        //是否启用底部横向导航
+	AvatarSource           string `json:"avatarSource,omitempty"`     //头像源地址，为空则使用默认Gravatar源
 	Version                string `json:"version,omitempty"`
 	CommitId               string `json:"commitId,omitempty"`
 	S3                     S3VO   `json:"s3"`                         //S3相关信息
@@ -56,6 +57,7 @@ type FullSysConfigVO struct {
 	TimeFormat             string `json:"timeFormat,omitempty"`       //时间格式
 	EnableRegister         bool   `json:"enableRegister"`             //是否开启注册用户
 	EnableHorizontalNav    bool   `json:"enableHorizontalNav"`        //是否启用底部横向导航
+	AvatarSource           string `json:"avatarSource,omitempty"`     //头像源地址，为空则使用默认Gravatar源
 	EnableEmail            bool   `json:"enableEmail,omitempty"`      //是否启用邮箱
 	SmtpHost               string `json:"smtpHost,omitempty"`         //smtp host
 	SmtpPort               string `json:"smtpPort,omitempty"`         //smtp port

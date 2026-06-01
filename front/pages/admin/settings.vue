@@ -253,7 +253,7 @@
       </div>
 
       <!-- 通知设置 -->
-      <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden lg:col-span-2">
+      <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
         <div class="px-5 py-4 border-b border-gray-100 dark:border-gray-700">
           <div class="flex items-center space-x-2.5">
             <UIcon name="i-solar-letter-bold-duotone" class="w-4 h-4" />
@@ -304,6 +304,21 @@
           </template>
         </div>
       </div>
+
+      <!-- 评论设置 -->
+      <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
+        <div class="px-5 py-4 border-b border-gray-100 dark:border-gray-700">
+          <div class="flex items-center space-x-2.5">
+            <UIcon name="i-solar-chat-round-dots-bold-duotone" class="w-4 h-4" />
+            <h3 class="text-sm text-gray-900 dark:text-white">评论设置</h3>
+          </div>
+        </div>
+        <div class="px-5 py-4 space-y-4">
+          <UFormGroup label="头像源地址" name="avatarSource" description="留空则使用默认 Gravatar 源(gravatar.loli.net)，可填入自定义镜像地址">
+            <UInput v-model="state.avatarSource" placeholder="https://gravatar.loli.net/avatar/" />
+          </UFormGroup>
+        </div>
+      </div>
     </div>
   </div>
 </template>
@@ -339,6 +354,7 @@ const state = reactive({
   enableGoogleRecaptcha: false,
   googleSiteKey: '',
   googleSecretKey: '',
+  avatarSource: '',
   enableS3: false,
   s3: {
     domain: '',
