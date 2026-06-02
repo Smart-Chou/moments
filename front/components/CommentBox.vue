@@ -224,9 +224,15 @@ watch(() => props.replyEmail, (newVal) => {
 })
 
 const focusInput = () => {
-  const el = textareaRef.value?.$el?.querySelector('textarea')
-    || textareaRefMobile.value?.$el?.querySelector('textarea')
-  el?.focus()
+  const mobileEl = textareaRefMobile.value?.$el?.querySelector('textarea')
+  const pcEl = textareaRef.value?.$el?.querySelector('textarea')
+  if (mobileEl?.offsetParent !== null) {
+    mobileEl.focus()
+  } else if (pcEl?.offsetParent !== null) {
+    pcEl.focus()
+  } else {
+    (mobileEl || pcEl)?.focus()
+  }
 }
 
 const comment = async () => {
