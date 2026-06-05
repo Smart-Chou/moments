@@ -96,6 +96,7 @@ export type SysConfigVO = {
     commentOrder: 'desc' | 'asc',
     timeFormat: 'timeAgo' | 'time',
     avatarSource?: string,
+    useCircleAvatar?: boolean,
     s3:{
         thumbnailSuffix:string
     }

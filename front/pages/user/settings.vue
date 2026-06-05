@@ -20,7 +20,7 @@
         <div class="px-4 py-3 flex items-center justify-between hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors cursor-pointer" @click="showAvatar = !showAvatar">
           <span class="text-gray-700 dark:text-gray-300">头像</span>
           <div class="flex items-center space-x-2">
-            <UAvatar :src="state.avatarUrl" size="sm"/>
+            <img :src="state.avatarUrl" :class="['w-8 h-8 object-cover', avatarClass]" alt="头像"/>
             <UIcon name="i-heroicons-chevron-right" class="w-4 h-4 text-gray-400"/>
           </div>
         </div>
@@ -127,7 +127,7 @@
 </template>
 
 <script setup lang="ts">
-import type {UserVO} from "~/types";
+import type {UserVO, SysConfigVO} from "~/types";
 import {toast} from "vue-sonner";
 import {useUpload} from "~/utils";
 import {useGlobalState} from "~/store";
@@ -139,6 +139,7 @@ const props = defineProps<{
 }>()
 
 const global = useGlobalState()
+const sysConfig = useState<SysConfigVO>('sysConfig')
 const currentUser = useState<UserVO>('userinfo')
 const state = reactive({
   password: "",
@@ -150,6 +151,10 @@ const state = reactive({
   email: "",
   css: "",
   js: "",
+})
+
+const avatarClass = computed(() => {
+  return sysConfig.value?.useCircleAvatar ? 'rounded-full' : 'rounded-lg'
 })
 
 const showAvatar = ref(false)

@@ -39,10 +39,10 @@
       >
         <div class="flex items-center justify-between gap-4">
           <NuxtLink :to="'/user/' + user.id" class="flex items-center space-x-3 flex-1 min-w-0">
-            <UAvatar
+            <img
               :src="user.avatarUrl"
-              size="md"
-              class="ring-2 ring-gray-200 dark:ring-gray-700 flex-shrink-0"
+              :class="['w-10 h-10 object-cover ring-2 ring-gray-200 dark:ring-gray-700 flex-shrink-0', avatarClass]"
+              alt="用户头像"
             />
             <div class="min-w-0 flex-1">
               <h3 class="font-semibold text-sm text-gray-900 dark:text-white truncate">{{ user.nickname || user.username }}</h3>
@@ -106,7 +106,11 @@
         <template #username-data="{ row }">
           <div class="flex items-center">
             <NuxtLink :to="'/user/' + row.id">
-              <UAvatar :src="row.avatarUrl" size="sm" class="ring-2 ring-gray-200 dark:ring-gray-700" />
+              <img
+                :src="row.avatarUrl"
+                :class="['w-8 h-8 object-cover ring-2 ring-gray-200 dark:ring-gray-700', avatarClass]"
+                alt="用户头像"
+              />
             </NuxtLink>
             <div class="ml-3">
               <div class="text-sm font-medium text-gray-900 dark:text-gray-100">{{ row.nickname || row.username }}</div>
@@ -243,13 +247,18 @@
 </template>
 
 <script setup lang="ts">
-import type { UserVO } from '~/types'
+import type { UserVO, SysConfigVO } from '~/types'
 import { useMyFetch } from '~/utils'
 import UserSettings from '~/pages/user/settings.vue'
 import { toast } from 'vue-sonner'
 
 definePageMeta({
   layout: 'admin',
+})
+
+const sysConfig = useState<SysConfigVO>('sysConfig')
+const avatarClass = computed(() => {
+  return sysConfig.value?.useCircleAvatar ? 'rounded-full' : 'rounded-lg'
 })
 
 interface UserListResponse {

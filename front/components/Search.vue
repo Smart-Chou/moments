@@ -54,9 +54,9 @@
               <img v-if="result.user && result.user.avatarUrl" 
                   :src="result.user.avatarUrl" 
                   :alt="result.user.nickname || '用户头像'"
-                  class="w-10 h-10 rounded-full flex-shrink-0">
+                  :class="['w-10 h-10 flex-shrink-0', avatarClass]">
               <div v-else 
-                  class="w-10 h-10 rounded-full bg-gray-300 dark:bg-gray-600 flex items-center justify-center flex-shrink-0">
+                  :class="['w-10 h-10 bg-gray-300 dark:bg-gray-600 flex items-center justify-center flex-shrink-0', avatarClass]">
                 <UIcon name="i-heroicons-user" class="w-5 h-5 text-gray-500" />
               </div>
               <div class="flex-1 min-w-0">
@@ -150,13 +150,18 @@
 </template>
 
 <script setup lang="ts">
-import type {MemoVO, UserVO} from "~/types";
+import type {MemoVO, UserVO, SysConfigVO} from "~/types";
 import {useElementVisibility} from '@vueuse/core'
 import { useGlobalState } from "~/store";
 import { md } from "~/utils";
 
 const global = useGlobalState();
+const sysConfig = useState<SysConfigVO>('sysConfig')
 const showSearchDrawer = useState<boolean>('showSearchDrawer', () => false)
+
+const avatarClass = computed(() => {
+  return sysConfig.value?.useCircleAvatar ? 'rounded-full' : 'rounded'
+})
 
 // 搜索相关状态
 const searchQuery = ref('')

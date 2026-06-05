@@ -14,7 +14,7 @@
           </NuxtLink>
           <img
             :src="props.user.avatarUrl"
-            class="avatar w-[70px] h-[70px] rounded-xl"
+            :class="['avatar w-[70px] h-[70px]', avatarClass]"
           />
         </div>
         <div class="slogon text-gray truncate w-full text-end text-xs mt-2">
@@ -105,7 +105,7 @@
   </div>
 </template>
 <script setup lang="ts">
-import type { UserVO } from "~/types";
+import type { UserVO, SysConfigVO } from "~/types";
 import { useGlobalState } from "~/store";
 import { memoReloadEvent } from "~/event";
 import MemoEdit from "~/components/MemoEdit.vue";
@@ -118,9 +118,14 @@ const props = defineProps<{
 const emit = defineEmits(["add-friend", "clean-cache"]);
 
 const global = useGlobalState();
+const sysConfig = useState<SysConfigVO>("sysConfig");
 const route = useRoute();
 const router = useRouter();
 const { y } = useWindowScroll();
+
+const avatarClass = computed(() => {
+  return sysConfig.value?.useCircleAvatar ? 'rounded-full' : 'rounded-lg'
+})
 
 const showMemoDrawer = ref(false);
 

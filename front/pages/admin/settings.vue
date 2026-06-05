@@ -317,6 +317,13 @@
           <UFormGroup label="头像源地址" name="avatarSource" description="留空则使用默认 Gravatar 源(gravatar.loli.net)，可填入自定义镜像地址">
             <UInput v-model="state.avatarSource" placeholder="https://gravatar.loli.net/avatar/" />
           </UFormGroup>
+          <div class="flex items-center justify-between py-2">
+            <div>
+              <p class="font-medium text-gray-900 dark:text-white">圆形头像</p>
+              <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">开启后用户头像显示为圆形，关闭则为小圆角</p>
+            </div>
+            <UToggle v-model="state.useCircleAvatar" color="primary" />
+          </div>
         </div>
       </div>
     </div>
@@ -355,6 +362,7 @@ const state = reactive({
   googleSiteKey: '',
   googleSecretKey: '',
   avatarSource: '',
+  useCircleAvatar: false,
   enableS3: false,
   s3: {
     domain: '',
