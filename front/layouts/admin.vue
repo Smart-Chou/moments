@@ -307,8 +307,9 @@ const handleClickOutside = (event: MouseEvent) => {
 
 const menuItems = [
   { path: '/admin', label: '概览', icon: 'i-solar-home-2-bold-duotone' },
-  { path: '/admin/users', label: '用户', icon: 'i-solar-users-group-rounded-bold-duotone' },
+  { path: '/admin/memos', label: '动态', icon: 'i-solar-notes-bold-duotone' },
   { path: '/admin/comments', label: '评论', icon: 'i-solar-chat-round-dots-bold-duotone' },
+  { path: '/admin/users', label: '用户', icon: 'i-solar-users-group-rounded-bold-duotone' },
   { path: '/admin/tags', label: '标签', icon: 'i-solar-tag-horizontal-bold-duotone' },
   { path: '/admin/files', label: '文件', icon: 'i-solar-gallery-minimalistic-bold-duotone' },
   { path: '/admin/settings', label: '设置', icon: 'i-solar-settings-bold-duotone' },
