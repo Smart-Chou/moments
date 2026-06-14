@@ -268,8 +268,10 @@ watch(targetIsVisible, async (visible) => {
 const fetchTags = async () => {
   if (global.value.userinfo.token) {
     try {
-      const response = await useMyFetch<{tags: string[]}>('/tag/list');
-      tags.value = response.tags || [];
+      const response = await useMyFetch<{ tags: { name: string; count: number }[] }>('/tag/list');
+      if (response?.tags) {
+        tags.value = response.tags.map(t => t.name);
+      }
     } catch (error) {
       console.error('获取标签列表失败:', error);
     }
