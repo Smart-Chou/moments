@@ -19,7 +19,7 @@ type SysConfigVO struct {
 	BeiAnNo                string `json:"beiAnNo,omitempty"`          //备案号码
 	Css                    string `json:"css,omitempty"`              //自定义css
 	Js                     string `json:"js,omitempty"`               //自定义js
-	FeedMaxItems            int    `json:"feedMaxItems,omitempty"`      //自定义Feed最大动态条数
+	FeedMaxItems           int    `json:"feedMaxItems,omitempty"`     //自定义Feed最大动态条数
 	EnableGoogleRecaptcha  bool   `json:"enableGoogleRecaptcha"`      //是否启用google recaptcha
 	GoogleSiteKey          string `json:"googleSiteKey,omitempty"`    //google recaptcha siteKey
 	EnableComment          bool   `json:"enableComment"`              //是否启用评论
@@ -30,9 +30,10 @@ type SysConfigVO struct {
 	EnableRegister         bool   `json:"enableRegister"`             //是否开启注册用户
 	EnableHorizontalNav    bool   `json:"enableHorizontalNav"`        //是否启用底部横向导航
 	AvatarSource           string `json:"avatarSource,omitempty"`     //头像源地址，为空则使用默认Gravatar源
+	UseCircleAvatar        bool   `json:"useCircleAvatar"`            //是否使用圆形头像
 	Version                string `json:"version,omitempty"`
 	CommitId               string `json:"commitId,omitempty"`
-	S3                     S3VO   `json:"s3"`                         //S3相关信息
+	S3                     S3VO   `json:"s3"` //S3相关信息
 }
 
 type FullSysConfigVO struct {
@@ -45,7 +46,7 @@ type FullSysConfigVO struct {
 	BeiAnNo                string `json:"beiAnNo,omitempty"`          //备案号码
 	Css                    string `json:"css,omitempty"`              //自定义css
 	Js                     string `json:"js,omitempty"`               //自定义js
-	FeedMaxItems            int    `json:"feedMaxItems,omitempty"`      //自定义Feed最大动态条数
+	FeedMaxItems           int    `json:"feedMaxItems,omitempty"`     //自定义Feed最大动态条数
 	S3                     S3VO   `json:"s3"`                         //S3相关信息
 	EnableGoogleRecaptcha  bool   `json:"enableGoogleRecaptcha"`      //是否启用google recaptcha
 	GoogleSiteKey          string `json:"googleSiteKey,omitempty"`    //google recaptcha siteKey
@@ -58,6 +59,7 @@ type FullSysConfigVO struct {
 	EnableRegister         bool   `json:"enableRegister"`             //是否开启注册用户
 	EnableHorizontalNav    bool   `json:"enableHorizontalNav"`        //是否启用底部横向导航
 	AvatarSource           string `json:"avatarSource,omitempty"`     //头像源地址，为空则使用默认Gravatar源
+	UseCircleAvatar        bool   `json:"useCircleAvatar"`            //是否使用圆形头像
 	EnableEmail            bool   `json:"enableEmail,omitempty"`      //是否启用邮箱
 	SmtpHost               string `json:"smtpHost,omitempty"`         //smtp host
 	SmtpPort               string `json:"smtpPort,omitempty"`         //smtp port

@@ -92,7 +92,7 @@
 
 <script setup lang="ts">
 import type { UserVO } from '~/types'
-import { useMyFetch, parseTags } from '~/utils'
+import { useMyFetch } from '~/utils'
 import { toast } from 'vue-sonner'
 
 definePageMeta({
@@ -154,45 +154,11 @@ const clearSearch = () => {
 const loadTags = async () => {
   loading.value = true
   try {
-    let allMemos: any[] = []
-    let page = 1
-    let hasNext = true
-
-    while (hasNext) {
-      const res = await useMyFetch<{ list: any[]; total: number; hasNext: boolean }>('/memo/list', {
-        page,
-        size: 50,
-      })
-      if (res) {
-        allMemos = [...allMemos, ...(res.list || [])]
-        hasNext = res.hasNext || false
-        page++
-      } else {
-        break
-      }
+    const res = await useMyFetch<{ tags: { name: string; count: number }[] }>('/tag/list')
+    if (res) {
+      const username = currentUser.value?.username || 'admin'
+      tags.value = (res.tags || []).map(t => ({ ...t, username }))
     }
-
-    const tagMap = new Map<string, { count: number; username: string }>()
-    allMemos.forEach(memo => {
-      const memoTags = parseTags(memo.tags)
-      const username = memo.user?.username || 'admin'
-      memoTags.forEach(tag => {
-        const trimmed = tag.trim()
-        if (trimmed) {
-          const key = `${username}:${trimmed}`
-          const existing = tagMap.get(key)
-          if (existing) {
-            existing.count++
-          } else {
-            tagMap.set(key, { count: 1, username })
-          }
-        }
-      })
-    })
-
-    tags.value = Array.from(tagMap.entries())
-      .map(([key, value]) => ({ name: key.split(':')[1], ...value }))
-      .sort((a, b) => b.count - a.count)
   } catch (error) {
     console.error('加载标签失败:', error)
     toast.error('加载标签数据失败')

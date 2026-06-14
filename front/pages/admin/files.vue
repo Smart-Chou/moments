@@ -26,9 +26,6 @@
           </UInput>
         </div>
         <div class="flex items-center space-x-2">
-          <div class="text-sm text-gray-600 dark:text-gray-400">
-            未使用: {{ stats.unusedFiles }} 个
-          </div>
           <UButton
             color="gray"
             icon="i-solar-trash-bin-minimalistic-bold-duotone"
@@ -38,6 +35,9 @@
           >
             清理
           </UButton>
+          <div class="text-sm text-gray-600 dark:text-gray-400">
+            未使用: {{ stats.unusedFiles }} 个
+          </div>
         </div>
       </div>
     </div>

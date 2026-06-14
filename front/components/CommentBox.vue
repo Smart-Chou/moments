@@ -4,7 +4,9 @@
     :class="containerClass"
   >
     <!-- 移动端单行 -->
-    <div class="md:hidden border border-emerald-500/80 rounded-xl p-2 flex items-end gap-2">
+    <div 
+      class="md:hidden border border-gray-200 dark:border-neutral-700 rounded-xl p-2 flex items-end gap-2 transition-colors duration-200 focus-within:border-emerald-500/80 dark:focus-within:border-emerald-400/80"
+    >
       <div class="flex-1 min-w-0 self-stretch flex items-center">
         <UTextarea 
           ref="textareaRefMobile"
@@ -56,7 +58,9 @@
     </div>
 
     <!-- PC 端多行 -->
-    <div class="hidden md:flex border border-emerald-500/80 rounded-xl p-3 flex-col gap-2">
+    <div 
+      class="hidden md:flex border border-gray-200 dark:border-neutral-700 rounded-xl p-3 flex-col gap-2 transition-colors duration-200 focus-within:border-emerald-500/80 dark:focus-within:border-emerald-400/80"
+    >
       <div class="flex-1">
         <UTextarea 
           ref="textareaRef"

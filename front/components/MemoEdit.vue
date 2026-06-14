@@ -741,9 +741,9 @@ const handleRemoveImage = (img: string) => {
 
 const loadTags = async () => {
   const res = await useMyFetch<{
-    tags: string[]
+    tags: { name: string; count: number }[]
   }>("/tag/list")
-  existTags.value = res.tags || []
+  existTags.value = (res.tags || []).map(t => t.name)
 }
 
 const emojiShow = ref(false)

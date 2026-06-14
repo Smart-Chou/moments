@@ -1,8 +1,12 @@
 <template>
   <div class="relative flex gap-2 text-[15px] dark:bg-neutral-800 p-4" :class="[item.pinned ? 'bg-slate-100 dark:bg-neutral-700' : '']">
     <div class="avatar">
-      <NuxtLink :to="`/memo/${item.id}`"><UAvatar :src="item.user.avatarUrl" alt="Avatar" /></NuxtLink>
-    </div>
+          <NuxtLink :to="`/memo/${item.id}`">
+            <div :class="[avatarClass, 'w-10 h-10 overflow-hidden flex-shrink-0']">
+              <img :src="item.user.avatarUrl" alt="Avatar" class="w-full h-full object-cover" />
+            </div>
+          </NuxtLink>
+        </div>
     <div class="flex flex-col gap-1 flex-1">
       <div class="username text-[#576b95] mb-1 dark:text-white flex justify-between">
         <NuxtLink class="cursor-pointer" :to="`/user/${item.user.id}`">{{ item.user.nickname }}</NuxtLink>
@@ -111,6 +115,10 @@ const displayContent = computed(() =>
 const extJSON = computed(() => parseExtJSON<ExtDTO>(props.memo.ext))
 const tags = computed(() => parseTags(item.value.tags))
 const location = computed(() => formatLocation(item.value.location))
+
+const avatarClass = computed(() => {
+  return sysConfig.value?.useCircleAvatar ? 'rounded-full' : 'rounded'
+})
 
 const moreIconSvg = "data:image/svg+xml,%3csvg%20t='1709204592505'%20class='icon'%20viewBox='0%200%201024%201024'%20version='1.1'%20xmlns='http://www.w3.org/2000/svg'%20p-id='16237'%20width='16'%20height='16'%3e%3cpath%20d='M229.2%20512m-140%200a140%20140%200%201%200%20280%200%20140%20140%200%201%200-280%200Z'%20p-id='16238'%20fill='%238a8a8a'%3e%3c/path%3e%3cpath%20d='M794.8%20512m-140%200a140%20140%200%201%200%20280%200%20140%20140%200%201%200-280%200Z'%20p-id='16239'%20fill='%238a8a8a'%3e%3c/path%3e%3c/svg%3e"
 const tagBadgeClass = "px-3 py-1.5 text-xs transition-all duration-300 hover:scale-105 hover:shadow-lg cursor-pointer bg-gradient-to-r from-gray-50 to-gray-100 dark:from-gray-800/50 dark:to-gray-700/50 hover:from-gray-100 hover:to-gray-200 dark:hover:from-gray-700/70 dark:hover:to-gray-600/70 border border-gray-200/50 dark:border-gray-600/30"
