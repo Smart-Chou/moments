@@ -14,13 +14,20 @@ ARG COMMIT_ID
 ENV GOPROXY="https://mirrors.cloud.tencent.com/go/" \
     CGO_ENABLED=0
 WORKDIR /app
-RUN apk add --no-cache tzdata
+RUN apk add --no-cache tzdata git
+COPY .git .git
 COPY backend/go.mod backend/go.sum ./
 RUN --mount=type=cache,target=/go/pkg/mod \
     go mod download
 COPY backend/. .
 RUN --mount=type=cache,target=/go/pkg/mod \
     go mod tidy
+# 构建时生成 commit 历史，嵌入到二进制中
+RUN if [ -d .git ]; then \
+        git log --format='%H|||%an|||%ae|||%ad|||%s' --date=iso -n 50 > handler/commits_raw.txt; \
+    else \
+        echo -n "" > handler/commits_raw.txt; \
+    fi
 COPY --from=front /app/.output/public /app/public
 RUN --mount=type=cache,target=/root/go/pkg/mod \
     go install github.com/swaggo/swag/cmd/swag@latest && \

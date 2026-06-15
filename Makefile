@@ -48,6 +48,7 @@ swag:
 	cd $(WORK_DIR_BACKEND) && go run github.com/swaggo/swag/cmd/swag@latest init
 
 backend: swag
+	cd $(CURRENT_DIR) && git log --format='%H|||%an|||%ae|||%ad|||%s' --date=iso -n 50 > $(WORK_DIR_BACKEND)/handler/commits_raw.txt 2>/dev/null || true
 	cd $(WORK_DIR_BACKEND) && GOOS=linux GOARCH=amd64 $(BUILD_CMD_PROD) -o $(DIST_DIR_BACKEND)/$(LINUX_AMD64_BINARY_NAME)
 	cd $(WORK_DIR_BACKEND) && GOOS=linux GOARCH=arm64 $(BUILD_CMD_PROD) -o $(DIST_DIR_BACKEND)/$(LINUX_ARM64_BINARY_NAME)
 	cd $(WORK_DIR_BACKEND) && GOOS=linux GOARCH=arm GOARM=7 $(BUILD_CMD_PROD) -o $(DIST_DIR_BACKEND)/$(LINUX_ARMV7_BINARY_NAME)

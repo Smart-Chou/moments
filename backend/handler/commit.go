@@ -1,6 +1,7 @@
 package handler
 
 import (
+	_ "embed"
 	"os/exec"
 	"strings"
 	"time"
@@ -8,6 +9,10 @@ import (
 	"github.com/labstack/echo/v4"
 	"github.com/samber/do/v2"
 )
+
+//go:embed commits_raw.txt
+var commitsRawData string
+
 
 type CommitHandler struct {
 	BaseHandler
@@ -36,19 +41,10 @@ func NewCommitHandler(injector do.Injector) (*CommitHandler, error) {
 	return &CommitHandler{BaseHandler: base}, nil
 }
 
-func (h *CommitHandler) ListCommits(c echo.Context) error {
-	// 获取最近 50 条 commit
-	cmd := exec.Command("git", "log", "--format=%H|||%an|||%ae|||%ad|||%s", "--date=iso", "-n", "50")
-	output, err := cmd.Output()
-	if err != nil {
-		h.log.Warn().Err(err).Msg("执行 git log 失败")
-		return FailRespWithMsg(c, InternalErr, "获取提交记录失败，请确保项目目录是 git 仓库")
-	}
-
-	lines := strings.Split(strings.TrimSpace(string(output)), "\n")
+// parseCommits 解析管道分隔的 commit 文本行
+func parseCommits(data string) []CommitVO {
+	lines := strings.Split(strings.TrimSpace(data), "\n")
 	commits := make([]CommitVO, 0, len(lines))
-	var latestHash string
-
 	for _, line := range lines {
 		if line == "" {
 			continue
@@ -61,15 +57,10 @@ func (h *CommitHandler) ListCommits(c echo.Context) error {
 		if len(shortHash) > 7 {
 			shortHash = shortHash[:7]
 		}
-		if latestHash == "" {
-			latestHash = shortHash
-		}
-
 		formattedDate := parts[3]
 		if t, err := time.Parse("2006-01-02 15:04:05 -0700", parts[3]); err == nil {
 			formattedDate = t.In(time.Local).Format("2006-01-02 15:04")
 		}
-
 		commits = append(commits, CommitVO{
 			Hash:      parts[0],
 			ShortHash: shortHash,
@@ -79,8 +70,35 @@ func (h *CommitHandler) ListCommits(c echo.Context) error {
 			Message:   parts[4],
 		})
 	}
+	return commits
+}
 
-	// 计算当前版本落后多少条 commit
+func (h *CommitHandler) ListCommits(c echo.Context) error {
+	var commits []CommitVO
+
+	// 优先使用编译时嵌入的 commit 数据（Docker 生产环境）
+	if trimmed := strings.TrimSpace(commitsRawData); len(trimmed) > 0 {
+		commits = parseCommits(commitsRawData)
+		h.log.Debug().Int("count", len(commits)).Msg("从嵌入数据加载 commit 记录")
+	}
+
+	// 嵌入数据为空则回退到 git log（开发环境）
+	if len(commits) == 0 {
+		cmd := exec.Command("git", "log", "--format=%H|||%an|||%ae|||%ad|||%s", "--date=iso", "-n", "50")
+		output, err := cmd.Output()
+		if err != nil {
+			h.log.Warn().Err(err).Msg("执行 git log 失败且无嵌入数据")
+			return FailRespWithMsg(c, InternalErr, "获取提交记录失败，请确保项目目录是 git 仓库")
+		}
+		commits = parseCommits(string(output))
+		h.log.Debug().Int("count", len(commits)).Msg("从 git log 加载 commit 记录")
+	}
+
+	latestHash := ""
+	if len(commits) > 0 {
+		latestHash = commits[0].ShortHash
+	}
+
 	behindCount := 0
 	currentCommit := h.cfg.CommitId
 	if currentCommit != "" && currentCommit != "unknown" && latestHash != "" && !strings.HasPrefix(currentCommit, latestHash) {
