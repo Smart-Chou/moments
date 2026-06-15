@@ -97,6 +97,12 @@ func setupRouter(injector do.Injector) {
 	feedGroup.GET("", feedHandler.GetFeed)
 	feedGroup.GET("/", feedHandler.GetFeed)
 
+	commitHandler, err := handler.NewCommitHandler(injector)
+	if err == nil {
+		commitGroup := apiGroup.Group("/commit")
+		commitGroup.POST("/list", commitHandler.ListCommits)
+	}
+
 	friendHandler := handler.NewFriendHandler(injector)
 	friendGroup := apiGroup.Group("/friend")
 	friendGroup.POST("/list", friendHandler.GetFriendList)

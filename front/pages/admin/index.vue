@@ -137,11 +137,131 @@
         </div>
       </div>
     </div>
+
+    <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
+      <div class="px-5 py-4 border-b border-gray-100 dark:border-gray-700 flex items-center justify-between">
+        <div class="flex items-center space-x-2.5">
+          <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-orange-400 to-red-500 flex items-center justify-center">
+            <UIcon name="i-lucide-git-commit" class="w-4 h-4 text-white" />
+          </div>
+          <div>
+            <h3 class="text-sm font-semibold text-gray-900 dark:text-white">提交记录</h3>
+            <p class="text-xs text-gray-400 dark:text-gray-500 mt-0.5">Git Commit History</p>
+          </div>
+        </div>
+        <div v-if="commits.length" class="flex items-center space-x-1.5">
+          <UBadge color="neutral" variant="soft" size="xs">
+            共 {{ commits.length }} 条
+          </UBadge>
+          <button
+            @click="loadCommits"
+            class="p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors group"
+            :class="{ 'animate-spin': commitsLoading }"
+          >
+            <UIcon name="i-heroicons-arrow-path" class="w-4 h-4 text-gray-400 group-hover:text-gray-600 dark:group-hover:text-gray-200 transition-colors" />
+          </button>
+        </div>
+      </div>
+      <div class="px-5 py-3">
+        <!-- 更新提示 -->
+        <div
+          v-if="behindCount > 0"
+          class="mb-4 flex items-center gap-3 px-4 py-3 rounded-xl border text-sm"
+          :class="behindCount >= 5
+            ? 'bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800 text-red-700 dark:text-red-400'
+            : 'bg-amber-50 dark:bg-amber-900/20 border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-400'"
+        >
+          <UIcon name="i-heroicons-exclamation-triangle" class="w-5 h-5 flex-shrink-0" />
+          <div class="flex-1 min-w-0">
+            <p class="font-medium leading-tight">当前运行版本落后于最新提交</p>
+            <p class="text-xs mt-0.5 opacity-80 leading-tight">
+              当前运行的 <code class="px-1 py-0.5 rounded font-mono text-[11px]" :class="behindCount >= 5 ? 'bg-red-100 dark:bg-red-800/40' : 'bg-amber-100 dark:bg-amber-800/40'">{{ sysConfig?.commitId?.slice(0, 7) || '-' }}</code>
+              落后于最新 <code class="px-1 py-0.5 rounded font-mono text-[11px]" :class="behindCount >= 5 ? 'bg-red-100 dark:bg-red-800/40' : 'bg-amber-100 dark:bg-amber-800/40'">{{ commits[0]?.shortHash }}</code>
+              ，相差 <strong>{{ behindCount }}</strong> 次提交
+            </p>
+          </div>
+        </div>
+
+        <!-- 加载中 -->
+        <div v-if="commitsLoading && !commits.length" class="flex items-center justify-center py-12">
+          <UIcon name="i-svg-spinners-90-ring" class="w-6 h-6 text-green-500" />
+          <span class="ml-2 text-sm text-gray-400">加载提交记录中...</span>
+        </div>
+
+        <!-- 加载失败 -->
+        <div v-else-if="commitsError" class="flex flex-col items-center justify-center py-12 text-gray-400">
+          <UIcon name="i-heroicons-exclamation-triangle" class="w-10 h-10 mb-2 text-gray-300 dark:text-gray-600" />
+          <p class="text-sm">{{ commitsError }}</p>
+          <button
+            @click="loadCommits"
+            class="mt-3 px-4 py-1.5 text-xs rounded-lg bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-600 dark:text-gray-300 transition-colors"
+          >
+            重试
+          </button>
+        </div>
+
+        <!-- 提交列表 -->
+        <div v-else-if="commits.length" class="relative pl-6 max-h-[480px] overflow-y-auto commits-scrollbar">
+          <!-- 时间线竖线 -->
+          <div class="absolute left-[11px] top-2 bottom-2 w-0.5 bg-gradient-to-b from-green-400 via-blue-400 to-purple-400 rounded-full" />
+
+          <div
+            v-for="(commit, index) in commits"
+            :key="commit.hash"
+            class="relative pb-5 last:pb-0"
+          >
+            <!-- 时间线圆点 -->
+            <div class="absolute left-[-18px] top-1 w-3.5 h-3.5 rounded-full border-2 bg-white dark:bg-gray-800 z-10"
+              :class="[
+                index === 0
+                  ? 'border-green-400 shadow-sm shadow-green-400/30'
+                  : 'border-gray-300 dark:border-gray-600'
+              ]"
+            />
+
+            <div class="group">
+              <div class="flex items-start justify-between gap-3">
+                <div class="flex-1 min-w-0">
+                  <p class="text-sm font-medium text-gray-900 dark:text-white leading-snug break-words">
+                    {{ commit.message }}
+                  </p>
+                  <div class="flex items-center flex-wrap gap-x-3 gap-y-1 mt-1.5 text-xs text-gray-400 dark:text-gray-500">
+                    <code class="font-mono text-[11px] px-1.5 py-0.5 rounded bg-gray-100 dark:bg-gray-700/60 text-gray-500 dark:text-gray-400">
+                      {{ commit.shortHash }}
+                    </code>
+                    <span class="flex items-center space-x-1">
+                      <UIcon name="i-heroicons-user" class="w-3 h-3" />
+                      <span>{{ commit.author }}</span>
+                    </span>
+                    <span class="flex items-center space-x-1">
+                      <UIcon name="i-heroicons-calendar-days" class="w-3 h-3" />
+                      <span>{{ commit.date }}</span>
+                    </span>
+                  </div>
+                </div>
+                <span
+                  v-if="index === 0"
+                  class="flex-shrink-0 inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-green-50 text-green-600 dark:bg-green-900/30 dark:text-green-400"
+                >
+                  LATEST
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 暂无数据 -->
+        <div v-else class="flex flex-col items-center justify-center py-12 text-gray-400">
+          <UIcon name="i-heroicons-inbox" class="w-10 h-10 mb-2 text-gray-300 dark:text-gray-600" />
+          <p class="text-sm">暂无提交记录</p>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import type { SysConfigVO } from '~/types'
+import type { SysConfigVO, CommitListVO } from '~/types'
 import { useMyFetch } from '~/utils'
 import { toast } from 'vue-sonner'
 
@@ -160,6 +280,11 @@ const stats = ref({
 const trendLabels = ref<string[]>([])
 const trendData = ref<number[]>([])
 const siteTotalViews = ref<number>(0)
+
+const commits = ref<CommitListVO['commits']>([])
+const behindCount = ref(0)
+const commitsLoading = ref(false)
+const commitsError = ref('')
 
 // 词义化数字
 const formatNumber = (num: number): string => {
@@ -222,6 +347,22 @@ const statCards = computed(() => [
   },
 ])
 
+const loadCommits = async () => {
+  commitsLoading.value = true
+  commitsError.value = ''
+  try {
+    const result = await useMyFetch<CommitListVO>('/commit/list')
+    if (result) {
+      commits.value = result.commits || []
+      behindCount.value = result.behindCount || 0
+    }
+  } catch (e: any) {
+    commitsError.value = e.message || '获取提交记录失败'
+  } finally {
+    commitsLoading.value = false
+  }
+}
+
 onMounted(async () => {
   try {
     if (!sysConfig.value) {
@@ -263,9 +404,34 @@ onMounted(async () => {
     } catch (e) {
       console.error('获取用户统计失败', e)
     }
+
+    loadCommits()
   } catch (error) {
     console.error('加载仪表盘数据失败:', error)
     toast.error('加载数据失败')
   }
 })
 </script>
+
+<style scoped>
+.commits-scrollbar::-webkit-scrollbar {
+  width: 5px;
+}
+.commits-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+  border-radius: 10px;
+}
+.commits-scrollbar::-webkit-scrollbar-thumb {
+  background: linear-gradient(to bottom, #86efac, #60a5fa, #c084fc);
+  border-radius: 10px;
+}
+.commits-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(to bottom, #4ade80, #3b82f6, #a855f7);
+}
+
+/* Firefox 滚动条 */
+.commits-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: #60a5fa transparent;
+}
+</style>

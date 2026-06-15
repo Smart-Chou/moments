@@ -154,3 +154,18 @@ export type FileItem = {
     isUsed: boolean
     isS3: boolean
 }
+
+export type CommitVO = {
+    hash: string
+    shortHash: string
+    author: string
+    email: string
+    date: string
+    message: string
+}
+
+export type CommitListVO = {
+    commits: CommitVO[]
+    latestHash: string
+    behindCount: number
+}
