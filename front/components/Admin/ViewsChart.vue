@@ -1,5 +1,7 @@
 <template>
-  <Line :data="chartData" :options="chartOptions" />
+  <div class="w-full h-full">
+    <Line :data="chartData" :options="chartOptions" />
+  </div>
 </template>
 
 <script setup lang="ts">

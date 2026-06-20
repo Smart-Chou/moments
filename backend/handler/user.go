@@ -211,7 +211,12 @@ func (u UserHandler) Profile(c echo.Context) error {
 	context := c.(CustomContext)
 	currentUser := context.CurrentUser()
 	if currentUser == nil {
-		u.base.db.Select("username", "nickname", "slogan", "id", "avatarUrl", "coverUrl", "email").First(&currentUser)
+		u.base.db.Select("username", "nickname", "slogan", "id", "avatarUrl", "coverUrl", "email", "createdAt").First(&currentUser)
+	} else {
+		// 登录态下 context 中的用户对象未 select createdAt，需要重新查询补全
+		var fullUser db.User
+		u.base.db.Select("username", "nickname", "slogan", "id", "avatarUrl", "coverUrl", "email", "createdAt").First(&fullUser, currentUser.Id)
+		currentUser = &fullUser
 	}
 
 	return SuccessResp(c, currentUser)
