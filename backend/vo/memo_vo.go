@@ -22,6 +22,7 @@ type Music struct {
 	Api    string `json:"api,omitempty"`    //MetingJS的服务端API地址
 	Title  string `json:"title,omitempty"`  //音乐标题
 	Artist string `json:"artist,omitempty"` //艺术家/歌手
+	Lyrics string `json:"lyrics,omitempty"` //LRC格式歌词
 }
 
 type MemoExt struct {

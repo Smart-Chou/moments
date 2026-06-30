@@ -71,6 +71,13 @@
                   </template>
                   <UInput v-model="musicArtist" placeholder="输入歌手名称" size="sm"/>
                 </UFormGroup>
+
+                <UFormGroup label="歌词" :ui="{label:{base:'font-bold text-sm'}}">
+                  <template #hint>
+                    <div class="text-xs text-gray-400">支持 LRC 格式，播放时会自动滚动</div>
+                  </template>
+                  <UTextarea v-model="musicLyrics" placeholder="[00:00.00]歌词内容..." :rows="5" size="sm"/>
+                </UFormGroup>
               </div>
 
               <div v-if="uploadingAudio" class="space-y-2">
@@ -99,7 +106,8 @@
                       :type="isLocalAudio ? 'song' : type"
                       :api="isLocalAudio ? '' : api"
                       :title="musicTitle"
-                      :artist="musicArtist" />
+                      :artist="musicArtist"
+                      :lyrics="musicLyrics" />
       </div>
 
       <!-- 底部按钮 -->
@@ -123,7 +131,8 @@ const props = withDefaults(defineProps<MusicDTO>(), {
   type: "song" as MetingMusicType,
   api: "https://api.i-meto.com/meting/api?server=:server&type=:type&id=:id&r=:r",
   title: "",
-  artist: ""
+  artist: "",
+  lyrics: ""
 })
 
 const emit = defineEmits(['confirm'])
@@ -136,6 +145,7 @@ const type = ref<MetingMusicType>(props.type)
 const api = ref<string>(props.api)
 const musicTitle = ref<string>('')
 const musicArtist = ref<string>('')
+const musicLyrics = ref<string>('')
 const localMusicPath = ref<string>('')
 const uploadedAudioUrl = ref('')
 
@@ -167,6 +177,7 @@ watch(() => [props.id, props.server, props.type], () => {
   api.value = props.api || "https://api.i-meto.com/meting/api?server=:server&type=:type&id=:id&r=:r"
   musicTitle.value = props.title || ''
   musicArtist.value = props.artist || ''
+  musicLyrics.value = props.lyrics || ''
 }, { immediate: true })
 
 const previewing = ref(false)
@@ -215,7 +226,8 @@ const confirm = () => {
     type: isLocal ? 'song' : type.value,
     api: isLocal ? '' : api.value,
     title: musicTitle.value,
-    artist: musicArtist.value
+    artist: musicArtist.value,
+    lyrics: isLocal ? musicLyrics.value : ''
   })
   isOpen.value = false
 }
@@ -230,7 +242,8 @@ const reset = () => {
   localMusicPath.value = ""
   musicTitle.value = ""
   musicArtist.value = ""
-  emit('confirm', { id: "", server: "netease", type: "song", api: api.value, title: "", artist: "" })
+  musicLyrics.value = ""
+  emit('confirm', { id: "", server: "netease", type: "song", api: api.value, title: "", artist: "", lyrics: "" })
   isOpen.value = false
 }
 

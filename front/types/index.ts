@@ -130,7 +130,8 @@ export type MusicDTO = {
     type?: MetingMusicType,
     api?: string,
     title?: string,
-    artist?: string
+    artist?: string,
+    lyrics?: string
 }
 
 export type Video = {
