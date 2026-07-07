@@ -170,3 +170,28 @@ export type CommitListVO = {
     latestHash: string
     behindCount: number
 }
+
+export type PageVO = {
+    id: number
+    slug: string
+    title: string
+    content: string
+    coverUrl: string
+    description: string
+    status: number
+    sortOrder: number
+    ext?: string
+    createdAt: string
+    updatedAt: string
+}
+
+export type ProjectItem = {
+    id: number
+    name: string
+    icon?: string
+    url?: string
+    description?: string
+    sortOrder?: number
+    createdAt?: string
+    updatedAt?: string
+}

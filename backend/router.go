@@ -19,6 +19,7 @@ func setupRouter(injector do.Injector) {
 	tagHandler := handler.NewTagHandler(injector)
 	feedHandler := handler.NewFeedHandler(injector)
 	messageHandler := handler.NewMessageHandler(injector)
+	pageHandler := handler.NewPageHandler(injector)
 	e := do.MustInvoke[*echo.Echo](injector)
 	cfg := do.MustInvoke[*vo.AppConfig](injector)
 
@@ -117,6 +118,20 @@ func setupRouter(injector do.Injector) {
 	messageGroup.POST("/read-all", messageHandler.MarkAllMessagesAsRead)
 	messageGroup.DELETE("/delete", messageHandler.DeleteMessage)
 	messageGroup.DELETE("/delete-all", messageHandler.DeleteAllMessages)
+
+	pageGroup := apiGroup.Group("/page")
+	pageGroup.POST("/list", pageHandler.ListPublicPages)
+	pageGroup.POST("/adminList", pageHandler.ListPages)
+	pageGroup.POST("/get", pageHandler.GetPage)
+	pageGroup.POST("/getDetail", pageHandler.GetPageDetail)
+	pageGroup.POST("/save", pageHandler.SavePage)
+	pageGroup.POST("/delete", pageHandler.DeletePage)
+
+	projectHandler := handler.NewProjectHandler(injector)
+	projectGroup := apiGroup.Group("/project")
+	projectGroup.POST("/list", projectHandler.ListProjects)
+	projectGroup.POST("/save", projectHandler.SaveProject)
+	projectGroup.POST("/delete", projectHandler.DeleteProject)
 
 	if cfg.EnableSwagger {
 		e.GET("/swagger/*", echoSwagger.WrapHandler)

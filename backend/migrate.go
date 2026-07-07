@@ -60,6 +60,12 @@ func getMigrations(log zerolog.Logger) []*gormigrate.Migration {
 				return migrateInitStatFromMemo(tx, log)
 			},
 		},
+		{
+			ID: "20250707",
+			Migrate: func(tx *gorm.DB) error {
+				return migrateProjectsToOwnTable(tx, log)
+			},
+		},
 	}
 }
 
@@ -530,5 +536,75 @@ func migrateInitStatFromMemo(tx *gorm.DB, log zerolog.Logger) error {
 	}
 
 	log.Info().Msgf("迁移 Memo 表的 viewCount 到 Stat 表完成，成功迁移 %d 天的数据", successCount)
+	return nil
+}
+
+func migrateProjectsToOwnTable(tx *gorm.DB, log zerolog.Logger) error {
+	var count int64
+	tx.Model(&db.Project{}).Count(&count)
+	if count > 0 {
+		log.Info().Msg("Project 表已有数据，跳过项目迁移")
+		return nil
+	}
+
+	var pages []db.Page
+	if err := tx.Where("ext != ''").Find(&pages).Error; err != nil {
+		log.Error().Msgf("查询页面失败: %v", err)
+		return err
+	}
+
+	migrated := 0
+	for _, page := range pages {
+		if page.Ext == "" {
+			continue
+		}
+		var ext map[string]any
+		if err := json.Unmarshal([]byte(page.Ext), &ext); err != nil {
+			log.Warn().Msgf("页面 id:%d ext 不是标准 JSON: %s", page.Id, page.Ext)
+			continue
+		}
+		projects, ok := ext["projects"].([]any)
+		if !ok || len(projects) == 0 {
+			continue
+		}
+
+		for i, p := range projects {
+			projectMap, ok := p.(map[string]any)
+			if !ok {
+				continue
+			}
+			name, _ := projectMap["name"].(string)
+			if name == "" {
+				continue
+			}
+			url, _ := projectMap["url"].(string)
+			icon, _ := projectMap["icon"].(string)
+			description, _ := projectMap["description"].(string)
+			now := time.Now()
+			project := db.Project{
+				Name:        name,
+				Url:         url,
+				Icon:        icon,
+				Description: description,
+				SortOrder:   int32(i),
+				CreatedAt:   &now,
+				UpdatedAt:   &now,
+			}
+			if err := tx.Create(&project).Error; err != nil {
+				log.Error().Msgf("迁移项目失败: %v", err)
+				continue
+			}
+			migrated++
+		}
+
+		ext["projects"] = []any{}
+		newExt, _ := json.Marshal(ext)
+		page.Ext = string(newExt)
+		if err := tx.Save(&page).Error; err != nil {
+			log.Error().Msgf("清空页面 projects 失败: %v", err)
+		}
+	}
+
+	log.Info().Msgf("项目迁移完成，共迁移 %d 条", migrated)
 	return nil
 }

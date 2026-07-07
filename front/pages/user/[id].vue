@@ -5,24 +5,22 @@
     <div class="inline-flex bg-gray-100 dark:bg-gray-800 rounded-full p-1 shadow-sm">
       <button
         @click="activeTab = 'memos'"
-        class="px-6 py-2 rounded-full text-sm font-medium transition-all duration-300 flex items-center gap-2"
+        class="px-4 py-1.5 rounded-full text-sm font-medium transition-all duration-300 flex items-center gap-2"
         :class="{
-          'bg-white dark:bg-gray-700 text-blue-600 dark:text-blue-400 shadow-md': activeTab === 'memos',
+          'bg-white dark:bg-gray-700 shadow-sm': activeTab === 'memos',
           'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300': activeTab !== 'memos'
         }"
       >
-        <UIcon name="i-carbon-activity" class="text-base transition-transform duration-300" :class="{ 'scale-110': activeTab === 'memos' }" />
         动态
       </button>
       <button
         @click="activeTab = 'album'"
-        class="px-6 py-2 rounded-full text-sm font-medium transition-all duration-300 flex items-center gap-2"
+        class="px-4 py-1.5 rounded-full text-sm font-medium transition-all duration-300 flex items-center gap-2"
         :class="{
-          'bg-white dark:bg-gray-700 text-blue-600 dark:text-blue-400 shadow-md': activeTab === 'album',
+          'bg-white dark:bg-gray-700 shadow-sm': activeTab === 'album',
           'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300': activeTab !== 'album'
         }"
       >
-        <UIcon name="i-carbon-image" class="text-base transition-transform duration-300" :class="{ 'scale-110': activeTab === 'album' }" />
         相册
       </button>
     </div>
