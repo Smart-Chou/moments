@@ -231,6 +231,15 @@ func (f FileHandler) Clean(c echo.Context) error {
 		}
 	}
 
+	// memo local music
+	memoMusicFiles := make([]string, 0)
+	f.base.db.Model(&db.Memo{}).Where("ext->>'music.id' is not null and ext->>'music.id' != ''").Pluck("ext->>'music.id'", &memoMusicFiles)
+	for _, file := range memoMusicFiles {
+		if strings.HasPrefix(file, "/upload/") {
+			usedFiles = append(usedFiles, file)
+		}
+	}
+
 	// sys config favicon
 	if sysConfigVo.Favicon != "" && strings.HasPrefix(sysConfigVo.Favicon, "/upload/") {
 		usedFiles = append(usedFiles, sysConfigVo.Favicon)
@@ -335,6 +344,15 @@ func (f FileHandler) List(c echo.Context) error {
 	memoVideoFiles := make([]string, 0)
 	f.base.db.Model(&db.Memo{}).Where("ext->>'video.value' is not null and ext->>'video.value' != ''").Pluck("ext->>'video.value'", &memoVideoFiles)
 	for _, file := range memoVideoFiles {
+		if strings.HasPrefix(file, "/upload/") {
+			usedFilesMap[file] = true
+		}
+	}
+
+	// memo local music
+	memoMusicFiles := make([]string, 0)
+	f.base.db.Model(&db.Memo{}).Where("ext->>'music.id' is not null and ext->>'music.id' != ''").Pluck("ext->>'music.id'", &memoMusicFiles)
+	for _, file := range memoMusicFiles {
 		if strings.HasPrefix(file, "/upload/") {
 			usedFilesMap[file] = true
 		}
