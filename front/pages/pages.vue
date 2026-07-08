@@ -31,25 +31,22 @@
           <div v-if="loaded && pages.length === 0" class="text-center py-20 text-gray-400 text-sm">
             暂无页面
           </div>
-          <div v-else-if="pages.length > 0" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div v-else-if="pages.length > 0" class="grid grid-cols-1 sm:grid-cols-2 gap-5">
             <NuxtLink
               v-for="page in pages"
               :key="page.id"
               :to="`/${page.slug}`"
-              class="group relative flex items-start gap-3 p-4 rounded-xl border border-gray-100 dark:border-neutral-800 bg-white dark:bg-neutral-900 hover:border-gray-200 dark:hover:border-neutral-700 transition-colors"
+              class="group relative flex flex-col rounded-xl border border-gray-100 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-5 hover:shadow-lg hover:shadow-gray-200/50 dark:hover:shadow-black/20 hover:border-gray-200 dark:hover:border-neutral-700 transition-all duration-300"
             >
-              <div class="w-9 h-9 rounded-lg bg-gray-100 dark:bg-neutral-800 flex items-center justify-center shrink-0">
-                <UIcon name="i-heroicons-document-text" class="w-4 h-4 text-gray-600 dark:text-gray-400" />
-              </div>
-              <div class="min-w-0 flex-1 pr-5">
-                <h3 class="text-[15px] font-medium text-gray-900 dark:text-white truncate">
+              <div class="flex-1 min-w-0 pr-5">
+                <h3 class="text-base font-medium text-gray-900 dark:text-white truncate">
                   {{ page.title }}
                 </h3>
-                <p v-if="page.description" class="text-sm text-gray-500 dark:text-gray-400 mt-1 line-clamp-2">
+                <p v-if="page.description" class="text-sm text-gray-500 dark:text-gray-400 mt-2 line-clamp-2">
                   {{ page.description }}
                 </p>
               </div>
-              <UIcon name="i-heroicons-arrow-up-right" class="absolute top-3 right-3 w-3.5 h-3.5 text-gray-300 dark:text-gray-600 opacity-0 group-hover:opacity-100 transition-opacity" />
+              <UIcon name="i-heroicons-arrow-up-right" class="absolute top-4 right-4 w-4 h-4 text-gray-300 dark:text-gray-600 opacity-0 group-hover:opacity-100 transition-all duration-300 translate-y-1 group-hover:translate-y-0" />
             </NuxtLink>
           </div>
         </section>
@@ -58,26 +55,41 @@
           <div v-if="loaded && projects.length === 0" class="text-center py-20 text-gray-400 text-sm">
             暂无项目
           </div>
-          <div v-else-if="projects.length > 0" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div v-else-if="projects.length > 0" class="grid grid-cols-1 sm:grid-cols-2 gap-5">
             <a
-              v-for="(project, index) in projects"
+              v-for="project in projects"
               :key="project.id"
               :href="project.url || '#'"
               target="_blank"
-              class="group relative flex items-start gap-3 p-4 rounded-xl border border-gray-100 dark:border-neutral-800 bg-white dark:bg-neutral-900 hover:border-gray-200 dark:hover:border-neutral-700 transition-colors"
+              class="group flex flex-col rounded-xl border border-gray-100 dark:border-neutral-800 bg-white dark:bg-neutral-900 overflow-hidden hover:shadow-lg hover:shadow-gray-200/50 dark:hover:shadow-black/20 hover:border-gray-200 dark:hover:border-neutral-700 transition-all duration-300"
             >
-              <div class="w-9 h-9 rounded-lg bg-gray-100 dark:bg-neutral-800 flex items-center justify-center shrink-0">
-                <UIcon :name="project.icon || defaultProjectIcon(index)" class="w-4 h-4 text-gray-600 dark:text-gray-400" />
+              <div class="relative aspect-[16/9] overflow-hidden bg-gray-50 dark:bg-neutral-800">
+                <img
+                  v-if="project.coverUrl"
+                  :src="project.coverUrl"
+                  :alt="project.name"
+                  class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                />
+                <div
+                  v-else
+                  class="absolute inset-0 flex flex-col items-center justify-center"
+                >
+                  <div class="w-12 h-12 rounded-full bg-gray-100 dark:bg-neutral-700 flex items-center justify-center">
+                    <UIcon name="i-heroicons-photo" class="w-5 h-5 text-gray-400 dark:text-gray-500" />
+                  </div>
+                  <span class="text-xs text-gray-400 dark:text-gray-500 mt-2">暂无封面</span>
+                </div>
+                <div class="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+                <UIcon name="i-heroicons-arrow-up-right" class="absolute top-3 right-3 w-4 h-4 text-white drop-shadow-md opacity-0 group-hover:opacity-100 transition-all duration-300 translate-y-1 group-hover:translate-y-0" />
               </div>
-              <div class="min-w-0 flex-1 pr-5">
+              <div class="p-4 flex flex-col flex-1">
                 <h3 class="text-[15px] font-medium text-gray-900 dark:text-white truncate">
                   {{ project.name }}
                 </h3>
-                <p v-if="project.description" class="text-sm text-gray-500 dark:text-gray-400 mt-1 line-clamp-2">
+                <p v-if="project.description" class="text-sm text-gray-500 dark:text-gray-400 mt-2 line-clamp-2 flex-1">
                   {{ project.description }}
                 </p>
               </div>
-              <UIcon name="i-heroicons-arrow-up-right" class="absolute top-3 right-3 w-3.5 h-3.5 text-gray-300 dark:text-gray-600 opacity-0 group-hover:opacity-100 transition-opacity" />
             </a>
           </div>
         </section>
@@ -133,19 +145,6 @@ const projects = ref<ProjectItem[]>([])
 const friends = ref<Friend[]>([])
 const userProfile = ref<UserVO | null>(null)
 const loaded = ref(false)
-
-const defaultProjectIcons = [
-  'i-heroicons-cube',
-  'i-heroicons-code-bracket',
-  'i-heroicons-command-line',
-  'i-heroicons-cpu-chip',
-  'i-heroicons-globe-alt',
-  'i-heroicons-rocket-launch',
-  'i-heroicons-bolt',
-  'i-heroicons-puzzle-piece',
-]
-
-const defaultProjectIcon = (index: number) => defaultProjectIcons[index % defaultProjectIcons.length]
 
 const loadData = async () => {
   try {

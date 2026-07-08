@@ -25,6 +25,11 @@ func Sha256(reader io.Reader) (string, error) {
 	return hex.EncodeToString(hash.Sum(nil)), nil
 }
 
+func Sha256Bytes(data []byte) string {
+	hash := sha256.Sum256(data)
+	return hex.EncodeToString(hash[:])
+}
+
 func GetFileList(dir string) ([]string, error) {
 	var fileList []string
 

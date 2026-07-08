@@ -126,6 +126,28 @@ func (f FileHandler) Upload(c echo.Context) error {
 	return SuccessResp(c, result)
 }
 
+// SaveUploadFile 将二进制数据保存到上传目录，按 hash 命名，返回 /upload/ 路径
+func SaveUploadFile(uploadDir string, data []byte, ext string) (string, error) {
+	if err := os.MkdirAll(uploadDir, 0755); err != nil {
+		return "", err
+	}
+
+	sha256 := fs_util.Sha256Bytes(data)
+	filename := fmt.Sprintf("%s%s", sha256, ext)
+	filePath := path.Join(uploadDir, filename)
+	url := "/upload/" + filename
+
+	if fs_util.Exists(filePath) {
+		return url, nil
+	}
+
+	if err := os.WriteFile(filePath, data, 0644); err != nil {
+		return "", err
+	}
+
+	return url, nil
+}
+
 func (f FileHandler) Exist(c echo.Context) error {
 	filename := c.QueryParam("filename")
 	if strings.Contains(filename, "..") || strings.HasPrefix(filename, "/") {
@@ -235,6 +257,15 @@ func (f FileHandler) Clean(c echo.Context) error {
 	memoMusicFiles := make([]string, 0)
 	f.base.db.Model(&db.Memo{}).Where("ext->>'music.id' is not null and ext->>'music.id' != ''").Pluck("ext->>'music.id'", &memoMusicFiles)
 	for _, file := range memoMusicFiles {
+		if strings.HasPrefix(file, "/upload/") {
+			usedFiles = append(usedFiles, file)
+		}
+	}
+
+	// project cover url
+	projectCoverFiles := make([]string, 0)
+	f.base.db.Model(&db.Project{}).Where("coverUrl is not null and coverUrl != ''").Pluck("coverUrl", &projectCoverFiles)
+	for _, file := range projectCoverFiles {
 		if strings.HasPrefix(file, "/upload/") {
 			usedFiles = append(usedFiles, file)
 		}
@@ -353,6 +384,15 @@ func (f FileHandler) List(c echo.Context) error {
 	memoMusicFiles := make([]string, 0)
 	f.base.db.Model(&db.Memo{}).Where("ext->>'music.id' is not null and ext->>'music.id' != ''").Pluck("ext->>'music.id'", &memoMusicFiles)
 	for _, file := range memoMusicFiles {
+		if strings.HasPrefix(file, "/upload/") {
+			usedFilesMap[file] = true
+		}
+	}
+
+	// project cover url
+	projectCoverFiles := make([]string, 0)
+	f.base.db.Model(&db.Project{}).Where("coverUrl is not null and coverUrl != ''").Pluck("coverUrl", &projectCoverFiles)
+	for _, file := range projectCoverFiles {
 		if strings.HasPrefix(file, "/upload/") {
 			usedFilesMap[file] = true
 		}

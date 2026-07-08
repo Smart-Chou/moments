@@ -578,13 +578,13 @@ func migrateProjectsToOwnTable(tx *gorm.DB, log zerolog.Logger) error {
 				continue
 			}
 			url, _ := projectMap["url"].(string)
-			icon, _ := projectMap["icon"].(string)
+			coverUrl, _ := projectMap["coverUrl"].(string)
 			description, _ := projectMap["description"].(string)
 			now := time.Now()
 			project := db.Project{
 				Name:        name,
 				Url:         url,
-				Icon:        icon,
+				CoverUrl:    coverUrl,
 				Description: description,
 				SortOrder:   int32(i),
 				CreatedAt:   &now,

@@ -188,8 +188,8 @@ export type PageVO = {
 export type ProjectItem = {
     id: number
     name: string
-    icon?: string
     url?: string
+    coverUrl?: string
     description?: string
     sortOrder?: number
     createdAt?: string

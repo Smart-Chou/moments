@@ -126,7 +126,7 @@
     <div v-else-if="activeTab === 'projects'" class="bg-white dark:bg-gray-800 rounded-xl border border-gray-100 dark:border-gray-700 divide-y divide-gray-100 dark:divide-gray-700">
       <div v-if="projects.length === 0" class="py-16 text-center">
         <div class="w-12 h-12 rounded-full bg-gray-100 dark:bg-gray-700 flex items-center justify-center mx-auto mb-3">
-          <UIcon name="i-heroicons-cube" class="w-6 h-6 text-gray-400" />
+          <UIcon name="i-heroicons-photo" class="w-6 h-6 text-gray-400" />
         </div>
         <p class="text-gray-500 dark:text-gray-400 text-sm">暂无项目</p>
       </div>
@@ -136,8 +136,14 @@
         :key="project.id"
         class="flex items-center gap-4 px-4 py-3 hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors"
       >
-        <div class="w-9 h-9 rounded-lg bg-[#07C160]/10 flex items-center justify-center shrink-0">
-          <UIcon :name="project.icon || 'i-heroicons-cube'" class="w-4 h-4 text-[#07C160]" />
+        <img
+          v-if="project.coverUrl"
+          :src="project.coverUrl"
+          :alt="project.name"
+          class="w-12 h-12 rounded-lg object-cover shrink-0 bg-gray-100 dark:bg-neutral-800"
+        />
+        <div v-else class="w-12 h-12 rounded-lg bg-gray-100 dark:bg-neutral-800 flex items-center justify-center shrink-0">
+          <UIcon name="i-heroicons-photo" class="w-4 h-4 text-gray-400" />
         </div>
 
         <div class="flex-1 min-w-0">
@@ -360,16 +366,72 @@
         <UButton
           @click="saveProject"
           size="sm"
+          :loading="projectSaving || screenshotLoading"
+          :disabled="projectSaving || screenshotLoading"
           class="bg-[#07C160] hover:bg-[#06ad56] text-white"
         >
-          保存
+          {{ screenshotLoading ? '获取截图中...' : '保存' }}
         </UButton>
       </div>
 
       <div class="h-[calc(100vh-57px)] overflow-y-auto p-4 space-y-4">
         <UInput v-model="projectForm.name" placeholder="项目名称" size="lg" />
         <UInput v-model="projectForm.url" placeholder="项目链接" size="lg" />
-        <UInput v-model="projectForm.icon" placeholder="图标（可选）" size="lg" />
+        <div>
+          <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">封面</label>
+          <div class="flex items-center gap-4">
+            <div class="relative shrink-0">
+              <img
+                v-if="projectForm.coverUrl"
+                :src="projectForm.coverUrl"
+                class="w-20 h-20 rounded-lg object-cover bg-gray-100 dark:bg-neutral-800 ring-2 ring-gray-100 dark:ring-gray-700"
+              />
+              <div
+                v-else
+                class="w-20 h-20 rounded-lg bg-gray-100 dark:bg-neutral-800 ring-2 ring-gray-100 dark:ring-gray-700 flex items-center justify-center"
+              >
+                <UIcon name="i-heroicons-photo" class="w-6 h-6 text-gray-400" />
+              </div>
+              <button
+                type="button"
+                @click="projectCoverInput?.click()"
+                class="absolute -bottom-1.5 -right-1.5 w-7 h-7 rounded-full bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 flex items-center justify-center text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 shadow-sm transition-colors"
+              >
+                <UIcon name="i-heroicons-camera" class="w-3.5 h-3.5" />
+              </button>
+            </div>
+            <div class="flex-1 min-w-0">
+              <input
+                ref="projectCoverInput"
+                type="file"
+                accept="image/*"
+                class="hidden"
+                @change="handleProjectCoverUpload"
+              />
+              <UInput
+                v-model="projectForm.coverUrl"
+                placeholder="输入封面地址，或点击上传"
+                size="md"
+              />
+              <div class="mt-2 flex items-center gap-2">
+                <UButton
+                  v-if="!projectForm.coverUrl && projectForm.url.trim()"
+                  type="button"
+                  size="2xs"
+                  variant="soft"
+                  color="gray"
+                  :loading="screenshotLoading"
+                  :disabled="screenshotLoading"
+                  @click="autoFetchScreenshot"
+                >
+                  <UIcon name="i-heroicons-globe-alt" class="w-3.5 h-3.5 mr-1" />
+                  自动获取截图
+                </UButton>
+                <p class="text-xs text-gray-400 dark:text-gray-500">建议 16:9 或 4:3</p>
+              </div>
+            </div>
+          </div>
+        </div>
         <UInput v-model.number="projectForm.sortOrder" type="number" placeholder="排序（可选）" size="lg" />
         <div>
           <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">描述</label>
@@ -513,15 +575,17 @@ const activeTab = ref<'pages' | 'projects' | 'friends'>('pages')
 
 const showProjectModal = ref(false)
 const projectSaving = ref(false)
+const screenshotLoading = ref(false)
 const projects = ref<ProjectItem[]>([])
 const editingProject = ref<ProjectItem | null>(null)
 const deletingProject = ref<ProjectItem | null>(null)
+const projectCoverInput = ref<HTMLInputElement | null>(null)
 
 const projectForm = reactive({
   id: 0,
   name: '',
   url: '',
-  icon: '',
+  coverUrl: '',
   description: '',
   sortOrder: 0,
 })
@@ -699,7 +763,7 @@ const openProjectModal = () => {
     id: 0,
     name: '',
     url: '',
-    icon: '',
+    coverUrl: '',
     description: '',
     sortOrder: 0,
   })
@@ -712,7 +776,7 @@ const editProject = (item: ProjectItem) => {
     id: item.id,
     name: item.name,
     url: item.url || '',
-    icon: item.icon || '',
+    coverUrl: item.coverUrl || '',
     description: item.description || '',
     sortOrder: item.sortOrder || 0,
   })
@@ -742,6 +806,30 @@ const deleteProject = async () => {
   }
 }
 
+const fetchProjectScreenshot = async (url: string) => {
+  const res = await useMyFetch<{ url: string }>('/project/screenshot', { url }, 'POST')
+  return res?.url || ''
+}
+
+const autoFetchScreenshot = async () => {
+  if (!projectForm.url.trim()) {
+    toast.warning('请先填写项目链接')
+    return
+  }
+  screenshotLoading.value = true
+  try {
+    const screenshotUrl = await fetchProjectScreenshot(projectForm.url.trim())
+    if (screenshotUrl) {
+      projectForm.coverUrl = screenshotUrl
+      toast.success('已获取首页截图')
+    }
+  } catch (e: any) {
+    toast.error(e.message || '获取截图失败，请手动上传封面')
+  } finally {
+    screenshotLoading.value = false
+  }
+}
+
 const saveProject = async () => {
   if (!projectForm.name.trim()) {
     toast.warning('请输入项目名称')
@@ -750,11 +838,27 @@ const saveProject = async () => {
 
   projectSaving.value = true
   try {
+    // 新增项目且未上传封面、填写了网址时，自动获取首页截图
+    if (!editingProject.value && !projectForm.coverUrl && projectForm.url.trim()) {
+      screenshotLoading.value = true
+      try {
+        const screenshotUrl = await fetchProjectScreenshot(projectForm.url.trim())
+        if (screenshotUrl) {
+          projectForm.coverUrl = screenshotUrl
+          toast.success('已自动获取首页截图')
+        }
+      } catch (e: any) {
+        toast.warning(e.message || '自动获取截图失败，请手动上传封面')
+      } finally {
+        screenshotLoading.value = false
+      }
+    }
+
     await useMyFetch('/project/save', {
       id: projectForm.id || undefined,
       name: projectForm.name,
       url: projectForm.url,
-      icon: projectForm.icon,
+      coverUrl: projectForm.coverUrl,
       description: projectForm.description,
       sortOrder: Number(projectForm.sortOrder) || 0,
     })
@@ -860,6 +964,32 @@ const saveFriend = async () => {
     await loadFriends()
   } catch (e: any) {
     toast.error(e.message || '保存失败')
+  }
+}
+
+const handleProjectCoverUpload = async (e: Event) => {
+  const target = e.target as HTMLInputElement
+  const files = target.files
+  if (!files || files.length === 0) return
+
+  for (let i = 0; i < files.length; i++) {
+    if (files[i].type.indexOf('image') < 0) {
+      toast.error('只能上传图片')
+      target.value = ''
+      return
+    }
+  }
+
+  try {
+    const result = await useUpload(files)
+    if (result && result.length > 0) {
+      projectForm.coverUrl = result[0]
+      toast.success('封面上传成功')
+    }
+  } catch (e: any) {
+    toast.error(e.message || '上传失败')
+  } finally {
+    target.value = ''
   }
 }
 
