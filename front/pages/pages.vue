@@ -115,22 +115,27 @@
               :key="friend.id"
               :href="friend.url"
               target="_blank"
-              class="group relative flex items-center gap-3 p-4 rounded-xl border border-gray-100 dark:border-neutral-800 bg-white dark:bg-neutral-900 hover:border-gray-200 dark:hover:border-neutral-700 transition-colors"
+              class="group relative flex items-center gap-4 rounded-xl border border-gray-100 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-4 pr-5 overflow-hidden hover:shadow-lg hover:shadow-gray-200/50 dark:hover:shadow-black/20 hover:border-gray-200 dark:hover:border-neutral-700 transition-all duration-300"
             >
-              <img
-                :src="friend.icon"
-                :alt="friend.name"
-                class="w-9 h-9 rounded-full object-cover shrink-0 bg-gray-100 dark:bg-neutral-800"
-              />
-              <div class="min-w-0 flex-1 pr-5">
-                <h3 class="text-[15px] font-medium text-gray-900 dark:text-white truncate">
+              <div class="relative shrink-0">
+                <img
+                  :src="friend.icon"
+                  :alt="friend.name"
+                  class="w-12 h-12 rounded-xl object-cover bg-gray-100 dark:bg-neutral-800 shadow-md ring-[3px] ring-white dark:ring-neutral-900 group-hover:scale-110 transition-transform duration-300"
+                />
+              </div>
+              <div class="flex-1 min-w-0">
+                <h3 class="text-sm font-semibold text-gray-900 dark:text-white truncate group-hover:text-amber-500 transition-colors duration-300">
                   {{ friend.name }}
                 </h3>
-                <p v-if="friend.desc" class="text-sm text-gray-500 dark:text-gray-400 mt-0.5 line-clamp-1">
+                <p class="text-[11px] text-gray-400 dark:text-gray-500 mt-0.5 font-medium">
+                  {{ getHost(friend.url) }}
+                </p>
+                <p v-if="friend.desc" class="text-xs text-gray-500 dark:text-gray-400 mt-1.5 line-clamp-1">
                   {{ friend.desc }}
                 </p>
               </div>
-              <UIcon name="i-heroicons-arrow-up-right" class="absolute top-3 right-3 w-3.5 h-3.5 text-gray-300 dark:text-gray-600 opacity-0 group-hover:opacity-100 transition-opacity" />
+              <UIcon name="i-heroicons-arrow-up-right" class="w-4 h-4 text-gray-300 dark:text-gray-600 group-hover:text-amber-500 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all duration-300 shrink-0" />
             </a>
           </div>
         </section>
@@ -179,6 +184,16 @@ const loadData = async () => {
     friends.value = []
   } finally {
     loaded.value = true
+  }
+}
+
+const getHost = (url?: string) => {
+  if (!url) return ''
+  try {
+    const host = new URL(url).hostname
+    return host.replace(/^www\./, '')
+  } catch {
+    return url
   }
 }
 
