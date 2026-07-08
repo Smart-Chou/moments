@@ -31,22 +31,33 @@
           <div v-if="loaded && pages.length === 0" class="text-center py-20 text-gray-400 text-sm">
             暂无页面
           </div>
-          <div v-else-if="pages.length > 0" class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          <div v-else-if="pages.length > 0" class="flex flex-col gap-4">
             <NuxtLink
               v-for="page in pages"
               :key="page.id"
               :to="`/${page.slug}`"
-              class="group relative flex flex-col rounded-xl border border-gray-100 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-5 hover:shadow-lg hover:shadow-gray-200/50 dark:hover:shadow-black/20 hover:border-gray-200 dark:hover:border-neutral-700 transition-all duration-300"
+              class="group relative flex items-center gap-5 rounded-2xl border border-gray-100 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-6 pr-7 overflow-hidden hover:shadow-xl hover:shadow-gray-200/60 dark:hover:shadow-black/30 hover:border-gray-200 dark:hover:border-neutral-700 hover:-translate-y-0.5 transition-all duration-300"
             >
-              <div class="flex-1 min-w-0 pr-5">
-                <h3 class="text-base font-medium text-gray-900 dark:text-white truncate">
+              <div class="absolute left-0 top-0 bottom-0 w-1 bg-gradient-to-b from-[#07C160] to-[#05a350] opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+              <div class="flex-1 min-w-0">
+                <h3 class="text-lg font-semibold text-gray-900 dark:text-white group-hover:text-[#07C160] transition-colors duration-300">
                   {{ page.title }}
                 </h3>
-                <p v-if="page.description" class="text-sm text-gray-500 dark:text-gray-400 mt-2 line-clamp-2">
+                <p v-if="page.description" class="text-sm text-gray-500 dark:text-gray-400 mt-1.5 line-clamp-1">
                   {{ page.description }}
                 </p>
+                <p v-else class="text-sm text-gray-400 dark:text-gray-500 mt-1.5">
+                  点击进入页面
+                </p>
               </div>
-              <UIcon name="i-heroicons-arrow-up-right" class="absolute top-4 right-4 w-4 h-4 text-gray-300 dark:text-gray-600 opacity-0 group-hover:opacity-100 transition-all duration-300 translate-y-1 group-hover:translate-y-0" />
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="text-sm font-medium text-gray-400 dark:text-gray-500 opacity-0 group-hover:opacity-100 transition-all duration-300 -translate-x-2 group-hover:translate-x-0">
+                  进入
+                </span>
+                <div class="w-10 h-10 rounded-full bg-gray-100 dark:bg-neutral-800 flex items-center justify-center group-hover:bg-[#07C160] transition-colors duration-300">
+                  <UIcon name="i-heroicons-arrow-right" class="w-5 h-5 text-gray-400 dark:text-gray-500 group-hover:text-white transition-colors duration-300" />
+                </div>
+              </div>
             </NuxtLink>
           </div>
         </section>
