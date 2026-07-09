@@ -33,6 +33,7 @@ export type CommentVO = {
     createdAt: string
     updatedAt: string
     memoId: number
+    pageId: number
     author: number
     email?: string
     avatarUrl?: string
@@ -180,6 +181,7 @@ export type PageVO = {
     description: string
     status: number
     sortOrder: number
+    enableComment: boolean
     ext?: string
     createdAt: string
     updatedAt: string

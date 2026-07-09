@@ -89,6 +89,12 @@
             >
               {{ page.status === 1 ? '已发布' : '草稿' }}
             </span>
+            <span
+              v-if="page.enableComment"
+              class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium shrink-0 bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400"
+            >
+              评论
+            </span>
           </div>
           <div class="flex items-center gap-2 mt-1">
             <code class="text-xs text-gray-500 dark:text-gray-400 font-mono">/{{ page.slug }}</code>
@@ -343,6 +349,13 @@
             </label>
             <UInput v-model.number="formState.sortOrder" type="number" placeholder="0" size="md" />
           </div>
+        </div>
+
+        <div class="flex items-center justify-between">
+          <label class="text-sm font-medium text-gray-700 dark:text-gray-300">
+            开启评论
+          </label>
+          <UToggle v-model="formState.enableComment" color="primary" />
         </div>
 
       </div>
@@ -607,6 +620,7 @@ const formState = reactive({
   description: '',
   status: 1,
   sortOrder: 0,
+  enableComment: false,
 })
 
 const renderedPreview = computed(() => {
@@ -641,6 +655,7 @@ const openCreateModal = () => {
     description: '',
     status: 1,
     sortOrder: 0,
+    enableComment: false,
   })
   showPreview.value = false
   showModal.value = true
@@ -656,6 +671,7 @@ const editPage = (page: PageVO) => {
     description: page.description,
     status: page.status,
     sortOrder: page.sortOrder,
+    enableComment: page.enableComment,
   })
   showPreview.value = false
   showModal.value = true
@@ -680,6 +696,7 @@ const savePage = async () => {
       description: formState.description,
       status: formState.status,
       sortOrder: formState.sortOrder,
+      enableComment: formState.enableComment,
       ext: editingPage.value?.ext || '',
     })
     if (res) {

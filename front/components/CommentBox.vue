@@ -131,8 +131,9 @@ import { getGuestId } from "~/utils"
 
 const props = defineProps<{
   commentId: number
-  memoId: number
-  memoUserId: number
+  memoId?: number
+  pageId?: number
+  memoUserId?: number
   replyTo?: string
   replyEmail?: string
   isDetailPage?: boolean
@@ -142,7 +143,8 @@ const emit = defineEmits<{
   (e: 'commented'): void
 }>()
 
-const pid = computed(() => `${props.memoId}#${props.commentId}`)
+const targetId = computed(() => props.pageId || props.memoId || 0)
+const pid = computed(() => `${targetId.value}#${props.commentId}`)
 const global = useGlobalState()
 const localCommentUserinfo = useStorage('localCommentUserinfo', {
   username: "",
@@ -211,7 +213,8 @@ const textareaUiMobile = computed(() => {
 
 const state = reactive({
   content: "",
-  memoId: props.memoId,
+  memoId: props.memoId || 0,
+  pageId: props.pageId || 0,
   replyTo: props.replyTo || '',
   replyEmail: props.replyEmail || '',
   username: localCommentUserinfo.value.username,
@@ -226,6 +229,14 @@ watch(() => props.replyTo, (newVal) => {
 watch(() => props.replyEmail, (newVal) => {
   state.replyEmail = newVal || ''
 })
+
+watch(localCommentUserinfo, (newVal) => {
+  if (!global.value.userinfo.token) {
+    state.username = newVal.username
+    state.website = newVal.website
+    state.email = newVal.email
+  }
+}, { deep: true })
 
 const focusInput = () => {
   const mobileEl = textareaRefMobile.value?.$el?.querySelector('textarea')
@@ -275,20 +286,23 @@ const doComment = async (token?: string) => {
   
   await useMyFetch(`/comment/add`, { ...state, token, guestId: guestId })
   toast.success("评论成功!")
-  
+
   if (!isDetailPage.value) {
     currentCommentBox.value = ''
   }
-  
+
   state.content = ''
   emojiShow.value = false
-  memoChangedEvent.emit(props.memoId)
-  
-  if (global.value.userinfo.id !== props.memoUserId) {
-    messageChangedEvent.emit(1)
+
+  if (props.pageId) {
+    emit('commented')
+  } else if (props.memoId) {
+    memoChangedEvent.emit(props.memoId)
+    if (global.value.userinfo.id !== props.memoUserId) {
+      messageChangedEvent.emit(1)
+    }
+    emit('commented')
   }
-  
-  emit('commented')
 }
 
 const toggleEmoji = () => {

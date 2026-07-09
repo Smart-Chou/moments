@@ -24,6 +24,7 @@ func Auth(injector do.Injector) echo.MiddlewareFunc {
 		"/api/user/profileById/",
 		"/api/sysConfig/get",
 		"/api/comment/add",
+		"/api/comment/pageList",
 		"/api/memo/get",
 		"/api/memo/view",
 		"/api/friend/list",

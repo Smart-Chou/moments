@@ -19,18 +19,26 @@
     <span class="mr-1">:</span>
     <span class="cursor-pointer inline break-all" @click="toggle" v-html="renderedContent"></span>
     <span class="text-xs text-gray-400 ml-2 hidden sm:inline-block">{{$dayjs(props.comment.createdAt).fromNow()}}</span>
-    <span class="text-xs text-gray-400 ml-2 inline-flex" v-if="(global.userinfo.id === props.memoUserId || global.userinfo.id === 1) && props.isDetailPage">
+    <span class="text-xs text-gray-400 ml-2 inline-flex" v-if="canDelete && props.isDetailPage">
       <Confirm @ok="removeComment">
         <UIcon name="i-carbon-trash-can" class="cursor-pointer text-red-400"/>
       </Confirm>
     </span>
     
   </div>
-  <CommentBox :memo-id="props.memoId" :reply-to="props.comment.username" :comment-id="props.comment.id" :reply-email="props.comment.email" :memo-user-id="props.memoUserId"/>
+  <CommentBox
+      :memo-id="props.memoId"
+      :page-id="props.pageId"
+      :reply-to="props.comment.username"
+      :comment-id="props.comment.id"
+      :reply-email="props.comment.email"
+      :memo-user-id="props.memoUserId"
+      @commented="onNestedCommented"
+    />
 </template>
 
 <script setup lang="ts">
-import type {CommentVO, UserVO} from "~/types";
+import type {CommentVO} from "~/types";
 import CommentBox from "~/components/CommentBox.vue";
 import {toast} from "vue-sonner";
 import {memoChangedEvent, messageChangedEvent} from "~/event";
@@ -39,30 +47,56 @@ import { md } from "~/utils";
 
 const global = useGlobalState()
 const currentCommentBox = useState('currentCommentBox')
+const props = defineProps<{
+  comment: CommentVO
+  memoId?: number
+  pageId?: number
+  memoUserId?: number
+  isDetailPage?: boolean
+}>()
+
+const emit = defineEmits<{
+  (e: 'commented'): void
+}>()
+
+const targetId = computed(() => props.pageId || props.memoId || 0)
 const toggle = () => {
-  const value = props.memoId + '#' + props.comment.id
+  const value = targetId.value + '#' + props.comment.id
   if (currentCommentBox.value === value) {
     currentCommentBox.value = ''
     return
   }
   currentCommentBox.value = value
 }
-const props = defineProps<{
-  comment: CommentVO
-  memoId: number
-  memoUserId: number
-  isDetailPage?: boolean
-}>()
 
 // 渲染评论内容，支持表情包
 const renderedContent = md.renderInline(props.comment.content || '')
 
+const canDelete = computed(() => {
+  if (props.pageId) {
+    return global.value.userinfo.id === 1
+  }
+  return global.value.userinfo.id === props.memoUserId || global.value.userinfo.id === 1
+})
+
+const onNestedCommented = () => {
+  if (props.pageId) {
+    emit('commented')
+  } else if (props.memoId) {
+    memoChangedEvent.emit(props.memoId)
+  }
+}
+
 const removeComment = async () => {
   await useMyFetch('/comment/remove?id=' + props.comment.id)
   toast.success("删除成功!")
-  memoChangedEvent.emit(props.memoId)
-  if (global.value.userinfo.id !== props.comment.author) {
-    messageChangedEvent.emit(-1)
+  if (props.pageId) {
+    emit('commented')
+  } else if (props.memoId) {
+    memoChangedEvent.emit(props.memoId)
+    if (global.value.userinfo.id !== props.comment.author) {
+      messageChangedEvent.emit(-1)
+    }
   }
 }
 const formatWebsite = (website: string) => {
