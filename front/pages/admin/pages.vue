@@ -366,11 +366,11 @@
         <UButton
           @click="saveProject"
           size="sm"
-          :loading="projectSaving || screenshotLoading"
-          :disabled="projectSaving || screenshotLoading"
+          :loading="projectSaving"
+          :disabled="projectSaving"
           class="bg-[#07C160] hover:bg-[#06ad56] text-white"
         >
-          {{ screenshotLoading ? '获取截图中...' : '保存' }}
+          保存
         </UButton>
       </div>
 
@@ -413,22 +413,7 @@
                 placeholder="输入封面地址，或点击上传"
                 size="md"
               />
-              <div class="mt-2 flex items-center gap-2">
-                <UButton
-                  v-if="!projectForm.coverUrl && projectForm.url.trim()"
-                  type="button"
-                  size="2xs"
-                  variant="soft"
-                  color="gray"
-                  :loading="screenshotLoading"
-                  :disabled="screenshotLoading"
-                  @click="autoFetchScreenshot"
-                >
-                  <UIcon name="i-heroicons-globe-alt" class="w-3.5 h-3.5 mr-1" />
-                  自动获取截图
-                </UButton>
-                <p class="text-xs text-gray-400 dark:text-gray-500">建议 16:9 或 4:3</p>
-              </div>
+              <p class="mt-2 text-xs text-gray-400 dark:text-gray-500">建议 16:9 或 4:3</p>
             </div>
           </div>
         </div>
@@ -575,7 +560,6 @@ const activeTab = ref<'pages' | 'projects' | 'friends'>('pages')
 
 const showProjectModal = ref(false)
 const projectSaving = ref(false)
-const screenshotLoading = ref(false)
 const projects = ref<ProjectItem[]>([])
 const editingProject = ref<ProjectItem | null>(null)
 const deletingProject = ref<ProjectItem | null>(null)
@@ -806,30 +790,6 @@ const deleteProject = async () => {
   }
 }
 
-const fetchProjectScreenshot = async (url: string) => {
-  const res = await useMyFetch<{ url: string }>('/project/screenshot', { url }, 'POST')
-  return res?.url || ''
-}
-
-const autoFetchScreenshot = async () => {
-  if (!projectForm.url.trim()) {
-    toast.warning('请先填写项目链接')
-    return
-  }
-  screenshotLoading.value = true
-  try {
-    const screenshotUrl = await fetchProjectScreenshot(projectForm.url.trim())
-    if (screenshotUrl) {
-      projectForm.coverUrl = screenshotUrl
-      toast.success('已获取首页截图')
-    }
-  } catch (e: any) {
-    toast.error(e.message || '获取截图失败，请手动上传封面')
-  } finally {
-    screenshotLoading.value = false
-  }
-}
-
 const saveProject = async () => {
   if (!projectForm.name.trim()) {
     toast.warning('请输入项目名称')
@@ -838,22 +798,6 @@ const saveProject = async () => {
 
   projectSaving.value = true
   try {
-    // 新增项目且未上传封面、填写了网址时，自动获取首页截图
-    if (!editingProject.value && !projectForm.coverUrl && projectForm.url.trim()) {
-      screenshotLoading.value = true
-      try {
-        const screenshotUrl = await fetchProjectScreenshot(projectForm.url.trim())
-        if (screenshotUrl) {
-          projectForm.coverUrl = screenshotUrl
-          toast.success('已自动获取首页截图')
-        }
-      } catch (e: any) {
-        toast.warning(e.message || '自动获取截图失败，请手动上传封面')
-      } finally {
-        screenshotLoading.value = false
-      }
-    }
-
     await useMyFetch('/project/save', {
       id: projectForm.id || undefined,
       name: projectForm.name,

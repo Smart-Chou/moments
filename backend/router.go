@@ -132,7 +132,6 @@ func setupRouter(injector do.Injector) {
 	projectGroup.POST("/list", projectHandler.ListProjects)
 	projectGroup.POST("/save", projectHandler.SaveProject)
 	projectGroup.POST("/delete", projectHandler.DeleteProject)
-	projectGroup.POST("/screenshot", projectHandler.Screenshot)
 
 	if cfg.EnableSwagger {
 		e.GET("/swagger/*", echoSwagger.WrapHandler)
