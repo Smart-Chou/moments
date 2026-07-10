@@ -23,7 +23,7 @@
             color="red"
             variant="soft"
             size="sm"
-            icon="i-solar-trash-bin-trash-bold-duotone"
+            icon="i-weui-delete-outlined"
             :loading="clearing"
             @click="confirmClear"
           >

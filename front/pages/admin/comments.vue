@@ -121,29 +121,40 @@
               {{ comment.content }}
             </p>
 
-            <div class="mt-2.5 flex items-center gap-4 text-xs transition-opacity opacity-100 md:opacity-0 md:group-hover:opacity-100">
-              <NuxtLink
-                v-if="comment.sourceType === 'memo'"
-                :to="'/memo/' + comment.memoId"
-                target="_blank"
-                class="text-[#576b95] hover:underline"
-              >
-                查看
-              </NuxtLink>
-              <NuxtLink
-                v-else-if="comment.sourceType === 'page'"
-                :to="'/' + comment.sourceSlug"
-                target="_blank"
-                class="text-[#576b95] hover:underline"
-              >
-                查看
-              </NuxtLink>
-              <button
-                class="text-red-600 hover:text-red-700"
-                @click="confirmDelete(comment)"
-              >
-                删除
-              </button>
+            <div class="mt-2.5 flex items-center gap-1 text-xs transition-opacity opacity-100 md:opacity-0 md:group-hover:opacity-100">
+              <template v-if="comment.sourceType === 'memo'">
+                <UTooltip text="查看">
+                  <UButton
+                    color="gray"
+                    variant="ghost"
+                    size="2xs"
+                    icon="i-heroicons:arrow-top-right-on-square"
+                    :to="'/memo/' + comment.memoId"
+                    target="_blank"
+                  />
+                </UTooltip>
+              </template>
+              <template v-else-if="comment.sourceType === 'page'">
+                <UTooltip text="查看">
+                  <UButton
+                    color="gray"
+                    variant="ghost"
+                    size="2xs"
+                    icon="i-heroicons:arrow-top-right-on-square"
+                    :to="'/' + comment.sourceSlug"
+                    target="_blank"
+                  />
+                </UTooltip>
+              </template>
+              <UTooltip text="删除">
+                <UButton
+                  color="red"
+                  variant="ghost"
+                  size="2xs"
+                  icon="i-weui-delete-outlined"
+                  @click="confirmDelete(comment)"
+                />
+              </UTooltip>
             </div>
           </div>
         </div>
@@ -172,7 +183,7 @@
       <div class="p-6 sm:p-8">
         <div class="flex items-center space-x-4 pb-6 mb-6 border-b border-gray-100 dark:border-gray-800">
           <div class="w-12 h-12 rounded-full bg-red-50 dark:bg-red-900/20 flex items-center justify-center flex-shrink-0">
-            <UIcon name="i-heroicons-trash" class="w-6 h-6 text-red-500 dark:text-red-400" />
+            <UIcon name="i-weui-delete-outlined" class="w-6 h-6 text-red-500 dark:text-red-400" />
           </div>
           <div>
             <h3 class="text-lg font-semibold text-gray-900 dark:text-white">{{ batchMode ? '批量删除评论' : '删除评论' }}</h3>

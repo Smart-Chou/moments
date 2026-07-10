@@ -78,6 +78,8 @@ func setupRouter(injector do.Injector) {
 
 	tagGroup := apiGroup.Group("/tag")
 	tagGroup.POST("/list", tagHandler.List)
+	tagGroup.POST("/rename", tagHandler.RenameTag)
+	tagGroup.POST("/delete", tagHandler.DeleteTag)
 
 	fileGroup := apiGroup.Group("/file")
 	fileGroup.POST("/exist", fileHandler.Exist)

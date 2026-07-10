@@ -102,29 +102,16 @@
           </div>
         </div>
 
-        <div class="flex items-center gap-1">
-          <NuxtLink
-            :href="`/${page.slug}`"
-            target="_blank"
-            class="p-2 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 dark:hover:text-gray-300 dark:hover:bg-gray-700 transition-colors"
-            title="预览"
-          >
-            <UIcon name="i-heroicons-arrow-top-right-on-square" class="w-4 h-4" />
-          </NuxtLink>
-          <button
-            @click="editPage(page)"
-            class="p-2 rounded-lg text-gray-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:text-blue-400 dark:hover:bg-blue-900/20 transition-colors"
-            title="编辑"
-          >
-            <UIcon name="i-heroicons-pencil" class="w-4 h-4" />
-          </button>
-          <button
-            @click="confirmDelete(page)"
-            class="p-2 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 dark:hover:text-red-400 dark:hover:bg-red-900/20 transition-colors"
-            title="删除"
-          >
-            <UIcon name="i-heroicons-trash" class="w-4 h-4" />
-          </button>
+        <div class="flex items-center space-x-1">
+          <UTooltip text="预览">
+            <UButton color="gray" variant="ghost" size="xs" icon="i-heroicons:arrow-top-right-on-square" :to="`/${page.slug}`" target="_blank" />
+          </UTooltip>
+          <UTooltip text="编辑">
+            <UButton color="primary" variant="ghost" size="xs" icon="i-weui-pencil-outlined" @click="editPage(page)" />
+          </UTooltip>
+          <UTooltip text="删除">
+            <UButton color="red" variant="ghost" size="xs" icon="i-weui-delete-outlined" @click="confirmDelete(page)" />
+          </UTooltip>
         </div>
       </div>
     </div>
@@ -161,30 +148,16 @@
           </p>
         </div>
 
-        <div class="flex items-center gap-1">
-          <a
-            v-if="project.url"
-            :href="project.url"
-            target="_blank"
-            class="p-2 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 dark:hover:text-gray-300 dark:hover:bg-gray-700 transition-colors"
-            title="预览"
-          >
-            <UIcon name="i-heroicons-arrow-top-right-on-square" class="w-4 h-4" />
-          </a>
-          <button
-            @click="editProject(project)"
-            class="p-2 rounded-lg text-gray-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:text-blue-400 dark:hover:bg-blue-900/20 transition-colors"
-            title="编辑"
-          >
-            <UIcon name="i-heroicons-pencil" class="w-4 h-4" />
-          </button>
-          <button
-            @click="confirmDeleteProject(project)"
-            class="p-2 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 dark:hover:text-red-400 dark:hover:bg-red-900/20 transition-colors"
-            title="删除"
-          >
-            <UIcon name="i-heroicons-trash" class="w-4 h-4" />
-          </button>
+        <div class="flex items-center space-x-1">
+          <UTooltip v-if="project.url" text="预览">
+            <UButton color="gray" variant="ghost" size="xs" icon="i-heroicons:arrow-top-right-on-square" :href="project.url" target="_blank" />
+          </UTooltip>
+          <UTooltip text="编辑">
+            <UButton color="primary" variant="ghost" size="xs" icon="i-weui-pencil-outlined" @click="editProject(project)" />
+          </UTooltip>
+          <UTooltip text="删除">
+            <UButton color="red" variant="ghost" size="xs" icon="i-weui-delete-outlined" @click="confirmDeleteProject(project)" />
+          </UTooltip>
         </div>
       </div>
     </div>
@@ -218,29 +191,16 @@
           <code class="text-[11px] text-gray-400 dark:text-gray-500 truncate block mt-0.5">{{ friend.url }}</code>
         </div>
 
-        <div class="flex items-center gap-1">
-          <NuxtLink
-            :href="friend.url"
-            target="_blank"
-            class="p-2 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 dark:hover:text-gray-300 dark:hover:bg-gray-700 transition-colors"
-            title="访问"
-          >
-            <UIcon name="i-heroicons-arrow-top-right-on-square" class="w-4 h-4" />
-          </NuxtLink>
-          <button
-            @click="editFriend(friend)"
-            class="p-2 rounded-lg text-gray-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:text-blue-400 dark:hover:bg-blue-900/20 transition-colors"
-            title="编辑"
-          >
-            <UIcon name="i-heroicons-pencil" class="w-4 h-4" />
-          </button>
-          <button
-            @click="confirmDeleteFriend(friend)"
-            class="p-2 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 dark:hover:text-red-400 dark:hover:bg-red-900/20 transition-colors"
-            title="删除"
-          >
-            <UIcon name="i-heroicons-trash" class="w-4 h-4" />
-          </button>
+        <div class="flex items-center space-x-1">
+          <UTooltip text="访问">
+            <UButton color="gray" variant="ghost" size="xs" icon="i-heroicons:arrow-top-right-on-square" :href="friend.url" target="_blank" />
+          </UTooltip>
+          <UTooltip text="编辑">
+            <UButton color="primary" variant="ghost" size="xs" icon="i-weui-pencil-outlined" @click="editFriend(friend)" />
+          </UTooltip>
+          <UTooltip text="删除">
+            <UButton color="red" variant="ghost" size="xs" icon="i-weui-delete-outlined" @click="confirmDeleteFriend(friend)" />
+          </UTooltip>
         </div>
       </div>
     </div>

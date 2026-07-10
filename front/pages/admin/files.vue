@@ -97,15 +97,6 @@
                     <div class="min-w-0">
                       <p class="text-sm text-gray-900 dark:text-white truncate max-w-[180px]" :title="file.name">{{ file.name }}</p>
                       <div class="flex items-center gap-2 mt-1">
-                        <a
-                          :href="file.url"
-                          target="_blank"
-                          class="text-xs text-gray-400 hover:text-blue-500 flex items-center gap-0.5"
-                          title="打开文件"
-                        >
-                          <UIcon name="i-heroicons-arrow-top-right-on-square-20-solid" class="w-3 h-3" />
-                          打开
-                        </a>
                         <span
                           v-if="!file.isUsed"
                           class="text-[10px] px-1.5 py-0.5 rounded bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400"
@@ -150,13 +141,27 @@
                   {{ file.createdAt ? $dayjs(file.createdAt).format('YYYY年MM月DD日') : '-' }}
                 </td>
                 <td class="px-4 py-3 text-right">
-                  <UButton
-                    size="xs"
-                    color="red"
-                    variant="ghost"
-                    icon="i-solar-trash-bin-trash-bold-duotone"
-                    @click="confirmDeleteFile(file)"
-                  />
+                  <div class="flex items-center justify-end space-x-1">
+                    <UTooltip text="打开文件">
+                      <UButton
+                        size="xs"
+                        color="gray"
+                        variant="ghost"
+                        icon="i-heroicons:arrow-top-right-on-square"
+                        :href="file.url"
+                        target="_blank"
+                      />
+                    </UTooltip>
+                    <UTooltip text="删除文件">
+                      <UButton
+                        size="xs"
+                        color="red"
+                        variant="ghost"
+                        icon="i-weui-delete-outlined"
+                        @click="confirmDeleteFile(file)"
+                      />
+                    </UTooltip>
+                  </div>
                 </td>
               </tr>
             </tbody>
@@ -191,13 +196,27 @@
             <div class="flex-1 min-w-0">
               <div class="flex items-start justify-between gap-2">
                 <p class="text-sm text-gray-900 dark:text-white truncate" :title="file.name">{{ file.name }}</p>
-                <UButton
-                  size="xs"
-                  color="red"
-                  variant="ghost"
-                  icon="i-solar-trash-bin-trash-bold-duotone"
-                  @click="confirmDeleteFile(file)"
-                />
+                <div class="flex items-center space-x-0.5 flex-shrink-0">
+                  <UTooltip text="打开文件">
+                    <UButton
+                      size="2xs"
+                      color="gray"
+                      variant="ghost"
+                      icon="i-heroicons:arrow-top-right-on-square"
+                      :href="file.url"
+                      target="_blank"
+                    />
+                  </UTooltip>
+                  <UTooltip text="删除文件">
+                    <UButton
+                      size="2xs"
+                      color="red"
+                      variant="ghost"
+                      icon="i-weui-delete-outlined"
+                      @click="confirmDeleteFile(file)"
+                    />
+                  </UTooltip>
+                </div>
               </div>
               <div class="flex items-center gap-2 mt-1">
                 <span
@@ -310,7 +329,7 @@
       <div class="p-4 sm:p-5">
         <div class="flex items-center space-x-3 pb-4 mb-4 border-b border-gray-100 dark:border-gray-800">
           <div class="w-10 h-10 rounded-full bg-red-50 dark:bg-red-900/20 flex items-center justify-center flex-shrink-0">
-            <UIcon name="i-solar-trash-bin-trash-bold-duotone" class="w-5 h-5 text-red-500 dark:text-red-400" />
+            <UIcon name="i-weui-delete-outlined" class="w-5 h-5 text-red-500 dark:text-red-400" />
           </div>
           <div>
             <h3 class="text-base font-semibold text-gray-900 dark:text-white">清理未使用文件</h3>
@@ -354,7 +373,7 @@
       <div class="p-4 sm:p-5">
         <div class="flex items-center space-x-3 pb-4 mb-4 border-b border-gray-100 dark:border-gray-800">
           <div class="w-10 h-10 rounded-full bg-red-50 dark:bg-red-900/20 flex items-center justify-center flex-shrink-0">
-            <UIcon name="i-solar-trash-bin-trash-bold-duotone" class="w-5 h-5 text-red-500 dark:text-red-400" />
+            <UIcon name="i-weui-delete-outlined" class="w-5 h-5 text-red-500 dark:text-red-400" />
           </div>
           <div>
             <h3 class="text-base font-semibold text-gray-900 dark:text-white">删除文件</h3>

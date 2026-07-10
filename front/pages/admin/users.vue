@@ -60,6 +60,17 @@
             </span>
 
             <div class="flex items-center space-x-1 opacity-0 group-hover:opacity-100 transition-opacity">
+              <UTooltip text="查看用户">
+                <UButton
+                  color="gray"
+                  variant="ghost"
+                  size="xs"
+                  icon="i-heroicons:arrow-top-right-on-square"
+                  :to="'/user/' + user.id"
+                  target="_blank"
+                  @click.stop
+                />
+              </UTooltip>
               <UTooltip text="编辑用户">
                 <UButton
                   color="primary"
@@ -134,6 +145,9 @@
 
         <template #actions-data="{ row }">
           <div class="flex items-center justify-end space-x-1">
+            <UTooltip text="查看用户">
+              <UButton color="gray" variant="ghost" size="xs" icon="i-heroicons:arrow-top-right-on-square" :to="'/user/' + row.id" target="_blank" />
+            </UTooltip>
             <UTooltip text="编辑用户">
               <UButton color="primary" variant="ghost" size="xs" icon="i-weui-pencil-outlined" @click="openUserSettings(row)" />
             </UTooltip>
@@ -205,7 +219,7 @@
       <div class="p-6 sm:p-8">
         <div class="flex items-center space-x-4 pb-6 mb-6 border-b border-gray-100 dark:border-gray-800">
           <div class="w-12 h-12 rounded-full bg-red-50 dark:bg-red-900/20 flex items-center justify-center flex-shrink-0">
-            <UIcon name="i-heroicons-trash" class="w-6 h-6 text-red-500 dark:text-red-400" />
+            <UIcon name="i-weui-delete-outlined" class="w-6 h-6 text-red-500 dark:text-red-400" />
           </div>
           <div>
             <h3 class="text-lg font-semibold text-gray-900 dark:text-white">删除用户</h3>
