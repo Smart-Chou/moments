@@ -44,8 +44,9 @@ func (c CommentHandler) RemoveComment(ctx echo.Context) error {
 	context := ctx.(CustomContext)
 	currentUser := context.CurrentUser()
 	id, err := strconv.Atoi(ctx.QueryParam("id"))
-	if err != nil {
-		return FailResp(ctx, ParamError)
+	if err != nil || id <= 0 {
+		c.base.LogAction(ctx, currentUser, "DELETE_COMMENT", "COMMENT", "删除评论失败: ID无效", "failed")
+		return FailRespWithMsg(ctx, ParamError, "评论ID无效")
 	}
 	var (
 		comment db.Comment
@@ -53,7 +54,7 @@ func (c CommentHandler) RemoveComment(ctx echo.Context) error {
 	)
 	if err = c.base.db.First(&comment, id).Error; errors.Is(err, gorm.ErrRecordNotFound) {
 		c.base.LogAction(ctx, currentUser, "DELETE_COMMENT", "COMMENT", "删除评论失败: 不存在", "failed")
-		return FailResp(ctx, ParamError)
+		return FailRespWithMsg(ctx, ParamError, "评论不存在")
 	}
 
 	// 页面评论：仅管理员可删除
@@ -75,8 +76,21 @@ func (c CommentHandler) RemoveComment(ctx echo.Context) error {
 	}
 
 	if err = c.base.db.First(&memo, comment.MemoId).Error; errors.Is(err, gorm.ErrRecordNotFound) {
-		c.base.LogAction(ctx, currentUser, "DELETE_COMMENT", "COMMENT", "删除评论失败: 备忘录不存在", "failed")
-		return FailResp(ctx, ParamError)
+		// 关联动态已被删除，仅管理员可清理残留评论
+		if currentUser.Id != 1 {
+			c.base.LogAction(ctx, currentUser, "DELETE_COMMENT", "COMMENT", "删除评论失败: 关联动态不存在", "failed")
+			return FailRespWithMsg(ctx, Fail, "没有权限")
+		}
+		if c.base.db.Delete(&comment).RowsAffected != 1 {
+			c.base.LogAction(ctx, currentUser, "DELETE_COMMENT", "COMMENT", "删除评论失败", "failed")
+			return FailRespWithMsg(ctx, Fail, "删除失败")
+		}
+		var message db.Message
+		if err := c.base.db.Where("type = ? AND related_id = ? AND memo_id = ?", "comment", comment.Id, comment.MemoId).Delete(&message).Error; err != nil {
+			c.base.log.Error().Err(err).Msg("删除评论消息失败")
+		}
+		c.base.LogAction(ctx, currentUser, "DELETE_COMMENT", "COMMENT", "删除评论成功: ID="+strconv.Itoa(id), "success")
+		return SuccessResp(ctx, h{})
 	}
 
 	if currentUser.Id != memo.UserId && currentUser.Id != 1 {
@@ -635,12 +649,22 @@ func (c CommentHandler) ListComments(ctx echo.Context) error {
 		keyword  string
 	)
 
-	// 尝试从 JSON body 中读取 keyword
+	// 尝试从 JSON body 中读取参数
 	var body struct {
 		Keyword string `json:"keyword"`
+		Page    int    `json:"page"`
+		Size    int    `json:"size"`
 	}
-	if err := ctx.Bind(&body); err == nil && body.Keyword != "" {
-		keyword = body.Keyword
+	if err := ctx.Bind(&body); err == nil {
+		if body.Keyword != "" {
+			keyword = body.Keyword
+		}
+		if body.Page > 0 {
+			page = body.Page
+		}
+		if body.Size > 0 {
+			size = body.Size
+		}
 	}
 	// 如果 body 中没有，尝试从 form 中读取
 	if keyword == "" {
@@ -714,8 +738,84 @@ func (c CommentHandler) ListComments(ctx echo.Context) error {
 		}
 	}
 
+	// 收集评论来源ID
+	memoIDs := make([]int32, 0)
+	pageIDs := make([]int32, 0)
+	seenMemo := make(map[int32]bool)
+	seenPage := make(map[int32]bool)
+	for _, comment := range comments {
+		if comment.MemoId > 0 && !seenMemo[comment.MemoId] {
+			seenMemo[comment.MemoId] = true
+			memoIDs = append(memoIDs, comment.MemoId)
+		}
+		if comment.PageId > 0 && !seenPage[comment.PageId] {
+			seenPage[comment.PageId] = true
+			pageIDs = append(pageIDs, comment.PageId)
+		}
+	}
+
+	type miniMemo struct {
+		Id    int32  `json:"id"`
+		Title string `json:"title"`
+	}
+	type miniPage struct {
+		Id    int32  `json:"id"`
+		Title string `json:"title"`
+		Slug  string `json:"slug"`
+	}
+
+	memoMap := make(map[int32]string)
+	if len(memoIDs) > 0 {
+		var memos []miniMemo
+		c.base.db.Model(&db.Memo{}).Where("id IN ?", memoIDs).Select("id, title").Find(&memos)
+		for _, m := range memos {
+			memoMap[m.Id] = m.Title
+		}
+	}
+
+	pageMap := make(map[int32]miniPage)
+	if len(pageIDs) > 0 {
+		var pages []miniPage
+		c.base.db.Model(&db.Page{}).Where("id IN ?", pageIDs).Select("id, title, slug").Find(&pages)
+		for _, p := range pages {
+			pageMap[p.Id] = p
+		}
+	}
+
+	// 组装带来源信息的响应
+	items := make([]h, len(comments))
+	for i, comment := range comments {
+		item := h{
+			"id":        comment.Id,
+			"content":   comment.Content,
+			"username":  comment.Username,
+			"email":     comment.Email,
+			"website":   comment.Website,
+			"replyTo":   comment.ReplyTo,
+			"createdAt": comment.CreatedAt,
+			"memoId":    comment.MemoId,
+			"pageId":    comment.PageId,
+			"author":    comment.Author,
+			"avatarUrl": comment.AvatarUrl,
+			"guestId":   comment.GuestID,
+		}
+		if comment.MemoId > 0 {
+			item["sourceType"] = "memo"
+			item["sourceId"] = comment.MemoId
+			item["sourceTitle"] = memoMap[comment.MemoId]
+		} else if comment.PageId > 0 {
+			item["sourceType"] = "page"
+			item["sourceId"] = comment.PageId
+			if p, ok := pageMap[comment.PageId]; ok {
+				item["sourceTitle"] = p.Title
+				item["sourceSlug"] = p.Slug
+			}
+		}
+		items[i] = item
+	}
+
 	return SuccessResp(ctx, h{
-		"list":    comments,
+		"list":    items,
 		"total":   total,
 		"hasNext": page*size < int(total),
 	})

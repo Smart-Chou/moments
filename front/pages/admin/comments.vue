@@ -5,11 +5,10 @@
         <div class="flex items-center space-x-2 w-full sm:w-auto">
           <UInput
             v-model="state.keyword"
-            placeholder="搜索评论内容..."
+            placeholder="搜索评论内容或用户名..."
             icon="i-weui-search-outlined"
             size="sm"
             @input="debouncedSearch"
-            :ui="{ icon: { trailing: { pointer: '' } } }"
             class="flex-1 sm:w-64"
           >
             <template #trailing>
@@ -20,6 +19,7 @@
                 color="gray"
                 variant="link"
                 :padded="false"
+                class="pointer-events-auto"
                 @click="clearSearch"
               />
             </template>
@@ -28,7 +28,6 @@
             v-if="selectedIds.length > 0"
             color="red"
             size="sm"
-            icon="i-weui-delete-outlined"
             @click="confirmBatchDelete"
           >
             批量删除 ({{ selectedIds.length }})
@@ -44,54 +43,107 @@
 
     <!-- 评论列表 -->
     <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
-      <div class="px-4 py-3 bg-gray-50 dark:bg-gray-800/50 border-b border-gray-100 dark:border-gray-700 flex items-center space-x-3">
-        <UCheckbox
-          :model-value="isAllSelected"
-          :indeterminate="selectedIds.length > 0 && selectedIds.length < comments.length"
-          @change="toggleSelectAll"
-        />
-        <span class="text-xs font-medium text-gray-500 uppercase tracking-wider">全选</span>
+      <div class="hidden md:grid grid-cols-12 gap-4 px-4 py-3 bg-gray-50 dark:bg-gray-800/50 border-b border-gray-100 dark:border-gray-700">
+        <div class="col-span-3 flex items-center gap-2 text-xs font-medium text-gray-500">
+          <UCheckbox
+            :model-value="isAllSelected"
+            :indeterminate="selectedIds.length > 0 && selectedIds.length !== comments.length"
+            @change="toggleSelectAll"
+          />
+          <span>作者</span>
+        </div>
+        <div class="col-span-9 text-xs font-medium text-gray-500">内容</div>
       </div>
 
-      <!-- 评论列表项 -->
       <div class="divide-y divide-gray-100 dark:divide-gray-700">
         <div
           v-for="comment in comments"
           :key="comment.id"
-          class="px-4 py-4 hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors group"
+          class="grid grid-cols-12 gap-4 px-4 py-4 hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors group"
         >
-          <div class="flex items-start space-x-3">
-            <div class="pt-1">
-              <UCheckbox
-                :model-value="selectedIds.includes(comment.id)"
-                @change="toggleSelect(comment.id)"
+          <!-- 作者信息 -->
+          <div class="col-span-12 md:col-span-3 flex items-start gap-3">
+            <UCheckbox
+              :model-value="selectedIds.includes(comment.id)"
+              @change="toggleSelect(comment.id)"
+              class="mt-2.5"
+            />
+            <div class="w-10 h-10 rounded-full bg-gray-100 dark:bg-gray-700 flex-shrink-0 overflow-hidden">
+              <img
+                v-if="comment.avatarUrl"
+                :src="comment.avatarUrl"
+                :alt="comment.username"
+                class="w-full h-full object-cover"
               />
+              <UIcon v-else name="i-solar-user-circle-bold-duotone" class="w-full h-full text-gray-300 dark:text-gray-600" />
+            </div>
+            <div class="min-w-0">
+              <p class="text-sm font-semibold text-gray-900 dark:text-white truncate" :title="comment.username">
+                {{ comment.username || '匿名用户' }}
+              </p>
+              <p v-if="comment.email" class="text-xs text-gray-500 truncate" :title="comment.email">
+                {{ comment.email }}
+              </p>
+              <p v-else-if="comment.website" class="text-xs text-gray-500 truncate" :title="comment.website">
+                {{ comment.website }}
+              </p>
+              <p v-if="!comment.author && comment.guestId" class="text-[10px] text-gray-400">访客</p>
+            </div>
+          </div>
+
+          <!-- 评论内容 -->
+          <div class="col-span-12 md:col-span-9">
+            <div class="text-xs text-gray-400 mb-1.5">
+              <span>{{ $dayjs(comment.createdAt).format('M月D日') }}</span>
+              <template v-if="comment.sourceType">
+                <span> 于 </span>
+                <NuxtLink
+                  v-if="comment.sourceType === 'memo'"
+                  :to="'/memo/' + comment.memoId"
+                  target="_blank"
+                  class="text-[#576b95] hover:underline"
+                >
+                  {{ comment.sourceTitle || '无标题动态' }}
+                </NuxtLink>
+                <NuxtLink
+                  v-else-if="comment.sourceType === 'page'"
+                  :to="'/' + comment.sourceSlug"
+                  target="_blank"
+                  class="text-[#576b95] hover:underline"
+                >
+                  {{ comment.sourceTitle || '无标题页面' }}
+                </NuxtLink>
+              </template>
             </div>
 
-            <div class="flex-1 min-w-0">
-              <div class="flex items-center justify-between mb-2">
-                <div class="flex items-center space-x-2">
-                  <span class="text-sm font-semibold text-gray-900 dark:text-white">{{ comment.username || '匿名用户' }}</span>
-                  <span class="text-xs text-gray-400">{{ $dayjs(comment.createdAt).format('YYYY-MM-DD HH:mm:ss') }}</span>
-                </div>
-                <div class="flex items-center space-x-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                  <NuxtLink :to="'/memo/' + comment.memoId" target="_blank">
-                    <UTooltip text="查看动态">
-                      <UButton color="primary" variant="ghost" size="xs" icon="i-solar-eye-bold-duotone" />
-                    </UTooltip>
-                  </NuxtLink>
-                  <UTooltip text="删除评论">
-                    <UButton color="red" variant="ghost" size="xs" icon="i-weui-delete-outlined" @click="confirmDelete(comment)" />
-                  </UTooltip>
-                </div>
-              </div>
+            <p class="text-sm text-gray-700 dark:text-gray-300 leading-relaxed">
+              <span v-if="comment.replyTo" class="text-gray-500 mr-1">回复 {{ comment.replyTo }}：</span>
+              {{ comment.content }}
+            </p>
 
-              <p class="text-sm text-gray-700 dark:text-gray-300 leading-relaxed">{{ comment.content }}</p>
-
-              <div v-if="comment.memoId" class="mt-2 inline-flex items-center px-2.5 py-1 bg-blue-50 dark:bg-blue-900/30 rounded-lg text-xs text-blue-600 dark:text-blue-400">
-                <UIcon name="i-solar-document-text-bold-duotone" class="w-3.5 h-3.5 mr-1" />
-                关联动态 #{{ comment.memoId }}
-              </div>
+            <div class="mt-2.5 flex items-center gap-4 text-xs transition-opacity opacity-100 md:opacity-0 md:group-hover:opacity-100">
+              <NuxtLink
+                v-if="comment.sourceType === 'memo'"
+                :to="'/memo/' + comment.memoId"
+                target="_blank"
+                class="text-[#576b95] hover:underline"
+              >
+                查看
+              </NuxtLink>
+              <NuxtLink
+                v-else-if="comment.sourceType === 'page'"
+                :to="'/' + comment.sourceSlug"
+                target="_blank"
+                class="text-[#576b95] hover:underline"
+              >
+                查看
+              </NuxtLink>
+              <button
+                class="text-red-600 hover:text-red-700"
+                @click="confirmDelete(comment)"
+              >
+                删除
+              </button>
             </div>
           </div>
         </div>
@@ -130,7 +182,7 @@
 
         <div class="mb-8">
           <p class="text-base text-gray-700 dark:text-gray-300 leading-relaxed">
-            {{ batchMode ? `确定要删除选中的 ${selectedIds.length} 条评论吗？` : '确定要删除这条评论吗？' }}
+            {{ batchMode ? '确定要删除选中的 ' + selectedIds.length + ' 条评论吗？' : '确定要删除这条评论吗？' }}
           </p>
         </div>
 
@@ -173,9 +225,19 @@ interface CommentItem {
   id: number
   content: string
   username: string
+  email?: string
+  website?: string
+  replyTo?: string
   avatarUrl?: string
   memoId?: number
+  pageId?: number
+  author?: string
+  guestId?: string
   createdAt: string
+  sourceType?: 'memo' | 'page'
+  sourceTitle?: string
+  sourceSlug?: string
+  sourceId?: number
 }
 
 interface CommentListResponse {
@@ -277,17 +339,17 @@ const doDelete = async () => {
   try {
     if (batchMode.value) {
       for (const id of selectedIds.value) {
-        await useMyFetch(`/comment/remove?id=${id}`, null, 'POST')
+        await useMyFetch('/comment/remove?id=' + id)
       }
-      toast.success(`成功删除 ${selectedIds.value.length} 条评论`)
+      toast.success('成功删除 ' + selectedIds.value.length + ' 条评论')
     } else if (deleteTarget.value) {
-      await useMyFetch(`/comment/remove?id=${deleteTarget.value.id}`, null, 'POST')
+      await useMyFetch('/comment/remove?id=' + deleteTarget.value.id)
       toast.success('删除成功')
     }
     showDeleteModal.value = false
     await loadComments()
-  } catch (error) {
-    toast.error('删除失败')
+  } catch (error: any) {
+    toast.error(error.message || '删除失败')
   } finally {
     deleting.value = false
   }
