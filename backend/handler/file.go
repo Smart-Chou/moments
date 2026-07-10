@@ -8,6 +8,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -262,6 +263,15 @@ func (f FileHandler) Clean(c echo.Context) error {
 		}
 	}
 
+	// page content
+	var pages []db.Page
+	f.base.db.Select("content").Find(&pages)
+	for _, page := range pages {
+		for _, file := range extractUploadUrls(page.Content) {
+			usedFiles = append(usedFiles, file)
+		}
+	}
+
 	// project cover url
 	projectCoverFiles := make([]string, 0)
 	f.base.db.Model(&db.Project{}).Where("coverUrl is not null and coverUrl != ''").Pluck("coverUrl", &projectCoverFiles)
@@ -317,6 +327,43 @@ func (f FileHandler) Clean(c echo.Context) error {
 	})
 }
 
+type fileRefInfo struct {
+	ID        int32
+	Type      string // memo | page | project
+	Title     string
+	Content   string
+	Slug      string
+	Url       string
+	CreatedAt *time.Time
+	UserName  string
+}
+
+var uploadUrlRegex = regexp.MustCompile(`/upload/[^\s"'<>\)\\]+`)
+
+func extractUploadUrls(text string) []string {
+	matches := uploadUrlRegex.FindAllString(text, -1)
+	result := make([]string, 0, len(matches))
+	seen := make(map[string]bool)
+	for _, match := range matches {
+		// 去除结尾可能的标点
+		match = strings.TrimRight(match, ".,;:!?)]}>")
+		if !seen[match] {
+			seen[match] = true
+			result = append(result, match)
+		}
+	}
+	return result
+}
+
+type memoFileExt struct {
+	Video struct {
+		Value string `json:"value"`
+	} `json:"video"`
+	Music struct {
+		Id string `json:"id"`
+	} `json:"music"`
+}
+
 // List godoc
 //
 //	@Tags		File
@@ -350,51 +397,94 @@ func (f FileHandler) List(c echo.Context) error {
 		return FailRespWithMsg(c, Fail, "获取上传文件列表异常")
 	}
 
-	// used files
 	usedFilesMap := make(map[string]bool)
+	fileRefMap := make(map[string]fileRefInfo)
 
-	// memo imgs
-	memoImgFiles := make([]string, 0)
-	f.base.db.Model(&db.Memo{}).Where("imgs is not null and imgs != ''").Pluck("imgs", &memoImgFiles)
-	for _, file := range memoImgFiles {
-		files := strings.Split(file, ",")
-		for _, file := range files {
-			if strings.HasPrefix(file, "/upload/") {
-				usedFilesMap[file] = true
+	// 查询所有动态，用于关联文件与动态、发布者、发布时间
+	var memos []db.Memo
+	f.base.db.Select("id, title, content, createdAt, userId, imgs, ext").
+		Preload("User", func(db *gorm.DB) *gorm.DB {
+			return db.Select("id, nickname")
+		}).
+		Find(&memos)
 
-				// add thumb filename to used files
-				ext := filepath.Ext(file)
-				filenameWithoutExt := strings.TrimSuffix(file, ext)
-				thumbFilename := fmt.Sprintf("%s_thumb%s", filenameWithoutExt, ext)
-				usedFilesMap[thumbFilename] = true
+	for _, memo := range memos {
+		uploader := ""
+		if memo.User != nil {
+			uploader = memo.User.Nickname
+		}
+		info := fileRefInfo{
+			ID:        memo.Id,
+			Type:      "memo",
+			Title:     memo.Title,
+			Content:   memo.Content,
+			CreatedAt: memo.CreatedAt,
+			UserName:  uploader,
+		}
+
+		// 图片
+		if memo.Imgs != "" {
+			for _, file := range strings.Split(memo.Imgs, ",") {
+				if strings.HasPrefix(file, "/upload/") {
+					usedFilesMap[file] = true
+					fileRefMap[file] = info
+
+					// 缩略图也标记为已使用，避免被清理
+					ext := filepath.Ext(file)
+					filenameWithoutExt := strings.TrimSuffix(file, ext)
+					thumbFilename := fmt.Sprintf("%s_thumb%s", filenameWithoutExt, ext)
+					usedFilesMap[thumbFilename] = true
+				}
 			}
 		}
-	}
 
-	// memo video
-	memoVideoFiles := make([]string, 0)
-	f.base.db.Model(&db.Memo{}).Where("ext->>'video.value' is not null and ext->>'video.value' != ''").Pluck("ext->>'video.value'", &memoVideoFiles)
-	for _, file := range memoVideoFiles {
-		if strings.HasPrefix(file, "/upload/") {
-			usedFilesMap[file] = true
+		// 视频 / 音乐
+		var ext memoFileExt
+		if memo.Ext != "" && memo.Ext != "{}" {
+			_ = json.Unmarshal([]byte(memo.Ext), &ext)
+		}
+		if ext.Video.Value != "" && strings.HasPrefix(ext.Video.Value, "/upload/") {
+			usedFilesMap[ext.Video.Value] = true
+			fileRefMap[ext.Video.Value] = info
+		}
+		if ext.Music.Id != "" && strings.HasPrefix(ext.Music.Id, "/upload/") {
+			usedFilesMap[ext.Music.Id] = true
+			fileRefMap[ext.Music.Id] = info
 		}
 	}
 
-	// memo local music
-	memoMusicFiles := make([]string, 0)
-	f.base.db.Model(&db.Memo{}).Where("ext->>'music.id' is not null and ext->>'music.id' != ''").Pluck("ext->>'music.id'", &memoMusicFiles)
-	for _, file := range memoMusicFiles {
-		if strings.HasPrefix(file, "/upload/") {
+	// 查询自定义页面，解析内容中的上传文件
+	var pages []db.Page
+	f.base.db.Select("id, slug, title, content, createdAt").Find(&pages)
+	for _, page := range pages {
+		info := fileRefInfo{
+			ID:        page.Id,
+			Type:      "page",
+			Title:     page.Title,
+			Content:   page.Content,
+			Slug:      page.Slug,
+			CreatedAt: page.CreatedAt,
+		}
+		for _, file := range extractUploadUrls(page.Content) {
 			usedFilesMap[file] = true
+			fileRefMap[file] = info
 		}
 	}
 
 	// project cover url
-	projectCoverFiles := make([]string, 0)
-	f.base.db.Model(&db.Project{}).Where("coverUrl is not null and coverUrl != ''").Pluck("coverUrl", &projectCoverFiles)
-	for _, file := range projectCoverFiles {
+	var projects []db.Project
+	f.base.db.Select("id, name, url, coverUrl, createdAt").Where("coverUrl is not null and coverUrl != ''").Find(&projects)
+	for _, project := range projects {
+		file := project.CoverUrl
 		if strings.HasPrefix(file, "/upload/") {
 			usedFilesMap[file] = true
+			fileRefMap[file] = fileRefInfo{
+				ID:        project.Id,
+				Type:      "project",
+				Title:     project.Name,
+				Url:       project.Url,
+				CreatedAt: project.CreatedAt,
+			}
 		}
 	}
 
@@ -434,11 +524,28 @@ func (f FileHandler) List(c echo.Context) error {
 		fileUrl := fmt.Sprintf("/upload/%s", filename)
 		isUsed := usedFilesMap[fileUrl]
 
+		info := fileRefMap[fileUrl]
+		createdAt := info.CreatedAt
+		if createdAt == nil {
+			if stat, err := os.Stat(filepath.Join(uploadDir, filename)); err == nil {
+				t := stat.ModTime()
+				createdAt = &t
+			}
+		}
+
 		fileList = append(fileList, vo.FileInfoVO{
-			Url:    fileUrl,
-			Name:   filename,
-			IsUsed: isUsed,
-			IsS3:   false,
+			Url:         fileUrl,
+			Name:        filename,
+			IsUsed:      isUsed,
+			IsS3:        false,
+			Uploader:    info.UserName,
+			RefType:     info.Type,
+			RefId:       info.ID,
+			RefTitle:    info.Title,
+			RefContent:  info.Content,
+			RefSlug:     info.Slug,
+			RefUrl:      info.Url,
+			CreatedAt:   createdAt,
 		})
 
 		totalFiles++
@@ -448,6 +555,17 @@ func (f FileHandler) List(c echo.Context) error {
 			unusedFiles++
 		}
 	}
+
+	// 按发布时间倒序，最新的在最前面
+	slices.SortFunc(fileList, func(a, b vo.FileInfoVO) int {
+		if a.CreatedAt == nil {
+			return 1
+		}
+		if b.CreatedAt == nil {
+			return -1
+		}
+		return b.CreatedAt.Compare(*a.CreatedAt)
+	})
 
 	return SuccessResp(c, vo.FileListResp{
 		Files:       fileList,

@@ -155,6 +155,14 @@ export type FileItem = {
     name: string
     isUsed: boolean
     isS3: boolean
+    uploader?: string
+    refType?: 'memo' | 'page' | 'project'
+    refId?: number
+    refTitle?: string
+    refContent?: string
+    refSlug?: string
+    refUrl?: string
+    createdAt?: string
 }
 
 export type CommitVO = {

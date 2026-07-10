@@ -27,17 +27,13 @@
         </div>
         <div class="flex items-center space-x-2">
           <UButton
-            color="gray"
-            icon="i-solar-trash-bin-minimalistic-bold-duotone"
+            color="red"
             :loading="cleaning"
             @click="confirmCleanUnused"
             size="sm"
           >
-            清理
+            清理未归档文件 {{ stats.unusedFiles }} 个
           </UButton>
-          <div class="text-sm text-gray-600 dark:text-gray-400">
-            未使用: {{ stats.unusedFiles }} 个
-          </div>
         </div>
       </div>
     </div>
@@ -65,73 +61,102 @@
           <table class="w-full">
             <thead class="bg-gray-50 dark:bg-gray-800/50">
               <tr>
-                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">预览</th>
-                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">文件名</th>
-                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">类型</th>
-                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">状态</th>
-                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">存储</th>
-                <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">操作</th>
+                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400">文件</th>
+                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400">上传者</th>
+                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400">关联内容</th>
+                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400">发布日期</th>
+                <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400">操作</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
               <tr
-                v-for="(file, index) in currentPageFiles"
+                v-for="file in currentPageFiles"
                 :key="file.url"
                 class="hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors"
               >
                 <td class="px-4 py-3">
-                  <div class="w-12 h-12 rounded-lg overflow-hidden bg-gray-100 dark:bg-gray-700 flex items-center justify-center cursor-pointer" @click="previewFile(file)">
-                    <img
-                      v-if="isImage(file.name)"
-                      :src="file.url"
-                      :alt="file.name"
-                      class="w-full h-full object-cover"
-                    />
-                    <UIcon v-else-if="isVideo(file.name)" name="i-solar-video-bold-duotone" class="w-6 h-6 text-blue-500" />
-                    <UIcon v-else-if="isAudio(file.name)" name="i-solar-music-note-bold-duotone" class="w-6 h-6 text-purple-500" />
-                    <UIcon v-else name="i-solar-document-text-bold-duotone" class="w-6 h-6 text-gray-400" />
+                  <div class="flex items-center gap-3">
+                    <div
+                      class="relative w-14 h-14 rounded-lg overflow-hidden bg-gray-100 dark:bg-gray-700 flex-shrink-0 cursor-pointer"
+                      @click="previewFile(file)"
+                    >
+                      <img
+                        v-if="isImage(file.name)"
+                        :src="getThumbUrl(file.url)"
+                        :alt="file.name"
+                        class="w-full h-full object-cover"
+                        @error="handleThumbError($event, file.url)"
+                      />
+                      <div v-else class="w-full h-full flex items-center justify-center">
+                        <UIcon :name="getFileIcon(file.name)" class="w-7 h-7 text-gray-400" />
+                      </div>
+                      <span class="absolute bottom-0 right-0 text-[10px] px-1 py-0.5 rounded-tl bg-black/50 text-white">
+                        {{ getFileTypeLabel(file.name) }}
+                      </span>
+                    </div>
+                    <div class="min-w-0">
+                      <p class="text-sm text-gray-900 dark:text-white truncate max-w-[180px]" :title="file.name">{{ file.name }}</p>
+                      <div class="flex items-center gap-2 mt-1">
+                        <a
+                          :href="file.url"
+                          target="_blank"
+                          class="text-xs text-gray-400 hover:text-blue-500 flex items-center gap-0.5"
+                          title="打开文件"
+                        >
+                          <UIcon name="i-heroicons-arrow-top-right-on-square-20-solid" class="w-3 h-3" />
+                          打开
+                        </a>
+                        <span
+                          v-if="!file.isUsed"
+                          class="text-[10px] px-1.5 py-0.5 rounded bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400"
+                        >
+                          未使用
+                        </span>
+                      </div>
+                    </div>
                   </div>
                 </td>
-                <td class="px-4 py-3">
-                  <p class="text-sm text-gray-900 dark:text-white truncate max-w-xs" :title="file.name">{{ file.name }}</p>
+                <td class="px-4 py-3 text-sm text-gray-700 dark:text-gray-300 whitespace-nowrap">
+                  {{ file.uploader || '-' }}
                 </td>
                 <td class="px-4 py-3">
-                  <span class="text-xs px-2 py-1 rounded-full" :class="getFileTypeClass(file.name)">
-                    {{ getFileTypeLabel(file.name) }}
+                  <a
+                    v-if="file.refType === 'project' && file.refUrl"
+                    :href="file.refUrl"
+                    target="_blank"
+                    class="text-sm text-[#576b95] hover:underline truncate max-w-[200px] inline-block"
+                    :title="displayRefTitle(file)"
+                  >
+                    {{ displayRefTitle(file) }}
+                  </a>
+                  <span
+                    v-else-if="file.refType === 'project'"
+                    class="text-sm text-gray-700 dark:text-gray-300 truncate max-w-[200px] inline-block"
+                    :title="displayRefTitle(file)"
+                  >
+                    {{ displayRefTitle(file) }}
                   </span>
+                  <NuxtLink
+                    v-else-if="file.refId && file.refType"
+                    :to="file.refType === 'page' ? `/${file.refSlug}` : `/memo/${file.refId}`"
+                    class="text-sm text-[#576b95] hover:underline truncate max-w-[200px] inline-block"
+                    :title="displayRefTitle(file)"
+                  >
+                    {{ displayRefTitle(file) }}
+                  </NuxtLink>
+                  <span v-else class="text-sm text-gray-400">-</span>
                 </td>
-                <td class="px-4 py-3">
-                  <span
-                    v-if="!file.isUsed"
-                    class="text-xs px-2 py-1 rounded-full bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400"
-                  >
-                    未使用
-                  </span>
-                  <span
-                    v-else
-                    class="text-xs px-2 py-1 rounded-full bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400"
-                  >
-                    已使用
-                  </span>
-                </td>
-                <td class="px-4 py-3">
-                  <span
-                    class="text-xs px-2 py-1 rounded-full"
-                    :class="file.isS3 ? 'bg-cyan-100 text-cyan-700 dark:bg-cyan-900/30 dark:text-cyan-400' : 'bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-400'"
-                  >
-                    {{ file.isS3 ? 'S3' : '本地' }}
-                  </span>
+                <td class="px-4 py-3 text-sm text-gray-500 dark:text-gray-400 whitespace-nowrap">
+                  {{ file.createdAt ? $dayjs(file.createdAt).format('YYYY年MM月DD日') : '-' }}
                 </td>
                 <td class="px-4 py-3 text-right">
-                  <div class="flex items-center justify-end">
-                    <UButton
-                      size="xs"
-                      color="red"
-                      variant="ghost"
-                      icon="i-solar-trash-bin-trash-bold-duotone"
-                      @click="confirmDeleteFile(file)"
-                    />
-                  </div>
+                  <UButton
+                    size="xs"
+                    color="red"
+                    variant="ghost"
+                    icon="i-solar-trash-bin-trash-bold-duotone"
+                    @click="confirmDeleteFile(file)"
+                  />
                 </td>
               </tr>
             </tbody>
@@ -141,36 +166,83 @@
         <!-- 移动端卡片视图 -->
         <div v-if="currentPageFiles.length > 0" class="md:hidden space-y-3">
           <div
-            v-for="(file, index) in currentPageFiles"
+            v-for="file in currentPageFiles"
             :key="file.url"
-            class="bg-gray-50 dark:bg-gray-800/50 rounded-lg p-3 flex items-center gap-3"
+            class="bg-gray-50 dark:bg-gray-800/50 rounded-lg p-3 flex gap-3"
           >
-            <div class="w-14 h-14 rounded-lg overflow-hidden bg-gray-100 dark:bg-gray-700 flex items-center justify-center cursor-pointer shrink-0" @click="previewFile(file)">
+            <div
+              class="relative w-16 h-16 rounded-lg overflow-hidden bg-gray-100 dark:bg-gray-700 flex-shrink-0 cursor-pointer"
+              @click="previewFile(file)"
+            >
               <img
                 v-if="isImage(file.name)"
-                :src="file.url"
+                :src="getThumbUrl(file.url)"
                 :alt="file.name"
                 class="w-full h-full object-cover"
+                @error="handleThumbError($event, file.url)"
               />
-              <UIcon v-else-if="isVideo(file.name)" name="i-solar-video-bold-duotone" class="w-6 h-6 text-blue-500" />
-              <UIcon v-else-if="isAudio(file.name)" name="i-solar-music-note-bold-duotone" class="w-6 h-6 text-purple-500" />
-              <UIcon v-else name="i-solar-document-text-bold-duotone" class="w-6 h-6 text-gray-400" />
+              <div v-else class="w-full h-full flex items-center justify-center">
+                <UIcon :name="getFileIcon(file.name)" class="w-7 h-7 text-gray-400" />
+              </div>
+              <span class="absolute bottom-0 right-0 text-[10px] px-1 py-0.5 rounded-tl bg-black/50 text-white">
+                {{ getFileTypeLabel(file.name) }}
+              </span>
             </div>
             <div class="flex-1 min-w-0">
-              <p class="text-sm text-gray-900 dark:text-white truncate" :title="file.name">{{ file.name }}</p>
+              <div class="flex items-start justify-between gap-2">
+                <p class="text-sm text-gray-900 dark:text-white truncate" :title="file.name">{{ file.name }}</p>
+                <UButton
+                  size="xs"
+                  color="red"
+                  variant="ghost"
+                  icon="i-solar-trash-bin-trash-bold-duotone"
+                  @click="confirmDeleteFile(file)"
+                />
+              </div>
               <div class="flex items-center gap-2 mt-1">
-                <span class="text-xs px-2 py-0.5 rounded-full" :class="getFileTypeClass(file.name)">
-                  {{ getFileTypeLabel(file.name) }}
+                <span
+                  v-if="!file.isUsed"
+                  class="text-[10px] px-1.5 py-0.5 rounded bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400"
+                >
+                  未使用
                 </span>
               </div>
+              <div class="mt-2 grid grid-cols-2 gap-y-1 gap-x-2 text-xs">
+                <div class="truncate">
+                  <span class="text-gray-400">上传者：</span>
+                  <span class="text-gray-700 dark:text-gray-300">{{ file.uploader || '-' }}</span>
+                </div>
+                <div class="truncate">
+                  <span class="text-gray-400">发布日期：</span>
+                  <span class="text-gray-700 dark:text-gray-300">{{ file.createdAt ? $dayjs(file.createdAt).format('YYYY年MM月DD日') : '-' }}</span>
+                </div>
+                <div class="col-span-2 truncate">
+                  <span class="text-gray-400">关联内容：</span>
+                  <a
+                    v-if="file.refType === 'project' && file.refUrl"
+                    :href="file.refUrl"
+                    target="_blank"
+                    class="text-[#576b95] hover:underline"
+                  >
+                    {{ displayRefTitle(file) }}
+                  </a>
+                  <span
+                    v-else-if="file.refType === 'project'"
+                    class="text-gray-700 dark:text-gray-300"
+                  >
+                    {{ displayRefTitle(file) }}
+                  </span>
+                  <NuxtLink
+                    v-else-if="file.refId && file.refType"
+                    :to="file.refType === 'page' ? `/${file.refSlug}` : `/memo/${file.refId}`"
+                    class="text-[#576b95] hover:underline"
+                  >
+                    {{ displayRefTitle(file) }}
+                  </NuxtLink>
+                  <span v-else class="text-gray-400">-</span>
+                </div>
+              </div>
             </div>
-            <UButton
-              size="xs"
-              color="red"
-              variant="ghost"
-              icon="i-solar-trash-bin-trash-bold-duotone"
-              @click="confirmDeleteFile(file)"
-            />
           </div>
         </div>
 
@@ -460,6 +532,40 @@ const getFileTypeClass = (name: string) => {
   if (isVideo(name)) return 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400';
   if (isAudio(name)) return 'bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400';
   return 'bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-400';
+};
+
+const getFileIcon = (name: string) => {
+  if (isImage(name)) return 'i-solar-gallery-bold-duotone';
+  if (isVideo(name)) return 'i-solar-video-bold-duotone';
+  if (isAudio(name)) return 'i-solar-music-note-bold-duotone';
+  return 'i-solar-document-text-bold-duotone';
+};
+
+const getThumbUrl = (url: string) => {
+  const lastDot = url.lastIndexOf('.');
+  if (lastDot === -1) return `${url}_thumb`;
+  return `${url.slice(0, lastDot)}_thumb${url.slice(lastDot)}`;
+};
+
+const handleThumbError = (event: Event, originalUrl: string) => {
+  const img = event.target as HTMLImageElement;
+  if (img && img.src !== originalUrl) {
+    img.src = originalUrl;
+  }
+};
+
+const truncate = (str: string, len: number) => {
+  if (!str) return '';
+  const plain = str.replace(/\s+/g, ' ').trim();
+  return plain.length > len ? plain.slice(0, len) + '…' : plain;
+};
+
+const displayRefTitle = (file: FileItem) => {
+  if (file.refTitle) return file.refTitle;
+  if (file.refContent) return truncate(file.refContent, 30);
+  if (file.refType === 'page') return '无标题页面';
+  if (file.refType === 'project') return '未命名项目';
+  return '无标题动态';
 };
 
 // 文件操作
