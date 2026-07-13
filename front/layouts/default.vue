@@ -35,6 +35,19 @@
               动态
             </div>
           </button>
+          
+          <button
+            @click="openSearchDrawer"
+            class="group relative w-9 h-9 flex items-center justify-center rounded-full hover:bg-gray-100 dark:hover:bg-gray-700/50 transition-all duration-300"
+          >
+            <UIcon
+              name="i-heroicons-magnifying-glass"
+              class="w-5 h-5 text-gray-600 dark:text-gray-400 group-hover:text-gray-900 dark:group-hover:text-white transition-all duration-300"
+            />
+            <div class="absolute right-full mr-2.5 px-2 py-1 rounded-full bg-gray-900/90 dark:bg-gray-700/90 text-white text-xs whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none">
+              搜索
+            </div>
+          </button>
 
           <NuxtLink
             to="/pages"
@@ -55,22 +68,9 @@
               class="absolute -right-0.5 top-1/2 -translate-y-1/2 bg-[#07C160] rounded-full"
             ></div>
             <div class="absolute right-full mr-2.5 px-2 py-1 rounded-full bg-gray-900/90 dark:bg-gray-700/90 text-white text-xs whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none">
-              导航
+              发现
             </div>
           </NuxtLink>
-
-          <button
-            @click="openSearchDrawer"
-            class="group relative w-9 h-9 flex items-center justify-center rounded-full hover:bg-gray-100 dark:hover:bg-gray-700/50 transition-all duration-300"
-          >
-            <UIcon
-              name="i-heroicons-magnifying-glass"
-              class="w-5 h-5 text-gray-600 dark:text-gray-400 group-hover:text-gray-900 dark:group-hover:text-white transition-all duration-300"
-            />
-            <div class="absolute right-full mr-2.5 px-2 py-1 rounded-full bg-gray-900/90 dark:bg-gray-700/90 text-white text-xs whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none">
-              搜索
-            </div>
-          </button>
 
           <button
             @click="handleMeClick"
@@ -166,6 +166,19 @@
               动态
             </div>
           </button>
+          
+          <button
+            @click="openSearchDrawer"
+            class="group relative w-9 h-9 flex items-center justify-center rounded-full hover:bg-gray-100 dark:hover:bg-gray-700/50 transition-all duration-300"
+          >
+            <UIcon
+              name="i-heroicons-magnifying-glass"
+              class="w-5 h-5 text-gray-600 dark:text-gray-400 group-hover:text-gray-900 dark:group-hover:text-white transition-all duration-300"
+            />
+            <div class="absolute bottom-full mb-2 left-1/2 -translate-x-1/2 px-2 py-1 rounded-full bg-gray-900/90 dark:bg-gray-700/90 text-white text-xs whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none">
+              搜索
+            </div>
+          </button>
 
           <NuxtLink
             to="/pages"
@@ -186,22 +199,9 @@
               class="absolute -top-0.5 left-1/2 -translate-x-1/2 bg-[#07C160] rounded-full"
             ></div>
             <div class="absolute bottom-full mb-2 left-1/2 -translate-x-1/2 px-2 py-1 rounded-full bg-gray-900/90 dark:bg-gray-700/90 text-white text-xs whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none">
-              导航
+              发现
             </div>
           </NuxtLink>
-          
-          <button
-            @click="openSearchDrawer"
-            class="group relative w-9 h-9 flex items-center justify-center rounded-full hover:bg-gray-100 dark:hover:bg-gray-700/50 transition-all duration-300"
-          >
-            <UIcon
-              name="i-heroicons-magnifying-glass"
-              class="w-5 h-5 text-gray-600 dark:text-gray-400 group-hover:text-gray-900 dark:group-hover:text-white transition-all duration-300"
-            />
-            <div class="absolute bottom-full mb-2 left-1/2 -translate-x-1/2 px-2 py-1 rounded-full bg-gray-900/90 dark:bg-gray-700/90 text-white text-xs whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none">
-              搜索
-            </div>
-          </button>
 
           <button
             @click="handleMeClick"

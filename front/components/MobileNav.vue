@@ -9,15 +9,6 @@
         <UIcon :name="$route.path === '/' ? 'i-weui-home-filled' : 'i-weui-home-outlined'" class="w-6 h-6" />
         <span class="text-[10px] mt-0.5">动态</span>
       </div>
-
-      <div
-        class="flex flex-col items-center py-1"
-        :class="{ 'text-[#07C160]': $route.path === '/pages' }"
-        @click="navigate('/pages')"
-      >
-        <UIcon :name="$route.path === '/pages' ? 'i-weui-discover-filled' : 'i-weui-discover-outlined'" class="w-6 h-6" />
-        <span class="text-[10px] mt-0.5">导航</span>
-      </div>
       
       <div
         class="flex flex-col items-center py-1"
@@ -25,6 +16,15 @@
       >
         <UIcon name="i-heroicons-magnifying-glass" class="w-6 h-6" />
         <span class="text-[10px] mt-0.5">搜索</span>
+      </div>
+      
+      <div
+        class="flex flex-col items-center py-1"
+        :class="{ 'text-[#07C160]': $route.path === '/pages' }"
+        @click="navigate('/pages')"
+      >
+        <UIcon :name="$route.path === '/pages' ? 'i-weui-discover-filled' : 'i-weui-discover-outlined'" class="w-6 h-6" />
+        <span class="text-[10px] mt-0.5">发现</span>
       </div>
 
       <div

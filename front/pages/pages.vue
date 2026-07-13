@@ -4,7 +4,7 @@
       v-if="userProfile"
       :user="userProfile"
       hide-user-info
-      center-title="导航"
+      center-title="发现"
       :center-actions="!!userProfile.email"
     />
 
