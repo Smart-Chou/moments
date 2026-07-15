@@ -106,6 +106,7 @@
   </div>
 
   <audio
+    v-if="server === 'local' && id"
     ref="audioRef"
     :src="id"
     @loadedmetadata="onLoadedMetadata"
