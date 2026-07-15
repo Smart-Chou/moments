@@ -329,113 +329,117 @@ func (c CommentHandler) AddComment(ctx echo.Context) error {
 						parentAuthorId, _ := strconv.ParseInt(parentComment.Author, 10, 32)
 						if int32(parentAuthorId) != fromUserId {
 							message := db.Message{
-								UserId:      int32(parentAuthorId),
-								Type:        "comment",
-								Content:     comment.Content,
-								RelatedId:   comment.Id,
-								IsRead:      false,
-								CreatedAt:   &now,
-								FromUserId:  fromUserId,
-								FromGuestId: fromGuestId,
-								FromName:    fromName,
-								ReplyTo:     comment.ReplyTo,
-							}
-							if err := c.base.db.Save(&message).Error; err != nil {
-								c.base.log.Error().Err(err).Msg("保存消息失败")
-							}
+							UserId:      int32(parentAuthorId),
+							Type:        "comment",
+							Content:     comment.Content,
+							RelatedId:   comment.Id,
+							IsRead:      false,
+							CreatedAt:   &now,
+							FromUserId:  fromUserId,
+							FromGuestId: fromGuestId,
+							FromName:    fromName,
+							FromEmail:   comment.Email,
+							ReplyTo:     comment.ReplyTo,
+						}
+						if err := c.base.db.Save(&message).Error; err != nil {
+							c.base.log.Error().Err(err).Msg("保存消息失败")
 						}
 					}
 				}
+			}
+		} else {
+			message := db.Message{
+				UserId:      1,
+				Type:        "comment",
+				Content:     comment.Content,
+				RelatedId:   comment.Id,
+				IsRead:      false,
+				CreatedAt:   &now,
+				FromUserId:  fromUserId,
+				FromGuestId: fromGuestId,
+				FromName:    fromName,
+				FromEmail:   comment.Email,
+				ReplyTo:     comment.ReplyTo,
+			}
+			if err := c.base.db.Save(&message).Error; err != nil {
+				c.base.log.Error().Err(err).Msg("保存消息失败")
+			}
+		}
+
+		// 页面评论暂时不发送邮件/企业微信通知
+		return SuccessResp(ctx, h{})
+	}
+
+	// 创建消息通知
+	var memo db.Memo
+	if err := c.base.db.First(&memo, comment.MemoId).Error; err == nil {
+		var fromUserId int32
+		var fromGuestId string
+		var fromName string
+
+		if context, ok := ctx.(CustomContext); ok {
+			currentUser := context.CurrentUser()
+			if currentUser != nil {
+				fromUserId = currentUser.Id
+				fromName = currentUser.Nickname
 			} else {
+				fromGuestId = comment.GuestID
+				fromName = comment.Username
+			}
+		}
+
+		// 设置消息接收者
+		if comment.ReplyTo != "" {
+			var parentComment db.Comment
+			if err := c.base.db.Where("username = ? AND memoId = ?", comment.ReplyTo, comment.MemoId).First(&parentComment).Error; err == nil {
+				// 如果被回复的评论属于注册用户，则向该用户发送消息
+				if parentComment.Author != "" {
+					parentAuthorId, _ := strconv.ParseInt(parentComment.Author, 10, 32)
+					// 避免给自己发消息
+					if int32(parentAuthorId) != fromUserId {
+						message := db.Message{
+							UserId:      int32(parentAuthorId),
+							Type:        "comment",
+							Content:     comment.Content,
+							RelatedId:   comment.Id,
+							MemoId:      comment.MemoId,
+							IsRead:      false,
+							CreatedAt:   &now,
+							FromUserId:  fromUserId,
+							FromGuestId: fromGuestId,
+							FromName:    fromName,
+							FromEmail:   comment.Email,
+							ReplyTo:     comment.ReplyTo,
+						}
+						if err := c.base.db.Save(&message).Error; err != nil {
+							c.base.log.Error().Err(err).Msg("保存消息失败")
+						}
+					}
+				}
+			}
+		} else {
+			// 非回复：只有当评论者不是动态发布者时才创建消息给动态发布者
+			if (fromUserId > 0 && fromUserId != memo.UserId) || (fromGuestId != "") {
 				message := db.Message{
-					UserId:      1,
+					UserId:      memo.UserId,
 					Type:        "comment",
 					Content:     comment.Content,
 					RelatedId:   comment.Id,
+					MemoId:      comment.MemoId,
 					IsRead:      false,
 					CreatedAt:   &now,
 					FromUserId:  fromUserId,
 					FromGuestId: fromGuestId,
 					FromName:    fromName,
+					FromEmail:   comment.Email,
 					ReplyTo:     comment.ReplyTo,
 				}
 				if err := c.base.db.Save(&message).Error; err != nil {
 					c.base.log.Error().Err(err).Msg("保存消息失败")
 				}
 			}
-
-			// 页面评论暂时不发送邮件/企业微信通知
-			return SuccessResp(ctx, h{})
 		}
-
-		// 创建消息通知
-		var memo db.Memo
-		if err := c.base.db.First(&memo, comment.MemoId).Error; err == nil {
-			var fromUserId int32
-			var fromGuestId string
-			var fromName string
-
-			if context, ok := ctx.(CustomContext); ok {
-				currentUser := context.CurrentUser()
-				if currentUser != nil {
-					fromUserId = currentUser.Id
-					fromName = currentUser.Nickname
-				} else {
-					fromGuestId = comment.GuestID
-					fromName = comment.Username
-				}
-			}
-
-			// 设置消息接收者
-			if comment.ReplyTo != "" {
-				var parentComment db.Comment
-				if err := c.base.db.Where("username = ? AND memoId = ?", comment.ReplyTo, comment.MemoId).First(&parentComment).Error; err == nil {
-					// 如果被回复的评论属于注册用户，则向该用户发送消息
-					if parentComment.Author != "" {
-						parentAuthorId, _ := strconv.ParseInt(parentComment.Author, 10, 32)
-						// 避免给自己发消息
-						if int32(parentAuthorId) != fromUserId {
-							message := db.Message{
-								UserId:      int32(parentAuthorId),
-								Type:        "comment",
-								Content:     comment.Content,
-								RelatedId:   comment.Id,
-								MemoId:      comment.MemoId,
-								IsRead:      false,
-								CreatedAt:   &now,
-								FromUserId:  fromUserId,
-								FromGuestId: fromGuestId,
-								FromName:    fromName,
-								ReplyTo:     comment.ReplyTo,
-							}
-							if err := c.base.db.Save(&message).Error; err != nil {
-								c.base.log.Error().Err(err).Msg("保存消息失败")
-							}
-						}
-					}
-				}
-			} else {
-				// 非回复：只有当评论者不是动态发布者时才创建消息给动态发布者
-				if (fromUserId > 0 && fromUserId != memo.UserId) || (fromGuestId != "") {
-					message := db.Message{
-						UserId:      memo.UserId,
-						Type:        "comment",
-						Content:     comment.Content,
-						RelatedId:   comment.Id,
-						MemoId:      comment.MemoId,
-						IsRead:      false,
-						CreatedAt:   &now,
-						FromUserId:  fromUserId,
-						FromGuestId: fromGuestId,
-						FromName:    fromName,
-						ReplyTo:     comment.ReplyTo,
-					}
-					if err := c.base.db.Save(&message).Error; err != nil {
-						c.base.log.Error().Err(err).Msg("保存消息失败")
-					}
-				}
-			}
-		}
+	}
 
 		go func() {
 			frontendHost := fmt.Sprintf("%s://%s", ctx.Scheme(), ctx.Request().Host)

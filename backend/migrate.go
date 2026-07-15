@@ -66,6 +66,12 @@ func getMigrations(log zerolog.Logger) []*gormigrate.Migration {
 				return migrateProjectsToOwnTable(tx, log)
 			},
 		},
+		{
+			ID: "20250715",
+			Migrate: func(tx *gorm.DB) error {
+				return migrateMessageFromEmail(tx, log)
+			},
+		},
 	}
 }
 
@@ -606,5 +612,37 @@ func migrateProjectsToOwnTable(tx *gorm.DB, log zerolog.Logger) error {
 	}
 
 	log.Info().Msgf("项目迁移完成，共迁移 %d 条", migrated)
+	return nil
+}
+
+func migrateMessageFromEmail(tx *gorm.DB, log zerolog.Logger) error {
+	// 添加 from_email 列（如果不存在）
+	if !tx.Migrator().HasColumn(&db.Message{}, "from_email") {
+		log.Info().Msg("开始为 Message 表添加 from_email 列...")
+		if err := tx.Migrator().AddColumn(&db.Message{}, "from_email"); err != nil {
+			log.Error().Msgf("添加 from_email 列失败: %v", err)
+			return err
+		}
+		log.Info().Msg("成功为 Message 表添加 from_email 列")
+	}
+
+	// 从已有的评论记录中回填访客邮箱
+	var messages []db.Message
+	if err := tx.Where("from_guest_id != '' AND (from_email IS NULL OR from_email = '')").Find(&messages).Error; err != nil {
+		log.Error().Msgf("查询需要回填邮箱的消息失败: %v", err)
+		return err
+	}
+
+	for _, msg := range messages {
+		var comment db.Comment
+		if err := tx.Where("guestId = ? AND email != ''", msg.FromGuestId).Order("createdAt DESC").First(&comment).Error; err != nil {
+			continue
+		}
+		if err := tx.Model(&db.Message{}).Where("id = ?", msg.Id).Update("from_email", comment.Email).Error; err != nil {
+			log.Error().Msgf("回填消息 %d 的邮箱失败: %v", msg.Id, err)
+		}
+	}
+
+	log.Info().Msg("消息邮箱回填完成")
 	return nil
 }

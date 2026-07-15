@@ -1,9 +1,11 @@
 package handler
 
 import (
+	"encoding/json"
 	"strconv"
 
 	"github.com/kingwrcy/moments/db"
+	"github.com/kingwrcy/moments/pkg/util"
 	"github.com/kingwrcy/moments/vo"
 	"github.com/labstack/echo/v4"
 	"github.com/samber/do/v2"
@@ -32,6 +34,11 @@ func (m MessageHandler) GetUnreadMessages(ctx echo.Context) error {
 	if currentUser == nil {
 		return FailResp(ctx, 401)
 	}
+
+	var sysConfig db.SysConfig
+	var sysConfigVO vo.FullSysConfigVO
+	m.base.db.First(&sysConfig)
+	_ = json.Unmarshal([]byte(sysConfig.Content), &sysConfigVO)
 
 	var messages []db.Message
 	result := m.base.db.Where("user_id = ? AND is_read = ? AND from_user_id != ?", currentUser.Id, false, currentUser.Id).
@@ -63,6 +70,9 @@ func (m MessageHandler) GetUnreadMessages(ctx echo.Context) error {
 			var fromUser db.User
 			m.base.db.Where("id = ?", msg.FromUserId).First(&fromUser)
 			msg.FromUserAvatar = fromUser.AvatarUrl
+		}
+		if msg.FromUserAvatar == "" && msg.FromEmail != "" {
+			msg.FromUserAvatar = util.GetGravatarURL(msg.FromEmail, 64, sysConfigVO.AvatarSource)
 		}
 
 		messageVOs = append(messageVOs, vo.MessageVO{
@@ -169,6 +179,11 @@ func (m MessageHandler) GetAllMessages(ctx echo.Context) error {
 		return FailResp(ctx, 401)
 	}
 
+	var sysConfig db.SysConfig
+	var sysConfigVO vo.FullSysConfigVO
+	m.base.db.First(&sysConfig)
+	_ = json.Unmarshal([]byte(sysConfig.Content), &sysConfigVO)
+
 	var messages []db.Message
 	result := m.base.db.Where("user_id = ? AND from_user_id != ?", currentUser.Id, currentUser.Id).
 		Order("created_at DESC").
@@ -199,6 +214,9 @@ func (m MessageHandler) GetAllMessages(ctx echo.Context) error {
 			var fromUser db.User
 			m.base.db.Where("id = ?", msg.FromUserId).First(&fromUser)
 			msg.FromUserAvatar = fromUser.AvatarUrl
+		}
+		if msg.FromUserAvatar == "" && msg.FromEmail != "" {
+			msg.FromUserAvatar = util.GetGravatarURL(msg.FromEmail, 64, sysConfigVO.AvatarSource)
 		}
 
 		messageVOs = append(messageVOs, vo.MessageVO{

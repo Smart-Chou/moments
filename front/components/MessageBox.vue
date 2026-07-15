@@ -21,7 +21,7 @@
       <template #panel>
         <div class="w-[360px] max-w-[90vw] rounded-lg bg-white dark:bg-gray-800 shadow-lg pb-2">
           <div class="flex justify-between items-center p-3 pb-0 relative border-b border-gray-100 dark:border-gray-700">
-            <h3 class="flex flex-1 justify-center font-medium pb-2">互动消息</h3>
+            <h3 class="flex flex-1 font-medium pb-2">互动消息</h3>
             <div
               v-if="messages.length > 0"
               @click="handleDeleteAllMessages()"
@@ -52,7 +52,7 @@
                         v-if="message.fromUserAvatar"
                         :src="message.fromUserAvatar"
                         alt="User avatar"
-                        class="w-full h-full rounded-full object-cover"
+                        class="w-full h-full rounded-lg object-cover"
                       />
                       <span v-else class="text-lg font-medium text-gray-600 dark:text-gray-300">
                         {{ message.fromName.charAt(0) }}
@@ -125,7 +125,7 @@
             <!-- 已读消息分割线 -->
             <div 
               v-if="messages.some(msg => msg.isRead)"
-              class="px-4 py-6 text-center text-xs text-gray-400 dark:text-gray-500 border-b border-gray-100 dark:border-gray-700/50"
+              class="px-4 py-6 text-center text-xs text-gray-400 dark:text-gray-500"
             >
               <span class="inline-block w-16 border-t border-gray-100 dark:border-gray-700 align-middle mx-2"></span>
               以下为已读消息
@@ -145,7 +145,7 @@
                         v-if="message.fromUserAvatar"
                         :src="message.fromUserAvatar"
                         alt="User avatar"
-                        class="w-full h-full rounded-full object-cover"
+                        class="w-full h-full rounded-lg object-cover"
                       />
                       <span v-else class="text-lg font-medium text-gray-600 dark:text-gray-300">
                         {{ message.fromName.charAt(0) }}

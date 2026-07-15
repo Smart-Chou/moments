@@ -84,6 +84,7 @@ func (l LikeHandler) AddLike(c echo.Context) error {
 
 	var guestID string
 	var guestName string
+	var guestEmail string
 	if currentUser != nil {
 		userId := int(currentUser.Id)
 		if err = l.base.db.Where("memoId = ? AND userId = ?", id, userId).First(&like).Error; err == nil {
@@ -98,7 +99,7 @@ func (l LikeHandler) AddLike(c echo.Context) error {
 		if !util.IsGuestID(guestID) {
 			return FailRespWithMsg(c, ParamError, "无效的访客ID")
 		}
-		// 检查是否存在关联评论，如果存在则使用评论的用户名，否则使用guestID作为默认名称
+		// 检查是否存在关联评论，如果存在则使用评论的用户名和邮箱，否则使用guestID作为默认名称
 		var comment db.Comment
 		err := l.base.db.Where("guestId = ?", guestID).Order("createdAt DESC").First(&comment).Error
 		if err != nil {
@@ -108,8 +109,9 @@ func (l LikeHandler) AddLike(c echo.Context) error {
 				return FailRespWithMsg(c, Fail, "查询评论失败")
 			}
 		} else {
-			// 使用评论处理后的用户名
+			// 使用评论处理后的用户名和邮箱
 			guestName = comment.Username
+			guestEmail = comment.Email
 		}
 		if err = l.base.db.Where("memoId = ? AND guestId = ?", id, guestID).First(&like).Error; err == nil {
 			return FailRespWithMsg(c, Fail, "您已经点赞过了")
@@ -165,6 +167,7 @@ func (l LikeHandler) AddLike(c echo.Context) error {
 			FromUserId:  fromUserId,
 			FromGuestId: fromGuestId,
 			FromName:    fromName,
+			FromEmail:   guestEmail,
 		}
 
 		// 保存消息
@@ -179,14 +182,19 @@ func (l LikeHandler) AddLike(c echo.Context) error {
 // @Router /api/like/get [post]
 func (l LikeHandler) GetLike(c echo.Context) error {
 	var (
-		likes    []db.Like
-		users    []db.User
-		likeInfo []map[string]interface{}
+		likes       []db.Like
+		users       []db.User
+		likeInfo    []map[string]interface{}
+		sysConfig   db.SysConfig
+		sysConfigVO vo.FullSysConfigVO
 	)
 	id, err := strconv.Atoi(c.QueryParam("id"))
 	if err != nil {
 		return FailResp(c, ParamError)
 	}
+
+	l.base.db.First(&sysConfig)
+	_ = json.Unmarshal([]byte(sysConfig.Content), &sysConfigVO)
 
 	if err = l.base.db.Where("memoId = ?", id).Find(&likes).Error; err != nil {
 		return FailRespWithMsg(c, Fail, "获取点赞信息失败")
@@ -221,7 +229,12 @@ func (l LikeHandler) GetLike(c echo.Context) error {
 		} else {
 			info["id"] = like.GuestID
 			info["name"] = like.GuestName
-			info["avatarUrl"] = nil
+			var guestComment db.Comment
+			if err := l.base.db.Where("guestId = ? AND email != ''", like.GuestID).Order("createdAt DESC").First(&guestComment).Error; err == nil {
+				info["avatarUrl"] = util.GetGravatarURL(guestComment.Email, 64, sysConfigVO.AvatarSource)
+			} else {
+				info["avatarUrl"] = nil
+			}
 		}
 		likeInfo = append(likeInfo, info)
 	}
