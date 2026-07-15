@@ -11,95 +11,110 @@
     v-else-if="server === 'local' && id"
     class="music-player-container w-full mb-4"
   >
-    <div class="relative rounded-lg sm:rounded-xl overflow-hidden shadow-lg shadow-gray-300/30 dark:shadow-black/30 border border-gray-200/60 dark:border-gray-700/60">
-      <div
-        class="absolute inset-[-30%] bg-gradient-to-br from-emerald-400 via-[#07C160] to-teal-500 blur-3xl scale-125 transition-opacity duration-700"
-        :class="isPlaying ? 'opacity-25 dark:opacity-30' : 'opacity-15 dark:opacity-20'"
-      ></div>
+    <div class="flex bg-white dark:bg-[#2b2b2b] shadow-md rounded overflow-hidden h-24">
+      <!-- 封面 -->
+      <div class="relative w-24 h-24 flex-shrink-0 bg-gray-200 dark:bg-neutral-700 group">
+        <img src="/cover.webp" class="absolute inset-0 w-full h-full object-cover" alt="cover" />
+        <div class="absolute inset-0 bg-gradient-to-br from-sky-50/80 to-indigo-100/80 dark:from-sky-900/60 dark:to-indigo-950/60 backdrop-blur-[3px]"></div>
+        <div class="absolute inset-0 bg-white/10 dark:bg-black/20 backdrop-blur-[2px] transition-all duration-200 group-hover:bg-white/5 dark:group-hover:bg-black/20"></div>
+        <button
+          class="absolute rounded-full bg-black/20 backdrop-blur-[2px] border-2 border-white text-white flex items-center justify-center shadow-md hover:scale-105 active:scale-95 transition-all duration-300 ease-out"
+          :class="isPlaying
+            ? 'bottom-1.5 right-1.5 w-5 h-5 sm:bottom-2 sm:right-2'
+            : 'top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-8 h-8'"
+          @click="togglePlay"
+        >
+          <UIcon
+            name="i-weui-play-filled"
+            class="absolute w-4 h-4 transition-all duration-300"
+            :class="isPlaying ? 'opacity-0 scale-50 rotate-12' : 'opacity-100 scale-100 rotate-0'"
+          />
+          <UIcon
+            name="i-weui-pause-filled"
+            class="absolute w-4 h-4 transition-all duration-300"
+            :class="isPlaying ? 'opacity-100 scale-100 rotate-0' : 'opacity-0 scale-50 -rotate-12'"
+          />
+        </button>
+      </div>
 
-      <div class="relative bg-gradient-to-br from-white via-white to-emerald-50/60 dark:from-neutral-800/90 dark:via-neutral-800/90 dark:to-emerald-900/15 backdrop-blur-xl p-2 sm:p-4">
-        <div class="flex items-center gap-4">
-          <div class="w-12 h-12 sm:w-14 sm:h-14 flex-shrink-0 rounded shadow-md shadow-gray-300/40 dark:shadow-black/30 overflow-hidden relative bg-gray-200 dark:bg-neutral-700">
-            <img src="/cover.webp" class="w-full h-full object-cover" alt="cover" />
-            <div class="absolute inset-0 bg-white/20 dark:bg-black/30 backdrop-blur-md flex items-center justify-center">
-              <UIcon
-                name="i-carbon-music"
-                class="w-6 h-6 text-white drop-shadow-md"
-                :class="isPlaying ? 'animate-[spin_3s_linear_infinite]' : ''"
-              />
-            </div>
-          </div>
-
-          <div class="flex-1 min-w-0">
-            <h3 class="text-base font-bold text-gray-900 dark:text-white truncate leading-tight" :title="displayTitle">
-              {{ displayTitle }}
-            </h3>
-            <p class="text-sm text-gray-500 dark:text-gray-400 truncate mt-0.5" :title="displayArtist">
-              {{ displayArtist }}
-            </p>
-          </div>
-
-          <button
-            class="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-gradient-to-br from-[#07C160] to-emerald-500 hover:from-[#06ad56] hover:to-emerald-600 text-white flex items-center justify-center shadow-lg shadow-emerald-500/40 hover:shadow-xl hover:shadow-emerald-500/50 active:scale-95 transition-all duration-200"
-            @click="togglePlay"
-          >
-            <UIcon :name="isPlaying ? 'i-carbon-pause' : 'i-carbon-play'" class="w-5 h-5 drop-shadow-sm" />
-          </button>
+      <!-- 右侧信息 -->
+      <div class="flex-1 min-w-0 px-2 sm:px-3 py-1.5 sm:py-2 flex flex-col justify-between">
+        <!-- 标题与歌手 -->
+        <div class="min-w-0">
+          <h3 class="text-xs sm:text-[13px] font-medium text-gray-900 dark:text-white truncate" :title="displayTitle + ' - ' + displayArtist">
+            {{ displayTitle }} - {{ displayArtist }}
+          </h3>
         </div>
 
+        <!-- 歌词 -->
         <div
-          class="overflow-hidden transition-all duration-500 ease-out"
-          :class="isPlaying ? 'max-h-[220px] opacity-100 mt-4' : 'max-h-0 opacity-0'"
+          v-if="hasLyrics"
+          ref="lyricsContainerRef"
+          class="lyrics-container flex-1 min-h-0 my-0.5 overflow-y-auto text-center select-none"
+          @scroll="onLyricsScroll"
         >
-          <div class="space-y-5">
-            <div class="flex items-center gap-3">
-              <span class="text-xs text-gray-500 dark:text-gray-400 w-9 text-right tabular-nums">
-                {{ formatTime(currentTime) }}
-              </span>
-              <URange
-                v-model="seekValue"
-                :min="0"
-                :max="duration || 100"
-                :step="0.1"
-                color="primary"
-                size="sm"
-                class="flex-1"
-                @mousedown="isDragging = true"
-                @mouseup="isDragging = false"
-                @touchstart="isDragging = true"
-                @touchend="isDragging = false"
-                @change="seek"
-              />
-              <span class="text-xs text-gray-500 dark:text-gray-400 w-9 tabular-nums">
-                {{ formatTime(duration) }}
-              </span>
-            </div>
-
+          <div class="space-y-0.5 py-1">
             <div
-              v-if="hasLyrics"
-              ref="lyricsContainerRef"
-              class="lyrics-container lyrics-mask h-48 overflow-y-auto text-center select-none"
-              @scroll="onLyricsScroll"
+              v-for="(line, index) in parsedLyrics"
+              :key="index"
+              :ref="el => setLyricLineRef(el, index)"
+              class="transition-all duration-300 ease-out text-[11px] sm:text-xs leading-relaxed"
+              :class="{
+                'text-gray-900 dark:text-white font-medium': index === activeLyricIndex,
+                'text-gray-400 dark:text-gray-500': index !== activeLyricIndex
+              }"
             >
-              <div class="space-y-4 py-16">
-                <div
-                  v-for="(line, index) in parsedLyrics"
-                  :key="index"
-                  :ref="el => setLyricLineRef(el, index)"
-                  class="transition-all duration-300 ease-out text-sm"
-                  :class="{
-                    'text-gray-900 dark:text-white font-bold': index === activeLyricIndex,
-                    'text-gray-400 dark:text-gray-500': index !== activeLyricIndex
-                  }"
-                >
-                  {{ line.text || '...' }}
-                </div>
-              </div>
-              <div v-if="parsedLyrics.length === 0" class="text-sm text-gray-400 dark:text-gray-500 py-8">
-                暂无歌词
-              </div>
+              {{ line.text || '...' }}
             </div>
           </div>
+        </div>
+        <div
+          v-else
+          class="flex-1 min-h-0 my-0.5 flex items-center justify-center text-[11px] sm:text-xs text-gray-400 dark:text-gray-500"
+        >
+          暂无歌词
+        </div>
+
+        <!-- 进度条与时间 -->
+        <div class="flex items-center gap-2 sm:gap-3">
+          <URange
+            v-model="seekValue"
+            :min="0"
+            :max="duration || 100"
+            :step="0.1"
+            color="sky"
+            size="sm"
+            class="flex-1 music-range"
+            :ui="{
+              track: {
+                background: '[&::-webkit-slider-runnable-track]:bg-gray-300 [&::-moz-range-track]:bg-gray-300 [&::-webkit-slider-runnable-track]:dark:bg-gray-600 [&::-moz-range-track]:dark:bg-gray-600',
+                size: {
+                  sm: '[&::-webkit-slider-runnable-track]:h-0.5 [&::-moz-range-track]:h-0.5'
+                }
+              },
+              progress: {
+                background: 'bg-sky-300 dark:bg-sky-400',
+                size: {
+                  sm: 'h-0.5'
+                }
+              },
+              thumb: {
+                background: '[&::-webkit-slider-thumb]:bg-sky-300 [&::-webkit-slider-thumb]:dark:bg-sky-400 [&::-moz-range-thumb]:bg-sky-300 [&::-moz-range-thumb]:dark:bg-sky-400',
+                ring: '[&::-webkit-slider-thumb]:ring-0',
+                size: {
+                  sm: '[&::-webkit-slider-thumb]:h-3 [&::-moz-range-thumb]:h-3 [&::-webkit-slider-thumb]:w-3 [&::-moz-range-thumb]:w-3 [&::-webkit-slider-thumb]:-mt-[5px] [&::-moz-range-thumb]:-mt-[5px]'
+                }
+              }
+            }"
+            @mousedown="isDragging = true"
+            @mouseup="isDragging = false"
+            @touchstart="isDragging = true"
+            @touchend="isDragging = false"
+            @change="seek"
+          />
+          <span class="text-[10px] sm:text-[11px] text-gray-500 dark:text-gray-400 tabular-nums flex-shrink-0">
+            {{ formatTime(currentTime) }} / {{ formatTime(duration) }}
+          </span>
         </div>
       </div>
     </div>
@@ -416,5 +431,20 @@ onUnmounted(() => {
 .lyrics-mask {
   -webkit-mask-image: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 1) 15%, rgba(0, 0, 0, 1) 85%, transparent 100%);
   mask-image: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 1) 15%, rgba(0, 0, 0, 1) 85%, transparent 100%);
+}
+
+.music-range input[type="range"]::-webkit-slider-thumb {
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.music-range input[type="range"]::-moz-range-thumb {
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.music-range:hover input[type="range"]::-webkit-slider-thumb {
+  opacity: 1;
+}
+.music-range:hover input[type="range"]::-moz-range-thumb {
+  opacity: 1;
 }
 </style>
