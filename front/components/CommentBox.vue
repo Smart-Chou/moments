@@ -30,15 +30,29 @@
               :name="open ? 'weui-keyboard-outlined' : 'ri:user-4-fill'" 
             />
           </template>
-          <template #panel>
+          <template #panel="{ close }">
             <div class="w-64 p-3 flex flex-col gap-2">
-              <div class="text-xs text-gray-500 dark:text-neutral-400">访客信息</div>
+              <div class="flex items-center justify-between">
+                <div class="text-xs text-gray-500 dark:text-neutral-400">访客信息</div>
+                <div
+                  v-if="state.username || state.website || state.email"
+                  class="flex items-center justify-center p-1 rounded-full cursor-pointer hover:bg-emerald-100 dark:hover:bg-emerald-900/30 transition-colors"
+                  title="完成"
+                  @click="completeGuestInfo(close)"
+                >
+                  <UIcon 
+                    name="i-weui-done-filled" 
+                    class="w-4 h-4 text-gray-400 dark:text-gray-500 hover:text-emerald-500 dark:hover:text-emerald-400 transition-colors"
+                  />
+                </div>
+              </div>
               <UInput placeholder="姓名" v-model="state.username" size="sm"/>
               <UInput placeholder="网站" v-model="state.website" size="sm"/>
               <UInput placeholder="邮箱" v-model="state.email" size="sm"/>
             </div>
           </template>
         </UPopover>
+
         <UIcon 
           class="text-gray-400 dark:text-gray-300 w-7 h-7 cursor-pointer select-none hover:text-emerald-500 dark:hover:text-emerald-400 transition-colors block" 
           :name="emojiShow ? 'weui-keyboard-outlined' : 'weui-sticker-outlined'" 
@@ -86,15 +100,29 @@
                 :name="open ? 'weui-keyboard-outlined' : 'ri:user-4-fill'" 
               />
             </template>
-            <template #panel>
+            <template #panel="{ close }">
               <div class="w-64 p-3 flex flex-col gap-2">
-                <div class="text-xs text-gray-500 dark:text-neutral-400">访客信息</div>
+                <div class="flex items-center justify-between">
+                  <div class="text-xs text-gray-500 dark:text-neutral-400">访客信息</div>
+                  <div
+                    v-if="state.username || state.website || state.email"
+                    class="flex items-center justify-center p-1 rounded-full cursor-pointer hover:bg-emerald-100 dark:hover:bg-emerald-900/30 transition-colors"
+                    title="完成"
+                    @click="completeGuestInfo(close)"
+                  >
+                    <UIcon 
+                      name="i-weui-done-filled" 
+                      class="w-4 h-4 text-gray-400 dark:text-gray-500 hover:text-emerald-500 dark:hover:text-emerald-400 transition-colors"
+                    />
+                  </div>
+                </div>
                 <UInput placeholder="姓名" v-model="state.username" size="sm"/>
                 <UInput placeholder="网站" v-model="state.website" size="sm"/>
                 <UInput placeholder="邮箱" v-model="state.email" size="sm"/>
               </div>
             </template>
           </UPopover>
+
           <UIcon 
             class="text-gray-400 dark:text-gray-300 w-7 h-7 cursor-pointer select-none hover:text-emerald-500 dark:hover:text-emerald-400 transition-colors block" 
             :name="emojiShow ? 'weui-keyboard-outlined' : 'weui-sticker-outlined'" 
@@ -307,6 +335,15 @@ const doComment = async (token?: string) => {
 
 const toggleEmoji = () => {
   emojiShow.value = !emojiShow.value
+}
+
+const completeGuestInfo = (close: () => void) => {
+  localCommentUserinfo.value = {
+    username: state.username,
+    website: state.website,
+    email: state.email,
+  }
+  close()
 }
 
 const emojiSelected = (emoji: string) => {
