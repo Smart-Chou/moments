@@ -8,7 +8,7 @@
         @click="moreToolbar = !moreToolbar" />
     </div>
 
-    <div v-if="moreToolbar" class="fixed top-14 right-4 md:right-[calc(50%-283px+16px)] w-64 bg-white dark:bg-neutral-800 rounded-xl shadow-xl z-[101] overflow-hidden border border-gray-100 dark:border-neutral-700">
+    <div v-if="moreToolbar" class="fixed top-14 right-4 md:right-[calc(50%-283px+16px)] w-56 bg-white dark:bg-neutral-800 rounded-xl shadow-xl z-[101] overflow-hidden border border-gray-100 dark:border-neutral-700">
       <div class="px-4 py-3 border-b border-gray-100 dark:border-neutral-700">
         <h3 class="text-base font-medium text-center text-gray-800 dark:text-gray-200">操作选项</h3>
       </div>
