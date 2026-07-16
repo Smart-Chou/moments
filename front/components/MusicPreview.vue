@@ -11,9 +11,9 @@
     v-else-if="server === 'local' && id"
     class="music-player-container w-full mb-4"
   >
-    <div class="flex bg-white dark:bg-[#2b2b2b] shadow-md rounded overflow-hidden h-24">
+    <div class="flex bg-white dark:bg-[#2b2b2b] shadow-md rounded overflow-hidden h-[90px]">
       <!-- 封面 -->
-      <div class="relative w-24 h-24 flex-shrink-0 bg-gray-200 dark:bg-neutral-700 group">
+      <div class="relative w-16 sm:w-[90px] h-[90px] flex-shrink-0 bg-gray-200 dark:bg-neutral-700 group">
         <img src="/cover.webp" class="absolute inset-0 w-full h-full object-cover" alt="cover" />
         <div class="absolute inset-0 bg-gradient-to-br from-sky-50/80 to-indigo-100/80 dark:from-sky-900/60 dark:to-indigo-950/60 backdrop-blur-[3px]"></div>
         <div class="absolute inset-0 bg-white/10 dark:bg-black/20 backdrop-blur-[2px] transition-all duration-200 group-hover:bg-white/5 dark:group-hover:bg-black/20"></div>
@@ -41,31 +41,21 @@
       <div class="flex-1 min-w-0 px-2 sm:px-3 py-1.5 sm:py-2 flex flex-col justify-between">
         <!-- 标题与歌手 -->
         <div class="min-w-0">
-          <h3 class="text-xs sm:text-[13px] font-medium text-gray-900 dark:text-white truncate" :title="displayTitle + ' - ' + displayArtist">
-            {{ displayTitle }} - {{ displayArtist }}
+          <h3 class="text-gray-900 dark:text-white truncate" :title="displayTitle + ' - ' + displayArtist">
+            <span class="text-sm font-medium">{{ displayTitle }}</span><span class="text-[12px] text-gray-500 dark:text-gray-400"> - {{ displayArtist }}</span>
           </h3>
         </div>
 
         <!-- 歌词 -->
         <div
           v-if="hasLyrics"
-          ref="lyricsContainerRef"
-          class="lyrics-container flex-1 min-h-0 my-0.5 overflow-y-auto text-center select-none"
-          @scroll="onLyricsScroll"
+          class="lyrics-container flex-1 min-h-0 my-0.5 flex flex-col justify-center text-center select-none"
         >
-          <div class="space-y-0.5 py-1">
-            <div
-              v-for="(line, index) in parsedLyrics"
-              :key="index"
-              :ref="el => setLyricLineRef(el, index)"
-              class="transition-all duration-300 ease-out text-[11px] sm:text-xs leading-relaxed"
-              :class="{
-                'text-gray-900 dark:text-white font-medium': index === activeLyricIndex,
-                'text-gray-400 dark:text-gray-500': index !== activeLyricIndex
-              }"
-            >
-              {{ line.text || '...' }}
-            </div>
+          <div class="text-[11px] sm:text-xs leading-snug font-medium text-gray-900 dark:text-white truncate">
+            {{ currentLyricText }}
+          </div>
+          <div class="text-[11px] sm:text-xs leading-snug text-gray-400 dark:text-gray-500 truncate">
+            {{ nextLyricText }}
           </div>
         </div>
         <div
@@ -153,12 +143,7 @@ const duration = ref(0);
 const volume = ref(0.8);
 const seekValue = ref(0);
 const isDragging = ref(false);
-const lyricsContainerRef = ref<HTMLElement>();
-const lyricLineRefs = ref<HTMLElement[]>([]);
 const activeLyricIndex = ref(-1);
-const scrollRafId = ref<number | null>(null);
-const isUserScrollingLyrics = ref(false);
-const lyricsScrollTimer = ref<number | null>(null);
 
 const hasLyrics = computed(() => props.server === 'local' && !!props.lyrics?.trim());
 
@@ -203,12 +188,6 @@ const parseLRC = (lrc: string): LyricLine[] => {
   return result.sort((a, b) => a.time - b.time);
 };
 
-const setLyricLineRef = (el: Element | ComponentPublicInstance | null, index: number) => {
-  if (el instanceof HTMLElement) {
-    lyricLineRefs.value[index] = el;
-  }
-};
-
 const updateActiveLyric = () => {
   if (parsedLyrics.value.length === 0) {
     activeLyricIndex.value = -1;
@@ -226,82 +205,23 @@ const updateActiveLyric = () => {
     }
   }
 
-  if (index !== activeLyricIndex.value) {
-    activeLyricIndex.value = index;
-    if (!isUserScrollingLyrics.value) {
-      scrollToActiveLyric();
-    }
+  activeLyricIndex.value = index;
+};
+
+
+
+const currentLyricText = computed(() => {
+  if (parsedLyrics.value.length === 0) return '...';
+  if (activeLyricIndex.value < 0) {
+    return parsedLyrics.value[0].text || '...';
   }
-};
+  return parsedLyrics.value[activeLyricIndex.value]?.text || '...';
+});
 
-const onLyricsScroll = () => {
-  isUserScrollingLyrics.value = true;
-  if (lyricsScrollTimer.value !== null) {
-    clearTimeout(lyricsScrollTimer.value);
-  }
-  lyricsScrollTimer.value = window.setTimeout(() => {
-    isUserScrollingLyrics.value = false;
-    scrollToActiveLyric();
-  }, 1000);
-};
-
-const scrollToActiveLyric = () => {
-  if (isUserScrollingLyrics.value) return;
-
-  nextTick(() => {
-    const container = lyricsContainerRef.value;
-    const activeLine = lyricLineRefs.value[activeLyricIndex.value];
-    if (!container || !activeLine || activeLyricIndex.value < 0) return;
-
-    const containerRect = container.getBoundingClientRect();
-    const lineRect = activeLine.getBoundingClientRect();
-    const lineOffset = lineRect.top - containerRect.top + container.scrollTop;
-
-    const containerHeight = container.clientHeight;
-    const targetTop = lineOffset + activeLine.clientHeight / 2 - containerHeight / 2;
-    const maxScrollTop = container.scrollHeight - containerHeight;
-    const targetScrollTop = Math.max(0, Math.min(targetTop, maxScrollTop));
-    const startScrollTop = container.scrollTop;
-    const distance = targetScrollTop - startScrollTop;
-
-    if (Math.abs(distance) < 1) return;
-
-    if (scrollRafId.value !== null) {
-      cancelAnimationFrame(scrollRafId.value);
-    }
-
-    const duration = 250;
-    const startTime = performance.now();
-
-    const easeOutQuad = (t: number) => t * (2 - t);
-
-    const step = (currentTime: number) => {
-      const elapsed = currentTime - startTime;
-      const progress = Math.min(elapsed / duration, 1);
-      const eased = easeOutQuad(progress);
-      const nextScrollTop = startScrollTop + distance * eased;
-
-      container.scrollTo({ top: nextScrollTop });
-
-      if (progress < 1) {
-        scrollRafId.value = requestAnimationFrame(step);
-      } else {
-        scrollRafId.value = null;
-      }
-    };
-
-    scrollRafId.value = requestAnimationFrame(step);
-  });
-};
-
-watch(() => props.lyrics, () => {
-  activeLyricIndex.value = -1;
-  lyricLineRefs.value = [];
-  nextTick(() => {
-    if (lyricsContainerRef.value) {
-      lyricsContainerRef.value.scrollTo({ top: 0 });
-    }
-  });
+const nextLyricText = computed(() => {
+  if (parsedLyrics.value.length === 0) return '...';
+  const index = activeLyricIndex.value < 0 ? 1 : activeLyricIndex.value + 1;
+  return parsedLyrics.value[index]?.text || '...';
 });
 
 const displayTitle = computed(() => {
@@ -378,17 +298,11 @@ const onPlay = () => {
   isPlaying.value = true;
   if (hasLyrics.value) {
     updateActiveLyric();
-    scrollToActiveLyric();
   }
 };
 
 const onPause = () => {
   isPlaying.value = false;
-  if (lyricsScrollTimer.value !== null) {
-    clearTimeout(lyricsScrollTimer.value);
-    lyricsScrollTimer.value = null;
-  }
-  isUserScrollingLyrics.value = false;
 };
 
 const onError = (error: Event) => {
@@ -409,14 +323,6 @@ onUnmounted(() => {
   if (audioRef.value) {
     audioRef.value.pause();
   }
-  if (scrollRafId.value !== null) {
-    cancelAnimationFrame(scrollRafId.value);
-    scrollRafId.value = null;
-  }
-  if (lyricsScrollTimer.value !== null) {
-    clearTimeout(lyricsScrollTimer.value);
-    lyricsScrollTimer.value = null;
-  }
 });
 </script>
 
@@ -427,10 +333,6 @@ onUnmounted(() => {
 .lyrics-container {
   -ms-overflow-style: none;
   scrollbar-width: none;
-}
-.lyrics-mask {
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 1) 15%, rgba(0, 0, 0, 1) 85%, transparent 100%);
-  mask-image: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 1) 15%, rgba(0, 0, 0, 1) 85%, transparent 100%);
 }
 
 .music-range input[type="range"]::-webkit-slider-thumb {
