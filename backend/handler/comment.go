@@ -126,6 +126,116 @@ func (c CommentHandler) RemoveComment(ctx echo.Context) error {
 	return SuccessResp(ctx, h{})
 }
 
+// FeatureComment godoc
+//
+//	@Tags		Comment
+//	@Summary	设置评论精选状态
+//	@Accept		json
+//	@Produce	json
+//	@Param		object	body	vo.FeatureCommentReq	true	"精选评论"
+//	@Param		x-api-token	header	string	true	"登录TOKEN"
+//	@Success	200
+//	@Router		/api/comment/feature [post]
+func (c CommentHandler) FeatureComment(ctx echo.Context) error {
+	context := ctx.(CustomContext)
+	currentUser := context.CurrentUser()
+	if currentUser == nil {
+		return FailRespWithMsg(ctx, Fail, "请先登录")
+	}
+
+	var req vo.FeatureCommentReq
+	if err := ctx.Bind(&req); err != nil || req.Id <= 0 {
+		return FailRespWithMsg(ctx, ParamError, "参数错误")
+	}
+
+	var comment db.Comment
+	if err := c.base.db.First(&comment, req.Id).Error; errors.Is(err, gorm.ErrRecordNotFound) {
+		return FailRespWithMsg(ctx, ParamError, "评论不存在")
+	}
+
+	// 权限校验：动态作者或管理员可精选
+	if comment.MemoId > 0 {
+		var memo db.Memo
+		if err := c.base.db.First(&memo, comment.MemoId).Error; err != nil {
+			return FailRespWithMsg(ctx, Fail, "关联动态不存在")
+		}
+		if currentUser.Id != memo.UserId && currentUser.Id != 1 {
+			return FailRespWithMsg(ctx, Fail, "没有权限")
+		}
+	} else if comment.PageId > 0 {
+		// 页面评论仅管理员可精选
+		if currentUser.Id != 1 {
+			return FailRespWithMsg(ctx, Fail, "没有权限")
+		}
+	}
+
+	if err := c.base.db.Model(&comment).Update("featured", req.Featured).Error; err != nil {
+		c.base.log.Error().Err(err).Msg("设置评论精选失败")
+		return FailRespWithMsg(ctx, Fail, "操作失败")
+	}
+
+	action := "取消精选评论"
+	if req.Featured {
+		action = "精选评论"
+	}
+	c.base.LogAction(ctx, currentUser, "FEATURE_COMMENT", "COMMENT", action+": ID="+strconv.Itoa(int(req.Id)), "success")
+	return SuccessResp(ctx, h{})
+}
+
+// UpdateComment godoc
+//
+//	@Tags		Comment
+//	@Summary	编辑评论内容
+//	@Accept		json
+//	@Produce	json
+//	@Param		object	body	vo.UpdateCommentReq	true	"编辑评论"
+//	@Param		x-api-token	header	string	true	"登录TOKEN"
+//	@Success	200
+//	@Router		/api/comment/update [post]
+func (c CommentHandler) UpdateComment(ctx echo.Context) error {
+	context := ctx.(CustomContext)
+	currentUser := context.CurrentUser()
+	if currentUser == nil {
+		return FailRespWithMsg(ctx, Fail, "请先登录")
+	}
+
+	var req vo.UpdateCommentReq
+	if err := ctx.Bind(&req); err != nil || req.Id <= 0 {
+		return FailRespWithMsg(ctx, ParamError, "参数错误")
+	}
+	if strings.TrimSpace(req.Content) == "" {
+		return FailRespWithMsg(ctx, ParamError, "评论内容不能为空")
+	}
+	if len(req.Content) > sysConfigCommentMaxLen {
+		return FailRespWithMsg(ctx, ParamError, "评论内容过长")
+	}
+
+	var comment db.Comment
+	if err := c.base.db.First(&comment, req.Id).Error; errors.Is(err, gorm.ErrRecordNotFound) {
+		return FailRespWithMsg(ctx, ParamError, "评论不存在")
+	}
+
+	// 权限校验：仅评论作者本人（注册用户）或管理员可编辑
+	authorId, _ := strconv.ParseInt(comment.Author, 10, 32)
+	if int32(authorId) != currentUser.Id && currentUser.Id != 1 {
+		return FailRespWithMsg(ctx, Fail, "只能编辑自己的评论")
+	}
+
+	now := time.Now()
+	if err := c.base.db.Model(&comment).Updates(map[string]any{
+		"content":   req.Content,
+		"updatedAt": now,
+	}).Error; err != nil {
+		c.base.log.Error().Err(err).Msg("编辑评论失败")
+		return FailRespWithMsg(ctx, Fail, "编辑失败")
+	}
+
+	c.base.LogAction(ctx, currentUser, "UPDATE_COMMENT", "COMMENT", "编辑评论成功: ID="+strconv.Itoa(int(req.Id)), "success")
+	return SuccessResp(ctx, h{})
+}
+
+const sysConfigCommentMaxLen = 2000
+
 func checkGoogleRecaptcha(logger zerolog.Logger, sysConfigVO vo.FullSysConfigVO, token string) error {
 	if sysConfigVO.EnableGoogleRecaptcha {
 		if token == "" {

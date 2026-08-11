@@ -37,6 +37,7 @@ export type CommentVO = {
     author: number
     email?: string
     avatarUrl?: string
+    featured?: boolean
 }
 
 

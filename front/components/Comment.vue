@@ -17,8 +17,7 @@
       <span class="text-[#576b95] text-nowrap">{{props.comment.replyTo}}</span>
     </template>
     <span class="mr-1">:</span>
-    <span class="cursor-pointer inline break-all" @click="toggle" v-html="renderedContent"></span>
-    <span class="text-xs text-gray-400 ml-2 hidden sm:inline-block">{{$dayjs(props.comment.createdAt).fromNow()}}</span>
+    <span class="inline break-all" :class="{ 'cursor-pointer': !isSelfComment }" @click="toggle" v-html="renderedContent"></span>
     <span class="text-xs text-gray-400 ml-2 inline-flex" v-if="canDelete && props.isDetailPage">
       <Confirm @ok="removeComment">
         <UIcon name="i-carbon-trash-can" class="cursor-pointer text-red-400"/>
@@ -60,7 +59,9 @@ const emit = defineEmits<{
 }>()
 
 const targetId = computed(() => props.pageId || props.memoId || 0)
+const isSelfComment = computed(() => global.value.userinfo.id && global.value.userinfo.id === Number(props.comment.author))
 const toggle = () => {
+  if (isSelfComment.value) return
   const value = targetId.value + '#' + props.comment.id
   if (currentCommentBox.value === value) {
     currentCommentBox.value = ''

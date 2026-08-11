@@ -64,6 +64,8 @@ func setupRouter(injector do.Injector) {
 	commentGroup.POST("/remove", commentHandler.RemoveComment)
 	commentGroup.POST("/list", commentHandler.ListComments)
 	commentGroup.POST("/pageList", commentHandler.ListPageComments)
+	commentGroup.POST("/feature", commentHandler.FeatureComment)
+	commentGroup.POST("/update", commentHandler.UpdateComment)
 
 	likeGroup := apiGroup.Group("/like")
 	likeGroup.POST("/add", likeHandler.AddLike)

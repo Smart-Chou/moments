@@ -247,12 +247,14 @@
         </div>
 
         <div class="space-y-4 flex-1 overflow-auto">
-          <UInput 
-            v-model="newTag" 
-            placeholder="输入标签，按 Enter 确认" 
-            size="md"
-            @keyup.enter="addTag"
-          />
+          <div class="p-1">
+            <UInput 
+              v-model="newTag" 
+              placeholder="输入标签，按 Enter 确认" 
+              size="md"
+              @keyup.enter="addTag"
+            />
+          </div>
 
           <div v-if="selectedLabel.length" class="space-y-2">
             <p class="text-sm text-gray-500">已选择的标签</p>

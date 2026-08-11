@@ -19,6 +19,7 @@ type Comment struct {
 	PageId    int32      `gorm:"column:pageId;default:0;NOT NULL" json:"pageId,omitempty"`
 	GuestID   string     `gorm:"column:guestId" json:"guestId,omitempty"`
 	Author    string     `gorm:"column:author" json:"author,omitempty"`
+	Featured  bool       `gorm:"column:featured;default:false;NOT NULL" json:"featured,omitempty"`
 	Memo      *Memo      `json:"memo,omitempty"`
 	
 	// 非数据库字段，用于返回评论者头像
