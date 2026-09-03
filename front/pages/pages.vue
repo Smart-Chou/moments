@@ -1,15 +1,15 @@
 <template>
-  <div class="min-h-screen bg-[#F7F7F7] dark:bg-[#202020]">
+  <div class="min-h-screen dark:bg-neutral-900">
     <Header
       v-if="userProfile"
       :user="userProfile"
       hide-user-info
       center-title="发现"
-      :center-actions="!!userProfile.email"
+      cover-class="h-44 md:h-52"
     />
 
     <div class="max-w-3xl mx-auto px-4 py-6">
-      <div class="flex justify-center mb-10">
+      <div :class="focusMode ? 'flex justify-center mb-10' : 'flex justify-center mb-10 md:hidden'">
         <div class="inline-flex items-center gap-1 p-1 bg-gray-100 dark:bg-gray-800 rounded-full shadow-sm">
           <button
             v-for="tab in tabs"
@@ -36,9 +36,8 @@
               v-for="page in pages"
               :key="page.id"
               :to="`/${page.slug}`"
-              class="group relative flex items-center gap-5 rounded-2xl border border-gray-100 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-6 pr-7 overflow-hidden hover:shadow-xl hover:shadow-gray-200/60 dark:hover:shadow-black/30 hover:border-gray-200 dark:hover:border-neutral-700 hover:-translate-y-0.5 transition-all duration-300"
+              class="group relative flex items-center gap-5 rounded-2xl border border-gray-100 dark:border-neutral-800 bg-gray-50 dark:bg-neutral-900 p-6 pr-7 overflow-hidden hover:shadow-xl hover:shadow-gray-200/60 dark:hover:shadow-black/30 hover:border-gray-200 dark:hover:border-neutral-700 hover:-translate-y-0.5 transition-all duration-300"
             >
-              <div class="absolute left-0 top-0 bottom-0 w-1 bg-gradient-to-b from-[#07C160] to-[#05a350] opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
               <div class="flex-1 min-w-0">
                 <h3 class="text-lg font-semibold text-gray-900 dark:text-white group-hover:text-[#07C160] transition-colors duration-300">
                   {{ page.title }}
@@ -146,6 +145,9 @@
 
 <script setup lang="ts">
 import type { PageVO, ProjectItem, Friend, UserVO } from '~/types'
+import { useStorage } from '@vueuse/core'
+
+const focusMode = inject<Ref<boolean>>('focusMode', ref(false))
 
 type TabKey = 'pages' | 'projects' | 'friends'
 
@@ -154,7 +156,7 @@ const tabs = [
   { key: 'projects' as TabKey, label: '项目' },
   { key: 'friends' as TabKey, label: '友链' }
 ]
-const activeTab = ref<TabKey>('pages')
+const activeTab = useStorage<TabKey>('discover-tab', 'pages')
 
 const pages = ref<PageVO[]>([])
 const projects = ref<ProjectItem[]>([])

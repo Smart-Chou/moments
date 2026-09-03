@@ -4,7 +4,7 @@
     :class="{ 'mb-14': $route.path.indexOf('/memo/') < 0 && !props.hideUserInfo }"
     class="header relative"
   >
-    <img class="header-img w-full" :src="props.user.coverUrl" alt="" />
+    <img class="header-img w-full object-cover" :class="props.coverClass" :src="props.user.coverUrl" alt="" />
 
     <div class="absolute inset-0 bg-gradient-to-b from-black/40 via-black/10 to-black/30 pointer-events-none"></div>
 
@@ -60,7 +60,8 @@
 
     <div
       v-if="$route.path !== '/'"
-      class="flex justify-between items-center p-4 w-full md:w-[567px] z-10 text-[#F5F5F5] absolute top-0"
+      :class="headerWidthClass"
+      class="flex justify-between items-center p-4 w-full z-10 text-[#F5F5F5] absolute top-0"
     >
       <NuxtLink class="flex items-center" title="返回">
         <UIcon
@@ -72,7 +73,7 @@
         <span v-else-if="$route.path.indexOf('/tags/') >= 0">
           {{ route.params.tag }}
         </span>
-        <span v-else-if="props.centerTitle"></span>
+        <span v-else-if="props.centerTitle">返回</span>
         <span v-else>{{ props.user.nickname }} 的空间</span>
       </NuxtLink>
 
@@ -88,12 +89,12 @@
     </div>
     <div
       v-if="$route.path === '/'"
-      :class="{ 
-        'bg-[#F9F9F9]/95 dark:bg-[#202020]/95 backdrop-blur-md z-10': y > 100, 
-        'text-[#F5F5F5]': y <= 100
-      }"
-      class="flex md:justify-end justify-between items-center px-4 py-3 w-full md:w-[567px] md:absolute fixed top-0 transition-all duration-300">
-      <div class="flex-1 flex justify-center md:hidden">
+      :class="[
+        y > 100 ? 'bg-[#F9F9F9]/95 dark:bg-[#202020]/95 backdrop-blur-md' : 'text-[#F5F5F5]',
+        focusMode ? 'md:left-1/2 md:-translate-x-1/2 md:w-[576px]' : 'md:absolute md:w-[596px]',
+      ]"
+      class="flex md:justify-end justify-between items-center px-4 py-3 w-full fixed top-0 left-0 z-10">
+      <div class="flex-1 flex justify-center">
         <h1 v-show="y > 100">{{ props.user.nickname }}</h1>
       </div>
       <UTooltip v-if="global.userinfo.token" text="发表">
@@ -136,6 +137,9 @@ import { memoReloadEvent } from "~/event";
 import MemoEdit from "~/components/MemoEdit.vue";
 import { useWindowScroll } from "@vueuse/core";
 
+const focusMode = inject<Ref<boolean>>('focusMode', ref(false));
+const headerWidthClass = computed(() => focusMode.value ? 'md:w-[576px]' : 'md:w-[596px]');
+
 const props = defineProps<{
   user: UserVO;
   showCleanCache?: boolean;
@@ -143,6 +147,7 @@ const props = defineProps<{
   centerTitle?: string;
   centerDescription?: string;
   centerActions?: boolean;
+  coverClass?: string;
 }>();
 const emit = defineEmits(["clean-cache"]);
 

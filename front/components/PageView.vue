@@ -1,23 +1,22 @@
 <template>
-  <div class="page-view min-h-screen bg-white dark:bg-neutral-900">
+  <div class="page-view min-h-screen bg-white dark:bg-neutral-900 flex flex-col">
     <Header
       v-if="userProfile"
       :user="userProfile"
       hide-user-info
       :center-title="pageData?.title || '页面'"
-      :center-description="pageData?.description"
-      :center-actions="showProfile || showRss"
+      cover-class="h-44 md:h-52"
     />
 
-    <main class="max-w-3xl mx-auto p-4 space-y-16 pb-32">
-      <section>
+    <main class="max-w-3xl mx-auto p-4 space-y-16 flex-1 flex flex-col w-full">
+      <section class="flex-1">
         <div v-if="pageData?.content" class="markdown-content" v-html="renderedContent"></div>
         <div v-else class="text-center py-16 text-gray-400 dark:text-gray-500 text-sm">
           正在精心准备页面内容，敬请期待~
         </div>
       </section>
 
-      <section v-if="showComments">
+      <section id="guestbook-section" v-if="showComments">
         <div class="border-t border-gray-100 dark:border-gray-800 pt-8">
           <h3 class="text-[15px] font-bold text-gray-900 dark:text-white mb-4">留言 {{ total }}</h3>
           <div v-if="comments.length === 0" class="text-center py-8 text-gray-400 dark:text-gray-500 text-sm">
@@ -148,8 +147,9 @@
       :reply-to="replyTo"
       :reply-email="replyEmail"
       is-detail-page
-      class="transition-transform duration-300 ease-in-out"
-      :class="{ 'translate-y-full': !showCommentBox }"
+      :focus-mode="focusMode"
+      class="transition-all duration-300 ease-in-out"
+      :class="{ 'translate-y-full opacity-0 pointer-events-none': !showCommentBox }"
       @commented="onCommented"
     />
 
@@ -209,6 +209,7 @@ const emit = defineEmits(['loaded'])
 
 const route = useRoute()
 const global = useGlobalState()
+const focusMode = inject<Ref<boolean>>('focusMode', ref(false))
 
 const sysConfig = useState<SysConfigVO>('sysConfig')
 
@@ -229,6 +230,24 @@ const renderedContent = computed(() => {
 
 const showComments = computed(() => {
   return pageData.value?.enableComment && sysConfig.value?.enableComment
+})
+
+// 独立页面评论区开关：通过全局状态共享给布局层中间栏（provide/inject 无法向上传递到布局）
+const pageCommentsEnabled = useState<boolean>('pageCommentsEnabled', () => false)
+watch(showComments, (val) => {
+  pageCommentsEnabled.value = !!val
+}, { immediate: true })
+onUnmounted(() => {
+  pageCommentsEnabled.value = false
+})
+
+// 独立页面标题
+const pageTitleState = useState<string>('pageTitle', () => '')
+watch(() => pageData.value?.title, (val) => {
+  pageTitleState.value = val || ''
+}, { immediate: true })
+onUnmounted(() => {
+  pageTitleState.value = ''
 })
 
 // 朋友圈风格评论区：评论在前，回复在后；精选置顶

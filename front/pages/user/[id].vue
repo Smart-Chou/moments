@@ -1,10 +1,10 @@
 <template>
   <Header v-if="user" v-bind:user="user" />
 
-  <div class="flex justify-center">
+  <div :class="focusMode ? 'flex justify-center' : 'flex justify-center md:hidden'">
     <div class="inline-flex bg-gray-100 dark:bg-gray-800 rounded-full p-1 shadow-sm">
       <button
-        @click="activeTab = 'memos'"
+        @click="navigateTo({ path: route.path, query: { ...route.query, tab: 'memos' } })"
         class="px-4 py-1.5 rounded-full text-sm font-medium transition-all duration-300 flex items-center gap-2"
         :class="{
           'bg-white dark:bg-gray-700 shadow-sm': activeTab === 'memos',
@@ -14,7 +14,7 @@
         动态
       </button>
       <button
-        @click="activeTab = 'album'"
+        @click="navigateTo({ path: route.path, query: { ...route.query, tab: 'album' } })"
         class="px-4 py-1.5 rounded-full text-sm font-medium transition-all duration-300 flex items-center gap-2"
         :class="{
           'bg-white dark:bg-gray-700 shadow-sm': activeTab === 'album',
@@ -90,6 +90,7 @@ import dayjs from "dayjs";
 const route = useRoute();
 const userId = route.params.id as any as string;
 const sysConfig = useState<SysConfigVO>("sysConfig");
+const focusMode = inject<Ref<boolean>>('focusMode', ref(false))
 
 const loading = ref(true);
 const loadingMore = ref(false);
@@ -181,7 +182,11 @@ const loadMore = async () => {
     loadingMore.value = false;
   }
 };
-const activeTab = ref('memos');
+const activeTab = ref(String(route.query.tab) === 'album' ? 'album' : 'memos');
+
+watch(() => route.query.tab, (val) => {
+  activeTab.value = String(val) === 'album' ? 'album' : 'memos';
+});
 
 onMounted(async () => {
   await loadUserInfo();

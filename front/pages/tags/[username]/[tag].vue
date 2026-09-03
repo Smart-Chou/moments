@@ -23,6 +23,15 @@ const route = useRoute()
 const username = route.params.username
 const tag = route.params.tag
 const user = ref<UserVO>()
+const tagPageUserId = useState<number>('tagPageUserId', () => 0)
+
+watch(user, (val) => {
+  tagPageUserId.value = val?.id || 0
+}, { immediate: true })
+
+onUnmounted(() => {
+  tagPageUserId.value = 0
+})
 
 onMounted(async ()=>{
   user.value = await useMyFetch<UserVO>('/user/profile/' + username)

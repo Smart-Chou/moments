@@ -1,61 +1,58 @@
 <template>
-  <div v-if="item" class="min-h-screen bg-gray-100 dark:bg-neutral-900">
-    <div v-if="moreToolbar" class="fixed inset-0 bg-gray-900/60 backdrop-blur-sm z-[100]" @click="moreToolbar = false"></div>
-
-    <div v-if="global.userinfo.id === 1 || global.userinfo.id === item.userId" class="fixed top-4 right-4 md:right-[calc(50%-283px+16px)] z-[101]">
-      <UIcon name="i-weui-more-filled" class="w-5 h-5 cursor-pointer"
-        :class="{ 'text-[#202020] dark:text-[#F5F5F5]': y > 100, 'text-gray-800 dark:text-gray-100': y <= 100 }"
-        @click="moreToolbar = !moreToolbar" />
-    </div>
-
-    <div v-if="moreToolbar" class="fixed top-14 right-4 md:right-[calc(50%-283px+16px)] w-56 bg-white dark:bg-neutral-800 rounded-xl shadow-xl z-[101] overflow-hidden border border-gray-100 dark:border-neutral-700">
-      <div class="px-4 py-3 border-b border-gray-100 dark:border-neutral-700">
-        <h3 class="text-base font-medium text-center text-gray-800 dark:text-gray-200">操作选项</h3>
-      </div>
-      <div class="p-2 space-y-1">
-        <div v-if="global.userinfo.id === 1" class="flex items-center gap-4 p-3 rounded-lg hover:bg-gray-50 dark:hover:bg-neutral-700 cursor-pointer transition-colors" @click="setPinned(item.id)">
-          <div class="w-10 h-10 rounded-full bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center flex-shrink-0">
-            <UIcon class="w-5 h-5 text-blue-600 dark:text-blue-400" name="i-carbon-pin" />
-          </div>
-          <div class="flex-1">
-            <div class="text-base text-gray-800 dark:text-gray-200">{{ item.pinned ? '取消置顶' : '置顶' }}</div>
-            <div class="text-xs text-gray-500 dark:text-gray-400">{{ item.pinned ? '取消此置顶' : '置顶到顶部' }}</div>
-          </div>
-          <UIcon class="w-5 h-5 text-gray-400" name="i-carbon-chevron-right" />
-        </div>
-        <div v-if="global.userinfo.id === item.userId" class="flex items-center gap-4 p-3 rounded-lg hover:bg-gray-50 dark:hover:bg-neutral-700 cursor-pointer transition-colors" @click="go2Edit(item.id)">
-          <div class="w-10 h-10 rounded-full bg-green-100 dark:bg-green-900/30 flex items-center justify-center flex-shrink-0">
-            <UIcon class="w-5 h-5 text-green-600 dark:text-green-400" name="i-weui-pencil-outlined" />
-          </div>
-          <div class="flex-1">
-            <div class="text-base text-gray-800 dark:text-gray-200">编辑</div>
-            <div class="text-xs text-gray-500 dark:text-gray-400">修改此内容</div>
-          </div>
-          <UIcon class="w-5 h-5 text-gray-400" name="i-carbon-chevron-right" />
-        </div>
-        <div v-if="global.userinfo.id === 1 || global.userinfo.id === item.userId" class="flex items-center gap-4 p-3 rounded-lg hover:bg-gray-50 dark:hover:bg-neutral-700 cursor-pointer transition-colors" @click="confirmDelete">
-          <div class="w-10 h-10 rounded-full bg-red-100 dark:bg-red-900/30 flex items-center justify-center flex-shrink-0">
-            <UIcon class="w-5 h-5 text-red-600 dark:text-red-400" name="i-weui-delete-outlined" />
-          </div>
-          <div class="flex-1">
-            <div class="text-base text-gray-800 dark:text-gray-200">删除</div>
-            <div class="text-xs text-gray-500 dark:text-gray-400">此操作不可逆</div>
-          </div>
-          <UIcon class="w-5 h-5 text-gray-400" name="i-carbon-chevron-right" />
-        </div>
-      </div>
-    </div>
-
-    <div class="w-full md:w-[567px] mx-auto min-h-screen bg-white dark:bg-neutral-800">
-      <div :class="{ 'backdrop-blur-md text-[#202020] dark:text-[#F5F5F5]': y > 100, 'text-gray-800 dark:text-gray-100': y <= 100 }"
-        class="bg-[#F5F5F5] dark:bg-[#202020] sticky top-0 z-50 flex items-center justify-between p-4 transition-all duration-300">
+  <div v-if="item" class="min-h-screen bg-gray-100 dark:bg-neutral-900 md:bg-white md:dark:bg-neutral-900 flex flex-col">
+    <div class="w-full mx-auto bg-white dark:bg-neutral-800 flex-1 flex flex-col">
+      <div
+        class="sticky top-0 z-20 bg-[#F9F9F9] dark:bg-[#202020] flex items-center justify-between p-4"
+        :class="focusMode ? 'md:top-0' : 'md:top-8'"
+      >
         <div class="flex items-center gap-3">
           <UIcon @click="goBack" name="i-carbon-chevron-left" class="w-5 h-5 cursor-pointer" />
           <span class="text-base font-medium">详情</span>
         </div>
+
+        <div v-if="global.userinfo.id === 1 || global.userinfo.id === item.userId" class="relative">
+          <UIcon name="i-weui-more-filled" class="w-5 h-5 cursor-pointer text-gray-800 dark:text-gray-100"
+            @click="moreToolbar = !moreToolbar" />
+
+          <div v-if="moreToolbar" class="absolute top-full right-0 mt-2 w-56 bg-white dark:bg-neutral-800 rounded-xl shadow-xl z-[160] overflow-hidden border border-gray-100 dark:border-neutral-700">
+
+          <div class="p-2 space-y-1">
+            <div v-if="global.userinfo.id === 1" class="flex items-center gap-4 p-3 rounded-lg hover:bg-gray-50 dark:hover:bg-neutral-700 cursor-pointer transition-colors" @click="setPinned(item.id)">
+              <div class="w-10 h-10 rounded-full bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center flex-shrink-0">
+                <UIcon class="w-5 h-5 text-blue-600 dark:text-blue-400" name="i-carbon-pin" />
+              </div>
+              <div class="flex-1">
+                <div class="text-base text-gray-800 dark:text-gray-200">{{ item.pinned ? '取消置顶' : '置顶' }}</div>
+                <div class="text-xs text-gray-500 dark:text-gray-400">{{ item.pinned ? '取消此置顶' : '置顶到顶部' }}</div>
+              </div>
+              <UIcon class="w-5 h-5 text-gray-400" name="i-carbon-chevron-right" />
+            </div>
+            <div v-if="global.userinfo.id === item.userId" class="flex items-center gap-4 p-3 rounded-lg hover:bg-gray-50 dark:hover:bg-neutral-700 cursor-pointer transition-colors" @click="go2Edit(item.id)">
+              <div class="w-10 h-10 rounded-full bg-green-100 dark:bg-green-900/30 flex items-center justify-center flex-shrink-0">
+                <UIcon class="w-5 h-5 text-green-600 dark:text-green-400" name="i-weui-pencil-outlined" />
+              </div>
+              <div class="flex-1">
+                <div class="text-base text-gray-800 dark:text-gray-200">编辑</div>
+                <div class="text-xs text-gray-500 dark:text-gray-400">修改此内容</div>
+              </div>
+              <UIcon class="w-5 h-5 text-gray-400" name="i-carbon-chevron-right" />
+            </div>
+            <div v-if="global.userinfo.id === 1 || global.userinfo.id === item.userId" class="flex items-center gap-4 p-3 rounded-lg hover:bg-gray-50 dark:hover:bg-neutral-700 cursor-pointer transition-colors" @click="confirmDelete">
+              <div class="w-10 h-10 rounded-full bg-red-100 dark:bg-red-900/30 flex items-center justify-center flex-shrink-0">
+                <UIcon class="w-5 h-5 text-red-600 dark:text-red-400" name="i-weui-delete-outlined" />
+              </div>
+              <div class="flex-1">
+                <div class="text-base text-gray-800 dark:text-gray-200">删除</div>
+                <div class="text-xs text-gray-500 dark:text-gray-400">此操作不可逆</div>
+              </div>
+              <UIcon class="w-5 h-5 text-gray-400" name="i-carbon-chevron-right" />
+            </div>
+          </div>
+          </div>
+        </div>
       </div>
 
-      <div class="p-4 pb-24 text-[15px]">
+      <div class="p-4 text-[15px] flex-1">
         <div class="flex gap-2">
           <div class="flex-shrink-0">
             <NuxtLink :to="`/user/${item.user.id}`">
@@ -114,7 +111,7 @@
         </div>
 
         <!-- 互动与评论区 -->
-        <div v-if="(likeInfo?.length > 0) || item.viewCount || (sysConfig.enableComment && item.comments?.length > 0)" class="mt-3 bg-gray-50 dark:bg-neutral-700/50 rounded-lg p-3">
+        <div id="comment-section" v-if="(likeInfo?.length > 0) || item.viewCount || (sysConfig.enableComment && item.comments?.length > 0)" class="mt-3 bg-gray-50 dark:bg-neutral-700/50 rounded-lg p-3">
           <!-- 互动区（点赞 + 阅读量） -->
           <div v-if="(likeInfo?.length > 0) || item.viewCount">
             <div v-if="item.viewCount || likeInfo?.length > 0" class="flex items-center justify-between mb-2">
@@ -279,8 +276,9 @@
       :reply-to="replyTo"
       :reply-email="replyEmail"
       :is-detail-page="true"
-      class="transition-transform duration-300 ease-in-out"
-      :class="{ 'translate-y-full': !showCommentBox }"
+      :focus-mode="focusMode"
+      class="transition-all duration-300 ease-in-out"
+      :class="{ 'opacity-0 pointer-events-none translate-y-full': !showCommentBox }"
     />
 
     <UModal
@@ -313,7 +311,6 @@
         </div>
       </div>
     </UModal>
-
   </div>
 </template>
 
@@ -334,6 +331,7 @@ const sysConfig = useState<SysConfigVO>("sysConfig")
 const router = useRouter()
 const global = useGlobalState()
 const { y } = useWindowScroll()
+const focusMode = inject<Ref<boolean>>('focusMode', ref(false))
 
 const extJSON = computed(() => parseExtJSON<ExtDTO>(props.memo.ext))
 const imgConfigs = computed(() => item.value.imgConfigs || [])

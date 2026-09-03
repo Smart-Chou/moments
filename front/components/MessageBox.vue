@@ -1,13 +1,6 @@
 <template>
   <div class="absolute top-3 left-4 z-10">
-    <!-- 自定义遮罩层 -->
-    <div 
-      v-if="showMessageBox" 
-      class="fixed inset-0 bg-gray-900/60"
-      @click="showMessageBox = false"
-    ></div>
-    
-    <UPopover v-model:open="showMessageBox" :popper="{ placement: 'bottom-start', strategy: 'fixed' }">
+    <UPopover v-model:open="showMessageBox" mode="click" :popper="{ placement: 'bottom-start' }">
       <div class="cursor-pointer relative">
         <UIcon name="i-weui-bellring-on-outlined" class="text-[#F5F5F5] w-5 h-5" />
         <span
@@ -19,7 +12,7 @@
       </div>
 
       <template #panel>
-        <div class="w-[360px] max-w-[90vw] rounded-lg bg-white dark:bg-gray-800 shadow-lg pb-2">
+        <div class="w-[360px] max-w-[90vw] rounded-lg bg-white dark:bg-gray-800 shadow-lg pb-2 relative border border-gray-100 dark:border-gray-700 z-[160]">
           <div class="flex justify-between items-center p-3 pb-0 relative border-b border-gray-100 dark:border-gray-700">
             <h3 class="flex flex-1 font-medium pb-2">互动消息</h3>
             <div

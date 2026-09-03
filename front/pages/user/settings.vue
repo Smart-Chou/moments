@@ -1,10 +1,10 @@
 <template>
   <Header :user="currentUser" v-if="!isAdminMode"/>
 
-  <div class="bg-gray-100 dark:bg-gray-900 p-2">
-    <div v-if="currentUser?.id === 1 && !isAdminMode" class="mb-2">
+  <div id="settings-profile" class="dark:bg-neutral-900 p-2">
+    <div v-if="currentUser?.id === 1 && !isAdminMode" :class="focusMode ? 'mb-2' : 'mb-2 md:hidden'">
       <NuxtLink to="/admin">
-        <div class="bg-white dark:bg-gray-800 shadow-sm rounded-lg px-4 py-3 flex items-center justify-between hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer transition-colors">
+        <div class="bg-gray-50 dark:bg-gray-800 shadow-sm rounded-lg px-4 py-3 flex items-center justify-between hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer transition-colors">
           <div>
             <span class="text-gray-700 dark:text-gray-300">后台管理</span>
           </div>
@@ -15,7 +15,7 @@
         </div>
       </NuxtLink>
     </div>
-    <div class="bg-white dark:bg-gray-800 shadow-sm mb-2 rounded-lg overflow-hidden">
+    <div class="bg-gray-50 dark:bg-gray-800 shadow-sm mb-2 rounded-lg overflow-hidden">
       <div class="divide-y divide-gray-100 dark:divide-gray-700">
         <div class="px-4 py-3 flex items-center justify-between hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors cursor-pointer" @click="showAvatar = !showAvatar">
           <span class="text-gray-700 dark:text-gray-300">头像</span>
@@ -91,7 +91,7 @@
       </div>
     </div>
 
-    <div class="bg-white dark:bg-gray-800 shadow-sm mb-2 rounded-lg overflow-hidden">
+    <div class="bg-gray-50 dark:bg-gray-800 shadow-sm mb-2 rounded-lg overflow-hidden">
       <div class="divide-y divide-gray-100 dark:divide-gray-700">
         <div class="px-4 py-3 flex items-center justify-between">
           <span class="text-gray-700 dark:text-gray-300">登录名</span>
@@ -138,6 +138,7 @@ const props = defineProps<{
   onSave?: () => void
 }>()
 
+const focusMode = inject<Ref<boolean>>('focusMode', ref(false))
 const global = useGlobalState()
 const sysConfig = useState<SysConfigVO>('sysConfig')
 const currentUser = useState<UserVO>('userinfo')

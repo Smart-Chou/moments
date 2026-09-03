@@ -165,6 +165,7 @@ const props = defineProps<{
   replyTo?: string
   replyEmail?: string
   isDetailPage?: boolean
+  focusMode?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -196,9 +197,12 @@ const shouldShow = computed(() => {
 const containerClass = computed(() => {
   if (isDetailPage.value) {
     return [
-      'fixed bottom-0 left-0 right-0',
-      'md:left-1/2 md:-translate-x-1/2 md:w-[567px]',
-      'bg-white dark:bg-neutral-800 px-4 py-3 z-40'
+      'bg-white dark:bg-neutral-800 px-4 py-3 z-40',
+      'max-md:sticky max-md:bottom-0 max-md:left-0 max-md:right-0 max-md:w-full',
+      'md:fixed md:bottom-0',
+      props.focusMode
+        ? 'md:left-[calc(50%-288px)] md:w-[576px]'
+        : 'md:left-[calc(50%-148px)] md:w-[596px]'
     ]
   }
   return [
