@@ -149,6 +149,9 @@
                     :active="true"
                     @click="goHome"
                   />
+
+                  <!-- 那年今日：与当前日期同月同日的历史动态 -->
+                  <OnThisDay />
                 </template>
 
                 <!-- 发现页 -->

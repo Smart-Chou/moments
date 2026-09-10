@@ -133,6 +133,9 @@ func (m MemoHandler) ListMemos(c echo.Context) error {
 	if req.ShowType != nil && *req.ShowType >= 0 {
 		tx = tx.Where("showType=?", req.ShowType)
 	}
+	if req.OnThisDay != nil && *req.OnThisDay {
+		tx = tx.Where("strftime('%m-%d', createdAt) = ?", time.Now().Format("01-02"))
+	}
 	if currentUser == nil {
 		tx = tx.Where("showType = 1")
 		tx = tx.Where("createdAt <= ?", time.Now())

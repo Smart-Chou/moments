@@ -13,6 +13,7 @@ type ListMemoReq struct {
 	ContentContains string     `json:"contentContains,omitempty"` //内容包含
 	ShowType        *int       `json:"showType,omitempty"`        //是否是公开的,1:公开,0:私有
 	UserId          *int       `json:"userId,omitempty"`          //用户id
+	OnThisDay       *bool      `json:"onThisDay,omitempty"`       //那年今日:只查与当前日期同月同日(任意年份)的动态
 }
 
 type Music struct {
