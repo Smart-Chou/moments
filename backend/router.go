@@ -44,7 +44,6 @@ func setupRouter(injector do.Injector) {
 	userGroup.POST("/list", userHandler.UserList)
 	userGroup.POST("/loginLog/list", userHandler.LoginLogList)
 	userGroup.POST("/loginLog/clear", userHandler.ClearLoginLog)
-	userGroup.POST("/:id", userHandler.GetUser)
 	userGroup.POST("/update", userHandler.UpdateUser)
 	userGroup.POST("/:id", userHandler.DeleteUser)
 

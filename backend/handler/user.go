@@ -361,35 +361,6 @@ func (u UserHandler) UserList(c echo.Context) error {
 	})
 }
 
-// GetUser godoc
-//
-//	@Tags		User
-//	@Summary	管理员获取用户详情
-//	@Description	管理员获取指定用户的详细信息
-//	@Accept		json
-//	@Produce	json
-//	@Param		id			path		int		true	"用户ID"
-//	@Param		x-api-token	header		string	true	"登录TOKEN"
-//	@Success	200			{object}	db.User
-//	@Router		/api/user/{id} [post]
-func (u UserHandler) GetUser(c echo.Context) error {
-	if !u.isAdmin(c) {
-		return FailRespWithMsg(c, NoPermission, "无权限访问")
-	}
-
-	id, err := strconv.ParseInt(c.Param("id"), 10, 32)
-	if err != nil {
-		return FailResp(c, ParamError)
-	}
-
-	var user db.User
-	if err := u.base.db.First(&user, int32(id)).Error; err != nil {
-		return FailRespWithMsg(c, NotFound, "用户不存在")
-	}
-
-	return SuccessResp(c, user)
-}
-
 // UpdateUser godoc
 //
 //	@Tags		User
