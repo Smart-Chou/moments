@@ -91,7 +91,7 @@
       v-if="$route.path === '/'"
       :class="[
         y > 100 ? 'bg-[#F9F9F9]/95 dark:bg-[#202020]/95 backdrop-blur-md' : 'text-[#F5F5F5]',
-        focusMode ? 'md:left-1/2 md:-translate-x-1/2 md:w-[576px]' : 'md:absolute md:w-[596px]',
+        focusMode ? 'md:left-1/2 md:-translate-x-1/2 md:w-content-focus' : 'md:absolute md:w-content',
       ]"
       class="flex md:justify-end justify-between items-center px-4 py-3 w-full fixed top-0 left-0 z-10">
       <div class="flex-1 flex justify-center">
@@ -138,7 +138,7 @@ import MemoEdit from "~/components/MemoEdit.vue";
 import { useWindowScroll } from "@vueuse/core";
 
 const focusMode = inject<Ref<boolean>>('focusMode', ref(false));
-const headerWidthClass = computed(() => focusMode.value ? 'md:w-[576px]' : 'md:w-[596px]');
+const headerWidthClass = computed(() => focusMode.value ? 'md:w-content-focus' : 'md:w-content');
 
 const props = defineProps<{
   user: UserVO;

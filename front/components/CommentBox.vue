@@ -201,8 +201,8 @@ const containerClass = computed(() => {
       'max-md:sticky max-md:bottom-0 max-md:left-0 max-md:right-0 max-md:w-full',
       'md:fixed md:bottom-0',
       props.focusMode
-        ? 'md:left-[calc(50%-288px)] md:w-[576px]'
-        : 'md:left-[calc(50%-148px)] md:w-[596px]'
+        ? 'md:left-m-content-half-focus md:w-content-focus'
+        : 'md:left-m-content-half md:w-content'
     ]
   }
   return [

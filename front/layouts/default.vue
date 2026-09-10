@@ -10,17 +10,16 @@
       </div>
     </Transition>
 
-    <!-- PC 端三栏布局 -->
-    <div
-      v-if="!focusMode"
-      class="hidden md:flex justify-center pt-6 transition-all duration-300 ease-out"
-    >
+    <!-- 统一布局容器：PC 三栏 / 专注模式 / 移动端 -->
+    <div class="min-h-screen md:flex md:justify-center" :class="focusMode ? '' : 'md:pt-6'">
       <div
-        class="shrink-0 w-[896px] min-h-screen rounded-t-md overflow-clip shadow-2xl dark:shadow-black/40 bg-white dark:bg-neutral-900"
+        class="w-full min-h-screen bg-white dark:bg-neutral-900 md:shrink-0 md:overflow-clip md:shadow-2xl dark:md:shadow-black/40"
+        :class="focusMode ? 'md:w-content-focus' : 'md:w-window md:rounded-t-md'"
       >
-        <!-- 顶部标题栏：横跨三栏 -->
+        <!-- 顶部标题栏：横跨三栏，仅 PC 非专注模式显示 -->
         <div
-          class="sticky top-0 z-10 h-8 bg-[#DBDBDB] dark:bg-neutral-800 backdrop-blur-md flex items-center justify-end px-3 shrink-0"
+          v-show="!focusMode"
+          class="sticky top-0 z-10 h-8 bg-[#DBDBDB] dark:bg-neutral-800 backdrop-blur-md hidden md:flex items-center justify-end px-3 shrink-0"
         >
           <div class="flex items-center">
             <button
@@ -52,7 +51,8 @@
         <div class="flex items-start">
           <!-- 左栏：图标导航 -->
           <aside
-            class="w-[60px] flex-shrink-0 self-start sticky top-8 h-[calc(100vh-2rem)] bg-[#DBDBDB] dark:bg-neutral-800 backdrop-blur-md z-20"
+            v-show="!focusMode"
+            class="hidden md:block w-sidebar flex-shrink-0 self-start sticky top-8 h-[calc(100vh-2rem)] bg-[#DBDBDB] dark:bg-neutral-800 backdrop-blur-md z-20"
           >
             <div class="h-full flex flex-col items-center pt-5 pb-5">
               <!-- 站长头像 -->
@@ -130,7 +130,8 @@
 
           <!-- 中间栏：列表导航 -->
           <aside
-            class="w-60 flex-shrink-0 self-start sticky top-8 h-[calc(100vh-2rem)] bg-[#F2F2F2] dark:bg-neutral-800/80 relative z-30"
+            v-show="!focusMode"
+            class="hidden md:block w-list flex-shrink-0 self-start sticky top-8 h-[calc(100vh-2rem)] bg-[#F2F2F2] dark:bg-neutral-800/80 relative z-30"
           >
             <div class="h-full flex flex-col">
               <!-- 顶部标题 -->
@@ -253,74 +254,60 @@
       </div>
     </div>
 
-    <!-- 专注模式：仅右栏 -->
-    <div v-else class="hidden md:flex justify-center">
-      <div class="relative shrink-0 w-[576px] min-h-screen bg-white dark:bg-neutral-900 shadow-2xl overflow-clip">
-        <slot />
-      </div>
-
-      <!-- 专注模式右侧胶囊导航 -->
-      <div
-        class="fixed right-4 top-1/2 -translate-y-1/2 z-50 hidden md:flex flex-col items-center py-3 px-2 rounded-full bg-white/90 dark:bg-neutral-800/90 backdrop-blur-md shadow-xl border border-gray-200/60 dark:border-neutral-700/60"
+    <!-- 专注模式右侧胶囊导航 -->
+    <div
+      v-show="focusMode"
+      class="fixed right-4 top-1/2 -translate-y-1/2 z-50 hidden md:flex flex-col items-center py-3 px-2 rounded-full bg-white/90 dark:bg-neutral-800/90 backdrop-blur-md shadow-xl border border-gray-200/60 dark:border-neutral-700/60"
+    >
+      <button
+        v-for="item in mainNav"
+        :key="item.label"
+        @click="item.onClick"
+        @mouseenter="onNavTip($event, item.label, 'left')"
+        @mouseleave="hideTip"
+        :class="[
+          'w-10 h-10 flex items-center justify-center rounded-full transition-colors',
+          item.active ? 'bg-[#07C160]/10' : 'hover:bg-black/5 dark:hover:bg-white/10'
+        ]"
       >
-        <button
-          v-for="item in mainNav"
-          :key="item.label"
-          @click="item.onClick"
-          @mouseenter="onNavTip($event, item.label, 'left')"
-          @mouseleave="hideTip"
+        <UIcon
+          :name="item.icon"
           :class="[
-            'w-10 h-10 flex items-center justify-center rounded-full transition-colors',
-            item.active ? 'bg-[#07C160]/10' : 'hover:bg-black/5 dark:hover:bg-white/10'
+            'w-5 h-5 transition-colors',
+            item.active ? 'text-[#07C160]' : 'text-gray-600 dark:text-gray-300'
           ]"
-        >
-          <UIcon
-            :name="item.icon"
-            :class="[
-              'w-5 h-5 transition-colors',
-              item.active ? 'text-[#07C160]' : 'text-gray-600 dark:text-gray-300'
-            ]"
-          />
-        </button>
+        />
+      </button>
 
-        <div class="w-5 h-px bg-black/10 dark:bg-white/10 my-1.5"></div>
+      <div class="w-5 h-px bg-black/10 dark:bg-white/10 my-1.5"></div>
 
+      <button
+        v-for="item in bottomNav"
+        :key="item.label"
+        @click="item.onClick"
+        @mouseenter="onNavTip($event, item.label, 'left')"
+        @mouseleave="hideTip"
+        class="w-10 h-10 flex items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
+      >
+        <UIcon
+          :name="item.icon"
+          class="w-5 h-5 text-gray-600 dark:text-gray-300"
+        />
+      </button>
+      <Transition name="fade">
         <button
-          v-for="item in bottomNav"
-          :key="item.label"
-          @click="item.onClick"
-          @mouseenter="onNavTip($event, item.label, 'left')"
+          v-if="showBackToTop"
+          @click="scrollToTop"
+          @mouseenter="onNavTip($event, '返回顶部', 'left')"
           @mouseleave="hideTip"
           class="w-10 h-10 flex items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
         >
-          <UIcon
-            :name="item.icon"
-            class="w-5 h-5 text-gray-600 dark:text-gray-300"
-          />
+          <UIcon name="i-lets-icons-expand-top-stop" class="w-5 h-5 text-gray-600 dark:text-gray-300" />
         </button>
-        <Transition name="fade">
-          <button
-            v-if="showBackToTop"
-            @click="scrollToTop"
-            @mouseenter="onNavTip($event, '返回顶部', 'left')"
-            @mouseleave="hideTip"
-            class="w-10 h-10 flex items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
-          >
-            <UIcon name="i-lets-icons-expand-top-stop" class="w-5 h-5 text-gray-600 dark:text-gray-300" />
-          </button>
-        </Transition>
-      </div>
+      </Transition>
     </div>
 
-    <!-- 移动端布局 -->
-    <div class="md:hidden">
-      <div class="w-full mx-auto h-full shadow-2xl dark:bg-neutral-900">
-        <slot />
-        <Footer />
-      </div>
-
-      <MobileNav />
-    </div>
+    <MobileNav />
 
     <LoginReg v-model="loginReg" />
     <Search />
