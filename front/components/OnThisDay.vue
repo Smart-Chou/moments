@@ -97,5 +97,8 @@ const excerpt = (content: string) => {
 };
 
 onMounted(load);
-memoReloadEvent.on(load);
+const offReload = memoReloadEvent.on(load);
+onUnmounted(() => {
+  offReload();
+});
 </script>

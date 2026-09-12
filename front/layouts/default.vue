@@ -236,7 +236,7 @@
                   <MenuItem
                     label="返回上级"
                     icon="i-carbon-arrow-left"
-                    @click="goBack"
+                    @click="goBack(router)"
                   />
                 </template>
 
@@ -536,13 +536,6 @@ const pageTitleState = useState<string>('pageTitle', () => '');
 const tagPageUserId = useState<number>('tagPageUserId', () => 0);
 const activeDiscoverTab = useStorage<'pages' | 'projects' | 'friends'>('discover-tab', 'pages');
 
-const goBack = () => {
-  if (window.history.length > 1) {
-    router.back();
-  } else {
-    navigateTo('/');
-  }
-};
 
 const isHome = computed(() => route.path === '/');
 const isDiscover = computed(() => route.path === '/pages');

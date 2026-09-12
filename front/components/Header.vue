@@ -65,7 +65,7 @@
     >
       <NuxtLink class="flex items-center" title="返回">
         <UIcon
-          @click="goBack"
+          @click="goBack(router)"
           name="i-carbon-chevron-left"
           class="w-5 h-5 cursor-pointer mr-4"
         />
@@ -163,13 +163,6 @@ const avatarClass = computed(() => {
 
 const showMemoDrawer = ref(false);
 
-const goBack = () => {
-  if (window.history.length > 1) {
-    router.back();
-  } else {
-    navigateTo("/");
-  }
-};
 
 const logout = async () => {
   global.value.userinfo = {};

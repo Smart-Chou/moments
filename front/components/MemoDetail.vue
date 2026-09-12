@@ -573,7 +573,11 @@ onMounted(async () => {
   await getLike()
 })
 
-memoChangedEvent.on(() => getLike())
+const offChanged = memoChangedEvent.on(() => getLike())
+
+onUnmounted(() => {
+  offChanged()
+})
 </script>
 
 <style scoped>

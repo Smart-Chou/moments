@@ -26,8 +26,12 @@ const reload = async (allow404: boolean = true) => {
   }
 }
 
-memoChangedEvent.on(async () => {
+const offChanged = memoChangedEvent.on(async () => {
   await reload(false)
+})
+
+onUnmounted(() => {
+  offChanged()
 })
 
 // 增加访问量
