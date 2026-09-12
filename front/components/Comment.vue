@@ -100,12 +100,6 @@ const removeComment = async () => {
     }
   }
 }
-const formatWebsite = (website: string) => {
-  if (/^https?:\/\//i.test(website)) {
-    return website;
-  }
-  return `http://${website}`
-}
 </script>
 
 <style scoped>

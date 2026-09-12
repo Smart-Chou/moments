@@ -19,16 +19,17 @@
           >
             刷新
           </UButton>
-          <UButton
-            color="red"
-            variant="soft"
-            size="sm"
-            icon="i-weui-delete-outlined"
-            :loading="clearing"
-            @click="confirmClear"
-          >
-            清空
-          </UButton>
+          <Confirm @ok="clearLogs">
+            <UButton
+              color="red"
+              variant="soft"
+              size="sm"
+              icon="i-weui-delete-outlined"
+              :loading="clearing"
+            >
+              清空
+            </UButton>
+          </Confirm>
         </div>
       </div>
     </div>
@@ -202,12 +203,6 @@ const loadMore = async () => {
     page.value--
   } finally {
     loadingMore.value = false
-  }
-}
-
-const confirmClear = () => {
-  if (confirm('确定要清空所有登录日志吗？此操作不可恢复。')) {
-    clearLogs()
   }
 }
 
