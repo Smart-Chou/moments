@@ -1,7 +1,6 @@
 package handler
 
 import (
-	"encoding/json"
 	"strconv"
 
 	"github.com/kingwrcy/moments/db"
@@ -35,10 +34,7 @@ func (m MessageHandler) GetUnreadMessages(ctx echo.Context) error {
 		return FailResp(ctx, 401)
 	}
 
-	var sysConfig db.SysConfig
-	var sysConfigVO vo.FullSysConfigVO
-	m.base.db.First(&sysConfig)
-	_ = json.Unmarshal([]byte(sysConfig.Content), &sysConfigVO)
+	sysConfigVO := loadSysConfigVO(m.base.db)
 
 	var messages []db.Message
 	result := m.base.db.Where("user_id = ? AND is_read = ? AND from_user_id != ?", currentUser.Id, false, currentUser.Id).
@@ -179,10 +175,7 @@ func (m MessageHandler) GetAllMessages(ctx echo.Context) error {
 		return FailResp(ctx, 401)
 	}
 
-	var sysConfig db.SysConfig
-	var sysConfigVO vo.FullSysConfigVO
-	m.base.db.First(&sysConfig)
-	_ = json.Unmarshal([]byte(sysConfig.Content), &sysConfigVO)
+	sysConfigVO := loadSysConfigVO(m.base.db)
 
 	var messages []db.Message
 	result := m.base.db.Where("user_id = ? AND from_user_id != ?", currentUser.Id, currentUser.Id).

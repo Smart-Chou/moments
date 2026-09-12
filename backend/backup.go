@@ -96,7 +96,7 @@ func backupDatabase(log zerolog.Logger, cfg *vo.AppConfig) {
 }
 
 func cleanBackupFiles(dir string) error {
-	re := regexp.MustCompile(`^backup-\d{4}-\d{2}-\d{2}-\d{2}-\d{2}-\d{2}-dev-.{7}\.sqlite3$`)
+	re := regexp.MustCompile(`^backup-\d{4}-\d{2}-\d{2}-\d{2}-\d{2}-\d{2}-.+\.sqlite3$`)
 
 	var files []os.FileInfo
 	err := filepath.Walk(dir, func(path string, info os.FileInfo, err error) error {

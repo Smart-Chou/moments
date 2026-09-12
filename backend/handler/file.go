@@ -35,6 +35,13 @@ func NewFileHandler(injector do.Injector) *FileHandler {
 	return &FileHandler{do.MustInvoke[BaseHandler](injector)}
 }
 
+// dangerousFileExts 禁止上传的危险文件扩展名（防存储型XSS/可执行文件）
+var dangerousFileExts = []string{
+	".html", ".htm", ".svg", ".xhtml", ".js", ".mjs", ".xml",
+	".exe", ".bat", ".cmd", ".com", ".sh", ".php", ".jsp",
+	".asp", ".aspx", ".scr",
+}
+
 // Upload godoc
 //
 //	@Tags		File
@@ -62,6 +69,12 @@ func (f FileHandler) Upload(c echo.Context) error {
 
 	files := form.File["files"]
 	for _, file := range files {
+		// 校验危险扩展名（不区分大小写）
+		if slices.Contains(dangerousFileExts, strings.ToLower(filepath.Ext(file.Filename))) {
+			f.base.log.Warn().Msgf("拒绝上传危险类型文件: %s", file.Filename)
+			return FailRespWithMsg(c, Fail, "不允许上传该类型文件")
+		}
+
 		// 原始文件数据
 		reader, err := file.Open()
 		if err != nil {
@@ -125,28 +138,6 @@ func (f FileHandler) Upload(c echo.Context) error {
 	}
 
 	return SuccessResp(c, result)
-}
-
-// SaveUploadFile 将二进制数据保存到上传目录，按 hash 命名，返回 /upload/ 路径
-func SaveUploadFile(uploadDir string, data []byte, ext string) (string, error) {
-	if err := os.MkdirAll(uploadDir, 0755); err != nil {
-		return "", err
-	}
-
-	sha256 := fs_util.Sha256Bytes(data)
-	filename := fmt.Sprintf("%s%s", sha256, ext)
-	filePath := path.Join(uploadDir, filename)
-	url := "/upload/" + filename
-
-	if fs_util.Exists(filePath) {
-		return url, nil
-	}
-
-	if err := os.WriteFile(filePath, data, 0644); err != nil {
-		return "", err
-	}
-
-	return url, nil
 }
 
 func (f FileHandler) Exist(c echo.Context) error {

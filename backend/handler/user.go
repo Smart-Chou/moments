@@ -1,7 +1,6 @@
 package handler
 
 import (
-	"encoding/json"
 	"strconv"
 	"time"
 
@@ -71,9 +70,12 @@ func (u UserHandler) Login(c echo.Context) error {
 		return FailRespWithMsg(c, Fail, "用户不存在或密码不正确")
 	}
 
+	now := time.Now()
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
 		"username": user.Username,
 		"userId":   user.Id,
+		"iat":      now.Unix(),
+		"exp":      now.Add(720 * time.Hour).Unix(),
 	})
 
 	tokenString, err := token.SignedString([]byte(u.base.cfg.JwtKey))
@@ -107,12 +109,10 @@ func (u UserHandler) Reg(c echo.Context) error {
 		count       int64
 		user        db.User
 		now         = time.Now()
-		sysConfig   db.SysConfig
 		sysConfigVO vo.FullSysConfigVO
 	)
 
-	u.base.db.First(&sysConfig)
-	_ = json.Unmarshal([]byte(sysConfig.Content), &sysConfigVO)
+	sysConfigVO = loadSysConfigVO(u.base.db)
 
 	if !sysConfigVO.EnableRegister {
 		return FailRespWithMsg(c, Fail, "当前未开启注册用户")
@@ -350,7 +350,9 @@ func (u UserHandler) UserList(c echo.Context) error {
 	}
 
 	query.Count(&total)
-	query.Order("id " + sort).Limit(size).Offset(offset).Find(&users)
+	query.Order("id " + sort).Limit(size).Offset(offset).
+		Select("id", "username", "nickname", "avatarUrl", "coverUrl", "email", "slogan", "createdAt").
+		Find(&users)
 
 	hasNext := offset+len(users) < int(total)
 

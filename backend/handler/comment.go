@@ -291,19 +291,16 @@ func checkGoogleRecaptcha(logger zerolog.Logger, sysConfigVO vo.FullSysConfigVO,
 // @Router		/api/comment/add [post]
 func (c CommentHandler) AddComment(ctx echo.Context) error {
 	var (
-		req         vo.AddCommentReq
-		comment     db.Comment
-		now         = time.Now()
-		sysConfig   db.SysConfig
-		sysConfigVO vo.FullSysConfigVO
+		req     vo.AddCommentReq
+		comment db.Comment
+		now     = time.Now()
 	)
 	err := ctx.Bind(&req)
 	if err != nil {
 		c.base.log.Error().Msgf("发表评论时参数校验失败,原因:%s", err)
 		return FailResp(ctx, ParamError)
 	}
-	c.base.db.First(&sysConfig)
-	_ = json.Unmarshal([]byte(sysConfig.Content), &sysConfigVO)
+	sysConfigVO := loadSysConfigVO(c.base.db)
 
 	if !sysConfigVO.EnableComment {
 		return FailRespWithMsg(ctx, Fail, "评论未开启")
@@ -315,9 +312,17 @@ func (c CommentHandler) AddComment(ctx echo.Context) error {
 	if context, ok := ctx.(CustomContext); ok {
 		currentUser := context.CurrentUser()
 		if currentUser == nil {
-			if req.GuestID == "" || !util.IsGuestID(req.GuestID) {
-				return FailRespWithMsg(ctx, ParamError, "无效的访客ID")
+			// 以 Cookie 中的 guestId 为准，防止请求体伪造他人 guestId
+			guestID := getGuestIdFromCookie(ctx)
+			if guestID == "" {
+				if util.IsGuestID(req.GuestID) {
+					guestID = req.GuestID
+				} else {
+					guestID = util.GenerateGuestID()
+				}
+				setGuestIdCookie(ctx, guestID)
 			}
+			req.GuestID = guestID
 			comment.GuestID = req.GuestID
 
 			// 使用统一的用户名处理逻辑
@@ -569,15 +574,12 @@ func (c CommentHandler) AddComment(ctx echo.Context) error {
 
 func (c CommentHandler) commentEmailNotification(comment db.Comment, host string) error {
 	var (
-		memo        db.Memo
-		user        db.User
-		sysConfig   db.SysConfig
-		sysConfigVO vo.FullSysConfigVO
+		memo db.Memo
+		user db.User
 	)
 	c.base.db.First(&memo, comment.MemoId)
 	c.base.db.First(&user, memo.UserId)
-	c.base.db.First(&sysConfig)
-	_ = json.Unmarshal([]byte(sysConfig.Content), &sysConfigVO)
+	sysConfigVO := loadSysConfigVO(c.base.db)
 
 	// 未开启邮件通知
 	if !sysConfigVO.EnableEmail {
@@ -685,13 +687,10 @@ func (c CommentHandler) commentEmailNotification(comment db.Comment, host string
 
 func (c CommentHandler) sendWechatNotify(comment db.Comment, host string) error {
 	var (
-		memo        db.Memo
-		sysConfig   db.SysConfig
-		sysConfigVO vo.FullSysConfigVO
+		memo db.Memo
 	)
 	c.base.db.First(&memo, comment.MemoId)
-	c.base.db.First(&sysConfig)
-	_ = json.Unmarshal([]byte(sysConfig.Content), &sysConfigVO)
+	sysConfigVO := loadSysConfigVO(c.base.db)
 
 	// 未开启企业微信通知
 	if !sysConfigVO.EnableWechatWebhook || sysConfigVO.WechatWebhookUrl == "" {
@@ -755,6 +754,13 @@ func (c CommentHandler) sendWechatNotify(comment db.Comment, host string) error 
 //	@Success	200		{object}	map[string]interface{}
 //	@Router		/api/comment/list [post]
 func (c CommentHandler) ListComments(ctx echo.Context) error {
+	// 仅管理员可查看全量评论列表
+	context := ctx.(CustomContext)
+	currentUser := context.CurrentUser()
+	if currentUser == nil || currentUser.Id != 1 {
+		return FailRespWithMsg(ctx, NoPermission, "无权限访问")
+	}
+
 	var (
 		comments []db.Comment
 		total    int64
@@ -811,46 +817,9 @@ func (c CommentHandler) ListComments(ctx echo.Context) error {
 	}
 
 	// 加载系统配置用于头像源
-	var sysConfig db.SysConfig
-	var sysConfigVO vo.FullSysConfigVO
-	c.base.db.First(&sysConfig)
-	_ = json.Unmarshal([]byte(sysConfig.Content), &sysConfigVO)
-
-	// 收集作者ID用于查询注册用户头像
-	authorIDs := make([]int, 0)
-	for _, comment := range comments {
-		if comment.Author != "" {
-			authorID, _ := strconv.Atoi(comment.Author)
-			if authorID > 0 {
-				authorIDs = append(authorIDs, authorID)
-			}
-		}
-	}
-	userMap := make(map[int]db.User)
-	if len(authorIDs) > 0 {
-		var users []db.User
-		if err := c.base.db.Where("id IN ?", authorIDs).Find(&users).Error; err == nil {
-			for _, user := range users {
-				userMap[int(user.Id)] = user
-			}
-		}
-	}
-
-	// 填充头像
-	for i := range comments {
-		if comments[i].Author != "" {
-			authorID, _ := strconv.Atoi(comments[i].Author)
-			if user, ok := userMap[authorID]; ok {
-				comments[i].AvatarUrl = user.AvatarUrl
-			}
-		}
-		if comments[i].AvatarUrl == "" && comments[i].Email != "" {
-			comments[i].AvatarUrl = util.CacheGravatar(comments[i].Email, 64, sysConfigVO.AvatarSource, c.base.cfg.UploadDir)
-			if comments[i].AvatarUrl == "" {
-				comments[i].AvatarUrl = util.GetGravatarURL(comments[i].Email, 64, sysConfigVO.AvatarSource)
-			}
-		}
-	}
+	sysConfigVO := loadSysConfigVO(c.base.db)
+	// 填充评论作者头像
+	fillCommentAvatars(comments, c.base.db, &sysConfigVO, c.base.cfg.UploadDir)
 
 	// 收集评论来源ID
 	memoIDs := make([]int32, 0)
@@ -992,44 +961,18 @@ func (c CommentHandler) ListPageComments(ctx echo.Context) error {
 	}
 
 	// 加载系统配置用于头像源
-	var sysConfig db.SysConfig
-	var sysConfigVO vo.FullSysConfigVO
-	c.base.db.First(&sysConfig)
-	_ = json.Unmarshal([]byte(sysConfig.Content), &sysConfigVO)
+	sysConfigVO := loadSysConfigVO(c.base.db)
+	// 填充评论作者头像
+	fillCommentAvatars(comments, c.base.db, &sysConfigVO, c.base.cfg.UploadDir)
 
-	// 收集作者ID用于查询注册用户头像
-	authorIDs := make([]int, 0)
-	for _, comment := range comments {
-		if comment.Author != "" {
-			authorID, _ := strconv.Atoi(comment.Author)
-			if authorID > 0 {
-				authorIDs = append(authorIDs, authorID)
-			}
-		}
+	// 非管理员请求脱敏评论者邮箱（头像已填充完成）
+	var currentUser *db.User
+	if context, ok := ctx.(CustomContext); ok {
+		currentUser = context.CurrentUser()
 	}
-	userMap := make(map[int]db.User)
-	if len(authorIDs) > 0 {
-		var users []db.User
-		if err := c.base.db.Where("id IN ?", authorIDs).Find(&users).Error; err == nil {
-			for _, user := range users {
-				userMap[int(user.Id)] = user
-			}
-		}
-	}
-
-	// 填充头像
-	for i := range comments {
-		if comments[i].Author != "" {
-			authorID, _ := strconv.Atoi(comments[i].Author)
-			if user, ok := userMap[authorID]; ok {
-				comments[i].AvatarUrl = user.AvatarUrl
-			}
-		}
-		if comments[i].AvatarUrl == "" && comments[i].Email != "" {
-			comments[i].AvatarUrl = util.CacheGravatar(comments[i].Email, 64, sysConfigVO.AvatarSource, c.base.cfg.UploadDir)
-			if comments[i].AvatarUrl == "" {
-				comments[i].AvatarUrl = util.GetGravatarURL(comments[i].Email, 64, sysConfigVO.AvatarSource)
-			}
+	if currentUser == nil || currentUser.Id != 1 {
+		for i := range comments {
+			comments[i].Email = ""
 		}
 	}
 

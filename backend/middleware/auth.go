@@ -1,6 +1,7 @@
 package middleware
 
 import (
+	"errors"
 	"strings"
 
 	"github.com/golang-jwt/jwt/v5"
@@ -46,6 +47,10 @@ func Auth(injector do.Injector) echo.MiddlewareFunc {
 			//zlog.Info().Msgf("token :%s", tokenStr)
 			if tokenStr != "" {
 				token, err := jwt.Parse(tokenStr, func(token *jwt.Token) (any, error) {
+					// 校验签名算法，防止算法混淆攻击
+					if token.Method.Alg() != jwt.SigningMethodHS256.Alg() {
+						return nil, errors.New("无效的签名算法")
+					}
 					return []byte(cfg.JwtKey), nil
 				})
 
@@ -57,7 +62,10 @@ func Auth(injector do.Injector) echo.MiddlewareFunc {
 				//zlog.Info().Msgf("user id :%v", claims["userId"])
 
 				var user model.User
-				db.Select("username", "nickname", "slogan", "id", "avatarUrl", "coverUrl", "email").First(&user, claims["userId"])
+				if err := db.Select("username", "nickname", "slogan", "id", "avatarUrl", "coverUrl", "email").First(&user, claims["userId"]).Error; err != nil {
+					// Token 签名合法但用户已不存在（注销/被删），拒绝以幽灵身份通过
+					return handler.FailResp(c, handler.TokenInvalid)
+				}
 				cc.SetUser(&user)
 				return next(cc)
 			} else {

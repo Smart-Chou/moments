@@ -9,9 +9,9 @@ import (
 )
 
 func GetSMTPClient(host, port, username, password string) (*smtp.Client, error) {
-	// TLS配置
+	// TLS配置：启用证书校验（ServerName 用于校验目标证书域名）
 	tlsConfig := &tls.Config{
-		InsecureSkipVerify: true,
+		ServerName: host,
 	}
 
 	// 连接到SMTP服务器

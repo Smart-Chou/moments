@@ -32,6 +32,7 @@ func setupRouter(injector do.Injector) {
 			return next(c)
 		}
 	})
+	apiGroup.Use(middleware.BodyLimit("200M"))
 
 	userGroup := apiGroup.Group("/user")
 	userGroup.POST("/login", userHandler.Login)
