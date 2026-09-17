@@ -433,6 +433,33 @@ onUnmounted(() => {
   if (focusTipTimer) clearTimeout(focusTipTimer);
 });
 
+const route = useRoute();
+
+/* ===== 管理后台（/admin）集成 ===== */
+// 注意：必须先于 useHead 声明，useHead 的 getter 会被同步求值，后置声明会触发 TDZ 错误
+const isAdminRoute = computed(() => route.path.startsWith('/admin'));
+
+const adminMenu = [
+  { path: '/admin', label: '概览', icon: 'i-carbon-dashboard' },
+  { path: '/admin/memos', label: '动态', icon: 'i-carbon-notebook' },
+  { path: '/admin/comments', label: '评论', icon: 'i-carbon-chat' },
+  { path: '/admin/pages', label: '独立页面', icon: 'i-carbon-document' },
+  { path: '/admin/users', label: '用户', icon: 'i-carbon-user-multiple' },
+  { path: '/admin/tags', label: '标签', icon: 'i-carbon-tag' },
+  { path: '/admin/files', label: '文件', icon: 'i-carbon-folder' },
+  { path: '/admin/settings', label: '设置', icon: 'i-carbon-settings' },
+  { path: '/admin/logs', label: '日志', icon: 'i-carbon-recently-viewed' },
+];
+
+const isActiveAdmin = (path: string) => {
+  if (path === '/admin') return route.path === '/admin';
+  return route.path.startsWith(path);
+};
+
+const adminCurrentLabel = computed(() => {
+  return adminMenu.find((item) => isActiveAdmin(item.path))?.label || '后台管理';
+});
+
 useHead(() => ({
   title: isAdminRoute.value
     ? `${adminCurrentLabel.value} - ${sysConfig.value.title || '后台管理'}`
@@ -476,7 +503,6 @@ useHead(() => ({
 }));
 
 /* ===== 顶部标题栏 ===== */
-const route = useRoute();
 const router = useRouter();
 const { y: windowY } = useWindowScroll();
 
@@ -501,6 +527,15 @@ const goHome = async () => {
 
 /* ===== 左栏图标导航 ===== */
 const global = useGlobalState();
+
+// 权限守卫（迁移自 layouts/admin.vue）：非管理员访问后台时跳回首页
+watch(isAdminRoute, (val) => {
+  if (!val) return;
+  if (!global.value.userinfo?.token || Number(global.value.userinfo?.id) !== 1) {
+    navigateTo('/');
+  }
+}, { immediate: true });
+
 const mode = useColorMode();
 
 const openSearchDrawer = () => {
@@ -531,38 +566,7 @@ const isActive = (path: string) => {
   return route.path.startsWith(path);
 };
 
-/* ===== 管理后台（/admin）集成 ===== */
-const isAdminRoute = computed(() => route.path.startsWith('/admin'));
-
-// 权限守卫（迁移自 layouts/admin.vue）：非管理员访问后台时跳回首页
-watch(isAdminRoute, (val) => {
-  if (!val) return;
-  if (!global.value.userinfo?.token || Number(global.value.userinfo?.id) !== 1) {
-    navigateTo('/');
-  }
-}, { immediate: true });
-
-const adminMenu = [
-  { path: '/admin', label: '概览', icon: 'i-carbon-dashboard' },
-  { path: '/admin/memos', label: '动态', icon: 'i-carbon-notebook' },
-  { path: '/admin/comments', label: '评论', icon: 'i-carbon-chat' },
-  { path: '/admin/pages', label: '独立页面', icon: 'i-carbon-document' },
-  { path: '/admin/users', label: '用户', icon: 'i-carbon-user-multiple' },
-  { path: '/admin/tags', label: '标签', icon: 'i-carbon-tag' },
-  { path: '/admin/files', label: '文件', icon: 'i-carbon-folder' },
-  { path: '/admin/settings', label: '设置', icon: 'i-carbon-settings' },
-  { path: '/admin/logs', label: '日志', icon: 'i-carbon-recently-viewed' },
-];
-
-const isActiveAdmin = (path: string) => {
-  if (path === '/admin') return route.path === '/admin';
-  return route.path.startsWith(path);
-};
-
-const adminCurrentLabel = computed(() => {
-  return adminMenu.find((item) => isActiveAdmin(item.path))?.label || '后台管理';
-});
-
+/* ===== 管理后台交互 ===== */
 const mobileAdminMenuOpen = ref(false);
 
 const goAdmin = (path: string) => {
