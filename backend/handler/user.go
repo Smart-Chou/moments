@@ -318,6 +318,7 @@ func (u UserHandler) UserList(c echo.Context) error {
 		Size    int    `json:"size"`
 		Sort    string `json:"sort"`
 		Keyword string `json:"keyword"`
+		Role    int    `json:"role"`
 	}
 
 	var req listReq
@@ -347,6 +348,12 @@ func (u UserHandler) UserList(c echo.Context) error {
 	query := u.base.db.Model(&db.User{})
 	if req.Keyword != "" {
 		query = query.Where("username LIKE ? OR nickname LIKE ?", "%"+req.Keyword+"%", "%"+req.Keyword+"%")
+	}
+	// 角色筛选：1=管理员(id=1)，2=普通用户
+	if req.Role == 1 {
+		query = query.Where("id = 1")
+	} else if req.Role == 2 {
+		query = query.Where("id <> 1")
 	}
 
 	query.Count(&total)

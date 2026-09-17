@@ -141,8 +141,25 @@
 
               <!-- 二级导航内容 -->
               <div class="flex-1 overflow-y-auto space-y-2">
+                <!-- 后台管理 -->
+                <template v-if="isAdminRoute">
+                  <MenuItem
+                    v-for="item in adminMenu"
+                    :key="item.path"
+                    :label="item.label"
+                    :icon="item.icon"
+                    :active="isActiveAdmin(item.path)"
+                    @click="navigateTo(item.path)"
+                  />
+                  <MenuItem
+                    label="返回前台"
+                    icon="i-carbon-arrow-left"
+                    @click="goHome"
+                  />
+                </template>
+
                 <!-- 首页 -->
-                <template v-if="isHome">
+                <template v-else-if="isHome">
                   <MenuItem
                     label="所有动态"
                     icon="i-mingcute-moment-line"
@@ -248,8 +265,43 @@
             </div>
           </aside>
 
-          <!-- 右栏 -->
-          <main class="flex-1 min-w-0 flex flex-col bg-white dark:bg-neutral-900 relative">
+          <!-- 右栏：管理态保持标准 596px 宽，管理页面自行适配 -->
+          <main
+            class="flex-1 min-w-0 flex flex-col bg-white dark:bg-neutral-900 relative"
+          >
+            <!-- 管理态移动端菜单条 -->
+            <div v-if="isAdminRoute" class="md:hidden sticky top-0 z-30 bg-[#F9F9F9] dark:bg-[#202020] relative">
+              <div class="flex items-center justify-between px-4 py-3">
+                <div class="flex items-center gap-3">
+                  <UIcon name="i-carbon-arrow-left" class="w-5 h-5 cursor-pointer" @click="goHome" />
+                  <span class="text-base font-medium">{{ adminCurrentLabel }}</span>
+                </div>
+                <UIcon
+                  :name="mobileAdminMenuOpen ? 'i-carbon-close' : 'i-carbon-menu'"
+                  class="w-5 h-5 cursor-pointer"
+                  @click="mobileAdminMenuOpen = !mobileAdminMenuOpen"
+                />
+              </div>
+              <!-- 下拉浮层：不撑开内容 -->
+              <div
+                v-show="mobileAdminMenuOpen"
+                class="absolute top-full left-0 right-0 bg-white dark:bg-[#2A2A2A] shadow-lg border border-black/5 dark:border-white/10 rounded-b-xl py-1.5"
+              >
+                <MenuItem
+                  v-for="item in adminMenu"
+                  :key="item.path"
+                  :label="item.label"
+                  :icon="item.icon"
+                  :active="isActiveAdmin(item.path)"
+                  @click="goAdmin(item.path)"
+                />
+                <MenuItem
+                  label="返回前台"
+                  icon="i-carbon-arrow-left"
+                  @click="goHome"
+                />
+              </div>
+            </div>
             <slot />
             <Footer />
           </main>
@@ -347,7 +399,7 @@ useMyFetch<SysConfigVO>('/sysConfig/get').then((res) => {
   if (res) sysConfig.value = res;
 });
 
-const focusMode = ref(false);
+const focusMode = useState<boolean>('focusMode', () => false);
 const showFocusTip = ref(false);
 let focusTipTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -382,7 +434,9 @@ onUnmounted(() => {
 });
 
 useHead(() => ({
-  title: sysConfig.value.title || '',
+  title: isAdminRoute.value
+    ? `${adminCurrentLabel.value} - ${sysConfig.value.title || '后台管理'}`
+    : sysConfig.value.title || '',
   link: [
     {
       rel: 'shortcut icon',
@@ -477,12 +531,53 @@ const isActive = (path: string) => {
   return route.path.startsWith(path);
 };
 
-const mainNav = computed(() => [
-  { icon: isActive('/') ? 'i-mingcute-moment-fill' : 'i-mingcute-moment-line', label: '动态', active: isActive('/'), onClick: goHome },
-  { icon: 'i-heroicons-magnifying-glass', label: '搜索', active: false, onClick: openSearchDrawer },
-  { icon: isActive('/pages') ? 'i-weui-discover-filled' : 'i-weui-discover-outlined', label: '发现', active: isActive('/pages'), onClick: () => navigateTo('/pages') },
-  { icon: isActive('/user/settings') ? 'i-weui-me-filled' : 'i-weui-me-outlined', label: '我的', active: isActive('/user/settings'), onClick: goMe },
-]);
+/* ===== 管理后台（/admin）集成 ===== */
+const isAdminRoute = computed(() => route.path.startsWith('/admin'));
+
+// 权限守卫（迁移自 layouts/admin.vue）：非管理员访问后台时跳回首页
+watch(isAdminRoute, (val) => {
+  if (!val) return;
+  if (!global.value.userinfo?.token || Number(global.value.userinfo?.id) !== 1) {
+    navigateTo('/');
+  }
+}, { immediate: true });
+
+const adminMenu = [
+  { path: '/admin', label: '概览', icon: 'i-carbon-dashboard' },
+  { path: '/admin/memos', label: '动态', icon: 'i-carbon-notebook' },
+  { path: '/admin/comments', label: '评论', icon: 'i-carbon-chat' },
+  { path: '/admin/pages', label: '独立页面', icon: 'i-carbon-document' },
+  { path: '/admin/users', label: '用户', icon: 'i-carbon-user-multiple' },
+  { path: '/admin/tags', label: '标签', icon: 'i-carbon-tag' },
+  { path: '/admin/files', label: '文件', icon: 'i-carbon-folder' },
+  { path: '/admin/settings', label: '设置', icon: 'i-carbon-settings' },
+  { path: '/admin/logs', label: '日志', icon: 'i-carbon-recently-viewed' },
+];
+
+const isActiveAdmin = (path: string) => {
+  if (path === '/admin') return route.path === '/admin';
+  return route.path.startsWith(path);
+};
+
+const adminCurrentLabel = computed(() => {
+  return adminMenu.find((item) => isActiveAdmin(item.path))?.label || '后台管理';
+});
+
+const mobileAdminMenuOpen = ref(false);
+
+const goAdmin = (path: string) => {
+  mobileAdminMenuOpen.value = false;
+  navigateTo(path);
+};
+
+const mainNav = computed(() => {
+  return [
+    { icon: isActive('/') ? 'i-mingcute-moment-fill' : 'i-mingcute-moment-line', label: '动态', active: isActive('/'), onClick: goHome },
+    { icon: 'i-heroicons-magnifying-glass', label: '搜索', active: false, onClick: openSearchDrawer },
+    { icon: isActive('/pages') ? 'i-weui-discover-filled' : 'i-weui-discover-outlined', label: '发现', active: isActive('/pages'), onClick: () => navigateTo('/pages') },
+    { icon: isActive('/user/settings') ? 'i-weui-me-filled' : 'i-weui-me-outlined', label: '我的', active: isActive('/user/settings'), onClick: goMe },
+  ];
+});
 
 const bottomNav = computed(() => [
   {
@@ -548,6 +643,7 @@ const isSlugPage = computed(() => {
 });
 
 const pageTitle = computed(() => {
+  if (isAdminRoute.value) return '后台管理';
   if (isHome.value) return '首页';
   if (isDiscover.value) return '发现';
   if (isSettings.value) return '设置';

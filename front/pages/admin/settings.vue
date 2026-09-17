@@ -1,91 +1,141 @@
 <template>
-  <div class="space-y-6">
-    <div class="flex items-center justify-between">
-      <div class="flex items-center space-x-2 text-sm text-gray-500 dark:text-gray-400">
-        <UIcon name="i-solar-settings-bold-duotone" class="w-5 h-5" />
-        <span>系统配置</span>
-      </div>
-      <UButton
-        color="primary"
-        :loading="saving"
-        @click="saveConfig"
-      >
-        保存配置
-      </UButton>
-    </div>
+  <div class="p-4 space-y-4">
+    <AdminHeader title="设置" />
 
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-5">
-      <!-- 基本设置 -->
-      <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
-        <div class="px-5 py-4 border-b border-gray-100 dark:border-gray-700">
-          <div class="flex items-center space-x-2.5">
-            <UIcon name="i-solar-home-2-bold-duotone" class="w-4 h-4" />
-            <h3 class="text-sm text-gray-900 dark:text-white">基本设置</h3>
-          </div>
-        </div>
-        <div class="px-5 py-4 space-y-4">
-          <UFormGroup label="网站标题" name="title">
-            <UInput v-model="state.title" placeholder="输入网站标题" />
-          </UFormGroup>
-
-          <UFormGroup label="备案号" name="beiAnNo">
-            <UInput v-model="state.beiAnNo" placeholder="没有可以不填写" />
-          </UFormGroup>
-
-          <UFormGroup label="管理账号用户名" name="adminUserName">
-            <UInput v-model="state.adminUserName" />
-          </UFormGroup>
-
-          <UFormGroup label="Favicon" name="favicon">
-            <div class="flex items-center space-x-3">
-              <UAvatar :src="state.favicon" size="lg" />
-              <div class="flex-1 space-y-2">
-                <UInput v-model="state.favicon" placeholder="输入图标地址或上传" />
-                <label class="cursor-pointer inline-block">
-                  <UInput type="file" @change="uploadFavicon" accept="image/*" class="hidden" />
-                  <UButton size="xs" color="gray" icon="i-heroicons-arrow-up-tray">上传图标</UButton>
-                </label>
-              </div>
+    <section class="space-y-1.5">
+      <h2 class="px-1 text-xs text-gray-400 dark:text-gray-500">基本设置</h2>
+      <div class="bg-gray-50 dark:bg-gray-800 rounded-xl shadow-sm overflow-hidden divide-y divide-gray-100 dark:divide-gray-700">
+        <div>
+          <div class="px-4 py-3 flex items-center justify-between gap-3 cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors" @click="toggle('title')">
+            <span class="text-sm text-gray-700 dark:text-gray-300 shrink-0">网站标题</span>
+            <div class="flex items-center gap-1 min-w-0">
+              <span class="text-sm text-gray-400 dark:text-gray-500 truncate">{{ state.title || '未设置' }}</span>
+              <UIcon name="i-heroicons-chevron-right" :class="['w-4 h-4 text-gray-300 dark:text-gray-600 shrink-0 transition-transform', openKey === 'title' ? 'rotate-90' : '']" />
             </div>
-          </UFormGroup>
-        </div>
-      </div>
-
-      <!-- 内容设置 -->
-      <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
-        <div class="px-5 py-4 border-b border-gray-100 dark:border-gray-700">
-          <div class="flex items-center space-x-2.5">
-            <UIcon name="i-solar-document-text-bold-duotone" class="w-4 h-4" />
-            <h3 class="text-sm text-gray-900 dark:text-white">内容设置</h3>
+          </div>
+          <div v-show="openKey === 'title'" class="px-4 py-3 bg-gray-50 dark:bg-gray-700/30 border-t border-gray-100 dark:border-gray-600">
+            <UInput v-model="state.title" placeholder="输入网站标题" class="w-full" />
           </div>
         </div>
-        <div class="px-5 py-4 space-y-4">
-          <UFormGroup label="Feed最大条数" name="feedMaxItems" description="RSS订阅显示的最大条数">
-            <UInput v-model.number="state.feedMaxItems" placeholder="留空则默认(15条)" type="number" />
-          </UFormGroup>
 
-          <UFormGroup label="评论最大字数" name="maxCommentLength">
-            <UInput v-model.number="state.maxCommentLength" type="number" />
-          </UFormGroup>
+        <div>
+          <div class="px-4 py-3 flex items-center justify-between gap-3 cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors" @click="toggle('beiAnNo')">
+            <span class="text-sm text-gray-700 dark:text-gray-300 shrink-0">备案号</span>
+            <div class="flex items-center gap-1 min-w-0">
+              <span class="text-sm text-gray-400 dark:text-gray-500 truncate">{{ state.beiAnNo || '未设置' }}</span>
+              <UIcon name="i-heroicons-chevron-right" :class="['w-4 h-4 text-gray-300 dark:text-gray-600 shrink-0 transition-transform', openKey === 'beiAnNo' ? 'rotate-90' : '']" />
+            </div>
+          </div>
+          <div v-show="openKey === 'beiAnNo'" class="px-4 py-3 bg-gray-50 dark:bg-gray-700/30 border-t border-gray-100 dark:border-gray-600">
+            <UInput v-model="state.beiAnNo" placeholder="没有可以不填写" class="w-full" />
+          </div>
+        </div>
 
-          <UFormGroup label="发言最大字符数" name="memoMaxLength" description="填0时则不限制">
-            <UInput v-model.number="state.memoMaxLength" placeholder="0表示不限制" type="number" />
-          </UFormGroup>
+        <div>
+          <div class="px-4 py-3 flex items-center justify-between gap-3 cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors" @click="toggle('adminUserName')">
+            <span class="text-sm text-gray-700 dark:text-gray-300 shrink-0">管理账号</span>
+            <div class="flex items-center gap-1 min-w-0">
+              <span class="text-sm text-gray-400 dark:text-gray-500 truncate">{{ state.adminUserName || '未设置' }}</span>
+              <UIcon name="i-heroicons-chevron-right" :class="['w-4 h-4 text-gray-300 dark:text-gray-600 shrink-0 transition-transform', openKey === 'adminUserName' ? 'rotate-90' : '']" />
+            </div>
+          </div>
+          <div v-show="openKey === 'adminUserName'" class="px-4 py-3 bg-gray-50 dark:bg-gray-700/30 border-t border-gray-100 dark:border-gray-600">
+            <UInput v-model="state.adminUserName" class="w-full" />
+          </div>
+        </div>
 
-          <UFormGroup label="评论排序方式" name="commentOrder">
+        <div>
+          <div class="px-4 py-3 flex items-center justify-between gap-3 cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors" @click="toggle('favicon')">
+            <span class="text-sm text-gray-700 dark:text-gray-300 shrink-0">Favicon</span>
+            <div class="flex items-center gap-1.5 min-w-0">
+              <UAvatar :src="state.favicon" size="2xs" />
+              <UIcon name="i-heroicons-chevron-right" :class="['w-4 h-4 text-gray-300 dark:text-gray-600 shrink-0 transition-transform', openKey === 'favicon' ? 'rotate-90' : '']" />
+            </div>
+          </div>
+          <div v-show="openKey === 'favicon'" class="px-4 py-3 bg-gray-50 dark:bg-gray-700/30 border-t border-gray-100 dark:border-gray-600 space-y-2">
+            <UInput v-model="state.favicon" placeholder="输入图标地址或上传" class="w-full" />
+            <label class="cursor-pointer inline-block">
+              <UInput type="file" @change="uploadFavicon" accept="image/*" class="hidden" />
+              <UButton size="xs" color="gray" icon="i-carbon-upload" class="rounded-full">上传图标</UButton>
+            </label>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="space-y-1.5">
+      <h2 class="px-1 text-xs text-gray-400 dark:text-gray-500">内容设置</h2>
+      <div class="bg-gray-50 dark:bg-gray-800 rounded-xl shadow-sm overflow-hidden divide-y divide-gray-100 dark:divide-gray-700">
+        <div>
+          <div class="px-4 py-3 flex items-center justify-between gap-3 cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors" @click="toggle('feedMaxItems')">
+            <span class="text-sm text-gray-700 dark:text-gray-300 shrink-0">Feed 最大条数</span>
+            <div class="flex items-center gap-1 min-w-0">
+              <span class="text-sm text-gray-400 dark:text-gray-500 truncate">{{ state.feedMaxItems ?? '默认' }}</span>
+              <UIcon name="i-heroicons-chevron-right" :class="['w-4 h-4 text-gray-300 dark:text-gray-600 shrink-0 transition-transform', openKey === 'feedMaxItems' ? 'rotate-90' : '']" />
+            </div>
+          </div>
+          <div v-show="openKey === 'feedMaxItems'" class="px-4 py-3 bg-gray-50 dark:bg-gray-700/30 border-t border-gray-100 dark:border-gray-600">
+            <UInput v-model.number="state.feedMaxItems" type="number" placeholder="留空则默认（15 条）" class="w-full" />
+          </div>
+        </div>
+
+        <div>
+          <div class="px-4 py-3 flex items-center justify-between gap-3 cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors" @click="toggle('maxCommentLength')">
+            <span class="text-sm text-gray-700 dark:text-gray-300 shrink-0">评论最大字数</span>
+            <div class="flex items-center gap-1 min-w-0">
+              <span class="text-sm text-gray-400 dark:text-gray-500 truncate">{{ state.maxCommentLength }}</span>
+              <UIcon name="i-heroicons-chevron-right" :class="['w-4 h-4 text-gray-300 dark:text-gray-600 shrink-0 transition-transform', openKey === 'maxCommentLength' ? 'rotate-90' : '']" />
+            </div>
+          </div>
+          <div v-show="openKey === 'maxCommentLength'" class="px-4 py-3 bg-gray-50 dark:bg-gray-700/30 border-t border-gray-100 dark:border-gray-600">
+            <UInput v-model.number="state.maxCommentLength" type="number" class="w-full" />
+          </div>
+        </div>
+
+        <div>
+          <div class="px-4 py-3 flex items-center justify-between gap-3 cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors" @click="toggle('memoMaxLength')">
+            <span class="text-sm text-gray-700 dark:text-gray-300 shrink-0">发言最大字符数</span>
+            <div class="flex items-center gap-1 min-w-0">
+              <span class="text-sm text-gray-400 dark:text-gray-500 truncate">{{ state.memoMaxLength > 0 ? state.memoMaxLength : '不限制' }}</span>
+              <UIcon name="i-heroicons-chevron-right" :class="['w-4 h-4 text-gray-300 dark:text-gray-600 shrink-0 transition-transform', openKey === 'memoMaxLength' ? 'rotate-90' : '']" />
+            </div>
+          </div>
+          <div v-show="openKey === 'memoMaxLength'" class="px-4 py-3 bg-gray-50 dark:bg-gray-700/30 border-t border-gray-100 dark:border-gray-600">
+            <UInput v-model.number="state.memoMaxLength" type="number" placeholder="0 表示不限制" class="w-full" />
+          </div>
+        </div>
+
+        <div>
+          <div class="px-4 py-3 flex items-center justify-between gap-3 cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors" @click="toggle('commentOrder')">
+            <span class="text-sm text-gray-700 dark:text-gray-300 shrink-0">评论排序</span>
+            <div class="flex items-center gap-1 min-w-0">
+              <span class="text-sm text-gray-400 dark:text-gray-500 truncate">{{ state.commentOrder === 'asc' ? '正序' : '倒序' }}</span>
+              <UIcon name="i-heroicons-chevron-right" :class="['w-4 h-4 text-gray-300 dark:text-gray-600 shrink-0 transition-transform', openKey === 'commentOrder' ? 'rotate-90' : '']" />
+            </div>
+          </div>
+          <div v-show="openKey === 'commentOrder'" class="px-4 py-3 bg-gray-50 dark:bg-gray-700/30 border-t border-gray-100 dark:border-gray-600">
             <USelectMenu
               v-model="state.commentOrder"
               :options="[
-                {label:'倒序,越晚发布越靠前',value:'desc'},
-                {label:'正序,越早发布越靠前',value:'asc'}
+                {label:'倒序，越晚发布越靠前',value:'desc'},
+                {label:'正序，越早发布越靠前',value:'asc'}
               ]"
               value-attribute="value"
               option-attribute="label"
               class="w-full"
             />
-          </UFormGroup>
+          </div>
+        </div>
 
-          <UFormGroup label="日期格式" name="timeFormat">
+        <div>
+          <div class="px-4 py-3 flex items-center justify-between gap-3 cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors" @click="toggle('timeFormat')">
+            <span class="text-sm text-gray-700 dark:text-gray-300 shrink-0">日期格式</span>
+            <div class="flex items-center gap-1 min-w-0">
+              <span class="text-sm text-gray-400 dark:text-gray-500 truncate">{{ state.timeFormat === 'time' ? '绝对时间' : '相对时间' }}</span>
+              <UIcon name="i-heroicons-chevron-right" :class="['w-4 h-4 text-gray-300 dark:text-gray-600 shrink-0 transition-transform', openKey === 'timeFormat' ? 'rotate-90' : '']" />
+            </div>
+          </div>
+          <div v-show="openKey === 'timeFormat'" class="px-4 py-3 bg-gray-50 dark:bg-gray-700/30 border-t border-gray-100 dark:border-gray-600">
             <USelectMenu
               v-model="state.timeFormat"
               :options="[
@@ -96,230 +146,192 @@
               option-attribute="label"
               class="w-full"
             />
-          </UFormGroup>
-        </div>
-      </div>
-
-      <!-- 功能开关 -->
-      <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
-        <div class="px-5 py-4 border-b border-gray-100 dark:border-gray-700">
-          <div class="flex items-center space-x-2.5">
-            <UIcon name="i-solar-tuning-2-bold-duotone" class="w-4 h-4" />
-            <h3 class="text-sm text-gray-900 dark:text-white">功能开关</h3>
-          </div>
-        </div>
-        <div class="px-5 py-4 space-y-3">
-          <div class="flex items-center justify-between py-2">
-            <div>
-              <p class="font-medium text-gray-900 dark:text-white">自动加载内容</p>
-              <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">滚动时自动加载更多内容</p>
-            </div>
-            <UToggle v-model="state.enableAutoLoadNextPage" color="primary" />
-          </div>
-
-          <div class="flex items-center justify-between py-2">
-            <div>
-              <p class="font-medium text-gray-900 dark:text-white">新布局模式</p>
-              <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">以列表形式展示用户动态</p>
-            </div>
-            <UToggle v-model="state.enableNewMemo" color="primary" />
-          </div>
-
-          <div class="flex items-center justify-between py-2">
-            <div>
-              <p class="font-medium text-gray-900 dark:text-white">评论功能</p>
-              <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">允许用户对动态进行评论</p>
-            </div>
-            <UToggle v-model="state.enableComment" color="primary" />
-          </div>
-
-          <div class="flex items-center justify-between py-2">
-            <div>
-              <p class="font-medium text-gray-900 dark:text-white">开放注册</p>
-              <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">允许新用户注册账号</p>
-            </div>
-            <UToggle v-model="state.enableRegister" color="primary" />
-          </div>
-
-        </div>
-      </div>
-
-      <!-- 自定义代码 -->
-      <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
-        <div class="px-5 py-4 border-b border-gray-100 dark:border-gray-700">
-          <div class="flex items-center space-x-2.5">
-            <UIcon name="i-solar-code-bold-duotone" class="w-4 h-4" />
-            <h3 class="text-sm text-gray-900 dark:text-white">自定义代码</h3>
-          </div>
-        </div>
-        <div class="px-5 py-4 space-y-4">
-          <UFormGroup label="自定义CSS" name="css" description="将注入到页面head中">
-            <UTextarea v-model="state.css" :rows="5" placeholder="/* 输入自定义CSS */" class="font-mono text-sm" />
-          </UFormGroup>
-
-          <UFormGroup label="自定义JS" name="js" description="将在页面加载时执行">
-            <UTextarea v-model="state.js" :rows="5" placeholder="// 输入自定义JS" class="font-mono text-sm" />
-          </UFormGroup>
-        </div>
-      </div>
-
-      <!-- 安全设置 -->
-      <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
-        <div class="px-5 py-4 border-b border-gray-100 dark:border-gray-700">
-          <div class="flex items-center space-x-2.5">
-            <UIcon name="i-solar-shield-check-bold-duotone" class="w-4 h-4" />
-            <h3 class="text-sm text-gray-900 dark:text-white">安全设置</h3>
-          </div>
-        </div>
-        <div class="px-5 py-4 space-y-4">
-          <div class="flex items-center justify-between py-2">
-            <div>
-              <p class="font-medium text-gray-900 dark:text-white">Google Recaptcha</p>
-              <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">防止恶意注册和评论</p>
-            </div>
-            <UToggle v-model="state.enableGoogleRecaptcha" color="red" />
-          </div>
-
-          <template v-if="state.enableGoogleRecaptcha">
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <UFormGroup label="Site Key" name="googleSiteKey">
-                <UInput v-model="state.googleSiteKey" />
-              </UFormGroup>
-
-              <UFormGroup label="Secret Key" name="googleSecretKey">
-                <UInput v-model="state.googleSecretKey" type="password" />
-              </UFormGroup>
-            </div>
-          </template>
-        </div>
-      </div>
-
-      <!-- S3存储配置 -->
-      <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
-        <div class="px-5 py-4 border-b border-gray-100 dark:border-gray-700">
-          <div class="flex items-center space-x-2.5">
-            <UIcon name="i-solar-cloud-upload-bold-duotone" class="w-4 h-4" />
-            <h3 class="text-sm text-gray-900 dark:text-white">S3存储配置</h3>
-          </div>
-        </div>
-        <div class="px-5 py-4 space-y-4">
-          <div class="flex items-center justify-between py-2">
-            <div>
-              <p class="font-medium text-gray-900 dark:text-white">启用S3存储</p>
-              <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">使用云存储服务上传文件</p>
-            </div>
-            <UToggle v-model="state.enableS3" color="cyan" />
-          </div>
-
-          <template v-if="state.enableS3">
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <UFormGroup label="Bucket 域名" name="s3.domain" description="资源访问地址">
-                <UInput v-model="state.s3.domain" placeholder="https://bucket.oss-cn-hangzhou.aliyuncs.com" />
-              </UFormGroup>
-
-              <UFormGroup label="Endpoint 地址" name="s3.endpoint">
-                <UInput v-model="state.s3.endpoint" placeholder="https://oss-cn-hangzhou.aliyuncs.com" />
-              </UFormGroup>
-
-              <UFormGroup label="Bucket 名称" name="s3.bucket">
-                <UInput v-model="state.s3.bucket" placeholder="my-bucket" />
-              </UFormGroup>
-
-              <UFormGroup label="Bucket 地区" name="s3.region">
-                <UInput v-model="state.s3.region" placeholder="oss-cn-hangzhou" />
-              </UFormGroup>
-
-              <UFormGroup label="AccessKey" name="s3.accessKey">
-                <UInput v-model="state.s3.accessKey" />
-              </UFormGroup>
-
-              <UFormGroup label="SecretKey" name="s3.secretKey">
-                <UInput v-model="state.s3.secretKey" type="password" />
-              </UFormGroup>
-            </div>
-
-            <UFormGroup label="图片缩略图后缀" name="s3.thumbnailSuffix" description="访问缩略图时会追加在图片地址后">
-              <UInput v-model="state.s3.thumbnailSuffix" placeholder="?x-oss-process=image/resize,w_200" />
-            </UFormGroup>
-          </template>
-        </div>
-      </div>
-
-      <!-- 通知设置 -->
-      <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
-        <div class="px-5 py-4 border-b border-gray-100 dark:border-gray-700">
-          <div class="flex items-center space-x-2.5">
-            <UIcon name="i-solar-letter-bold-duotone" class="w-4 h-4" />
-            <h3 class="text-sm text-gray-900 dark:text-white">通知设置</h3>
-          </div>
-        </div>
-        <div class="px-5 py-4 space-y-4">
-          <div class="flex items-center justify-between py-2">
-            <div>
-              <p class="font-medium text-gray-900 dark:text-white">邮件通知</p>
-              <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">通过邮件发送通知</p>
-            </div>
-            <UToggle v-model="state.enableEmail" color="yellow" />
-          </div>
-
-          <template v-if="state.enableEmail">
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <UFormGroup label="SMTP服务器" name="smtpHost">
-                <UInput v-model="state.smtpHost" placeholder="smtp.qq.com" />
-              </UFormGroup>
-
-              <UFormGroup label="端口" name="smtpPort">
-                <UInput v-model="state.smtpPort" placeholder="465" />
-              </UFormGroup>
-
-              <UFormGroup label="用户名" name="smtpUsername">
-                <UInput v-model="state.smtpUsername" placeholder="email@example.com" />
-              </UFormGroup>
-
-              <UFormGroup label="密码/授权码" name="smtpPassword">
-                <UInput v-model="state.smtpPassword" type="password" />
-              </UFormGroup>
-            </div>
-          </template>
-
-          <div class="flex items-center justify-between py-2 pt-4">
-            <div>
-              <p class="font-medium text-gray-900 dark:text-white">企业微信通知</p>
-              <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">有评论/回复时及时推送</p>
-            </div>
-            <UToggle v-model="state.enableWechatWebhook" color="green" />
-          </div>
-
-          <template v-if="state.enableWechatWebhook">
-            <UFormGroup label="Webhook Key" name="wechatWebhookUrl">
-              <UInput v-model="state.wechatWebhookUrl" placeholder="73a***-***-***-***-***" />
-            </UFormGroup>
-          </template>
-        </div>
-      </div>
-
-      <!-- 评论设置 -->
-      <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
-        <div class="px-5 py-4 border-b border-gray-100 dark:border-gray-700">
-          <div class="flex items-center space-x-2.5">
-            <UIcon name="i-solar-chat-round-dots-bold-duotone" class="w-4 h-4" />
-            <h3 class="text-sm text-gray-900 dark:text-white">评论设置</h3>
-          </div>
-        </div>
-        <div class="px-5 py-4 space-y-4">
-          <UFormGroup label="头像源地址" name="avatarSource" description="留空则使用默认 Gravatar 源(gravatar.loli.net)，可填入自定义镜像地址">
-            <UInput v-model="state.avatarSource" placeholder="https://gravatar.loli.net/avatar/" />
-          </UFormGroup>
-          <div class="flex items-center justify-between py-2">
-            <div>
-              <p class="font-medium text-gray-900 dark:text-white">圆形头像</p>
-              <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">开启后用户头像显示为圆形，关闭则为小圆角</p>
-            </div>
-            <UToggle v-model="state.useCircleAvatar" color="primary" />
           </div>
         </div>
       </div>
-    </div>
+    </section>
+
+    <section class="space-y-1.5">
+      <h2 class="px-1 text-xs text-gray-400 dark:text-gray-500">功能开关</h2>
+      <div class="bg-gray-50 dark:bg-gray-800 rounded-xl shadow-sm overflow-hidden divide-y divide-gray-100 dark:divide-gray-700">
+        <div class="px-4 py-3 flex items-center justify-between gap-3 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">
+          <span class="text-sm text-gray-700 dark:text-gray-300 min-w-0">自动加载内容</span>
+          <UToggle v-model="state.enableAutoLoadNextPage" color="primary" class="shrink-0" />
+        </div>
+        <div class="px-4 py-3 flex items-center justify-between gap-3 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">
+          <span class="text-sm text-gray-700 dark:text-gray-300 min-w-0">新布局模式</span>
+          <UToggle v-model="state.enableNewMemo" color="primary" class="shrink-0" />
+        </div>
+        <div class="px-4 py-3 flex items-center justify-between gap-3 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">
+          <span class="text-sm text-gray-700 dark:text-gray-300 min-w-0">评论功能</span>
+          <UToggle v-model="state.enableComment" color="primary" class="shrink-0" />
+        </div>
+        <div class="px-4 py-3 flex items-center justify-between gap-3 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">
+          <span class="text-sm text-gray-700 dark:text-gray-300 min-w-0">开放注册</span>
+          <UToggle v-model="state.enableRegister" color="primary" class="shrink-0" />
+        </div>
+      </div>
+    </section>
+
+    <section class="space-y-1.5">
+      <h2 class="px-1 text-xs text-gray-400 dark:text-gray-500">自定义代码</h2>
+      <div class="bg-gray-50 dark:bg-gray-800 rounded-xl shadow-sm overflow-hidden divide-y divide-gray-100 dark:divide-gray-700">
+        <div>
+          <div class="px-4 py-3 flex items-center justify-between gap-3 cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors" @click="toggle('css')">
+            <span class="text-sm text-gray-700 dark:text-gray-300 shrink-0">自定义 CSS</span>
+            <div class="flex items-center gap-1 min-w-0">
+              <span class="text-sm text-gray-400 dark:text-gray-500 truncate">{{ state.css ? '已设置' : '未设置' }}</span>
+              <UIcon name="i-heroicons-chevron-right" :class="['w-4 h-4 text-gray-300 dark:text-gray-600 shrink-0 transition-transform', openKey === 'css' ? 'rotate-90' : '']" />
+            </div>
+          </div>
+          <div v-show="openKey === 'css'" class="px-4 py-3 bg-gray-50 dark:bg-gray-700/30 border-t border-gray-100 dark:border-gray-600">
+            <UTextarea v-model="state.css" :rows="5" placeholder="/* 输入自定义 CSS，注入到页面 head */" class="w-full font-mono text-sm" />
+          </div>
+        </div>
+
+        <div>
+          <div class="px-4 py-3 flex items-center justify-between gap-3 cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors" @click="toggle('js')">
+            <span class="text-sm text-gray-700 dark:text-gray-300 shrink-0">自定义 JS</span>
+            <div class="flex items-center gap-1 min-w-0">
+              <span class="text-sm text-gray-400 dark:text-gray-500 truncate">{{ state.js ? '已设置' : '未设置' }}</span>
+              <UIcon name="i-heroicons-chevron-right" :class="['w-4 h-4 text-gray-300 dark:text-gray-600 shrink-0 transition-transform', openKey === 'js' ? 'rotate-90' : '']" />
+            </div>
+          </div>
+          <div v-show="openKey === 'js'" class="px-4 py-3 bg-gray-50 dark:bg-gray-700/30 border-t border-gray-100 dark:border-gray-600">
+            <UTextarea v-model="state.js" :rows="5" placeholder="// 输入自定义 JS，页面加载时执行" class="w-full font-mono text-sm" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="space-y-1.5">
+      <h2 class="px-1 text-xs text-gray-400 dark:text-gray-500">安全设置</h2>
+      <div class="bg-gray-50 dark:bg-gray-800 rounded-xl shadow-sm overflow-hidden divide-y divide-gray-100 dark:divide-gray-700">
+        <div class="px-4 py-3 flex items-center justify-between gap-3 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">
+          <span class="text-sm text-gray-700 dark:text-gray-300 min-w-0">Google Recaptcha</span>
+          <UToggle v-model="state.enableGoogleRecaptcha" color="primary" class="shrink-0" />
+        </div>
+        <div v-if="state.enableGoogleRecaptcha" class="px-4 py-3 bg-gray-50 dark:bg-gray-700/30 border-t border-gray-100 dark:border-gray-600 space-y-3">
+          <div>
+            <label class="block text-xs text-gray-400 dark:text-gray-500 mb-1">Site Key</label>
+            <UInput v-model="state.googleSiteKey" class="w-full" />
+          </div>
+          <div>
+            <label class="block text-xs text-gray-400 dark:text-gray-500 mb-1">Secret Key</label>
+            <UInput v-model="state.googleSecretKey" type="password" class="w-full" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="space-y-1.5">
+      <h2 class="px-1 text-xs text-gray-400 dark:text-gray-500">S3 存储配置</h2>
+      <div class="bg-gray-50 dark:bg-gray-800 rounded-xl shadow-sm overflow-hidden divide-y divide-gray-100 dark:divide-gray-700">
+        <div class="px-4 py-3 flex items-center justify-between gap-3 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">
+          <span class="text-sm text-gray-700 dark:text-gray-300 min-w-0">启用 S3 存储</span>
+          <UToggle v-model="state.enableS3" color="primary" class="shrink-0" />
+        </div>
+        <div v-if="state.enableS3" class="px-4 py-3 bg-gray-50 dark:bg-gray-700/30 border-t border-gray-100 dark:border-gray-600 space-y-3">
+          <div>
+            <label class="block text-xs text-gray-400 dark:text-gray-500 mb-1">Bucket 域名</label>
+            <UInput v-model="state.s3.domain" placeholder="https://bucket.oss-cn-hangzhou.aliyuncs.com" class="w-full" />
+          </div>
+          <div>
+            <label class="block text-xs text-gray-400 dark:text-gray-500 mb-1">Endpoint 地址</label>
+            <UInput v-model="state.s3.endpoint" placeholder="https://oss-cn-hangzhou.aliyuncs.com" class="w-full" />
+          </div>
+          <div>
+            <label class="block text-xs text-gray-400 dark:text-gray-500 mb-1">Bucket 名称</label>
+            <UInput v-model="state.s3.bucket" placeholder="my-bucket" class="w-full" />
+          </div>
+          <div>
+            <label class="block text-xs text-gray-400 dark:text-gray-500 mb-1">Bucket 地区</label>
+            <UInput v-model="state.s3.region" placeholder="oss-cn-hangzhou" class="w-full" />
+          </div>
+          <div>
+            <label class="block text-xs text-gray-400 dark:text-gray-500 mb-1">AccessKey</label>
+            <UInput v-model="state.s3.accessKey" class="w-full" />
+          </div>
+          <div>
+            <label class="block text-xs text-gray-400 dark:text-gray-500 mb-1">SecretKey</label>
+            <UInput v-model="state.s3.secretKey" type="password" class="w-full" />
+          </div>
+          <div>
+            <label class="block text-xs text-gray-400 dark:text-gray-500 mb-1">图片缩略图后缀</label>
+            <UInput v-model="state.s3.thumbnailSuffix" placeholder="?x-oss-process=image/resize,w_200" class="w-full" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="space-y-1.5">
+      <h2 class="px-1 text-xs text-gray-400 dark:text-gray-500">通知设置</h2>
+      <div class="bg-gray-50 dark:bg-gray-800 rounded-xl shadow-sm overflow-hidden divide-y divide-gray-100 dark:divide-gray-700">
+        <div class="px-4 py-3 flex items-center justify-between gap-3 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">
+          <span class="text-sm text-gray-700 dark:text-gray-300 min-w-0">邮件通知</span>
+          <UToggle v-model="state.enableEmail" color="primary" class="shrink-0" />
+        </div>
+        <div v-if="state.enableEmail" class="px-4 py-3 bg-gray-50 dark:bg-gray-700/30 border-t border-gray-100 dark:border-gray-600 space-y-3">
+          <div>
+            <label class="block text-xs text-gray-400 dark:text-gray-500 mb-1">SMTP 服务器</label>
+            <UInput v-model="state.smtpHost" placeholder="smtp.qq.com" class="w-full" />
+          </div>
+          <div>
+            <label class="block text-xs text-gray-400 dark:text-gray-500 mb-1">端口</label>
+            <UInput v-model="state.smtpPort" placeholder="465" class="w-full" />
+          </div>
+          <div>
+            <label class="block text-xs text-gray-400 dark:text-gray-500 mb-1">用户名</label>
+            <UInput v-model="state.smtpUsername" placeholder="email@example.com" class="w-full" />
+          </div>
+          <div>
+            <label class="block text-xs text-gray-400 dark:text-gray-500 mb-1">密码 / 授权码</label>
+            <UInput v-model="state.smtpPassword" type="password" class="w-full" />
+          </div>
+        </div>
+
+        <div class="px-4 py-3 flex items-center justify-between gap-3 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">
+          <span class="text-sm text-gray-700 dark:text-gray-300 min-w-0">企业微信通知</span>
+          <UToggle v-model="state.enableWechatWebhook" color="primary" class="shrink-0" />
+        </div>
+        <div v-if="state.enableWechatWebhook" class="px-4 py-3 bg-gray-50 dark:bg-gray-700/30 border-t border-gray-100 dark:border-gray-600">
+          <label class="block text-xs text-gray-400 dark:text-gray-500 mb-1">Webhook Key</label>
+          <UInput v-model="state.wechatWebhookUrl" placeholder="73a***-***-***-***-***" class="w-full" />
+        </div>
+      </div>
+    </section>
+
+    <section class="space-y-1.5">
+      <h2 class="px-1 text-xs text-gray-400 dark:text-gray-500">评论设置</h2>
+      <div class="bg-gray-50 dark:bg-gray-800 rounded-xl shadow-sm overflow-hidden divide-y divide-gray-100 dark:divide-gray-700">
+        <div>
+          <div class="px-4 py-3 flex items-center justify-between gap-3 cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors" @click="toggle('avatarSource')">
+            <span class="text-sm text-gray-700 dark:text-gray-300 shrink-0">头像源地址</span>
+            <div class="flex items-center gap-1 min-w-0">
+              <span class="text-sm text-gray-400 dark:text-gray-500 truncate">{{ state.avatarSource || '默认 Gravatar 源' }}</span>
+              <UIcon name="i-heroicons-chevron-right" :class="['w-4 h-4 text-gray-300 dark:text-gray-600 shrink-0 transition-transform', openKey === 'avatarSource' ? 'rotate-90' : '']" />
+            </div>
+          </div>
+          <div v-show="openKey === 'avatarSource'" class="px-4 py-3 bg-gray-50 dark:bg-gray-700/30 border-t border-gray-100 dark:border-gray-600">
+            <UInput v-model="state.avatarSource" placeholder="留空则使用默认 Gravatar 源（gravatar.loli.net）" class="w-full" />
+          </div>
+        </div>
+
+        <div class="px-4 py-3 flex items-center justify-between gap-3 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">
+          <span class="text-sm text-gray-700 dark:text-gray-300 min-w-0">圆形头像</span>
+          <UToggle v-model="state.useCircleAvatar" color="primary" class="shrink-0" />
+        </div>
+      </div>
+    </section>
+
+    <button
+      class="w-full flex items-center justify-center gap-1.5 py-2.5 rounded-lg bg-[#07C160] text-white text-sm hover:opacity-90 transition-opacity disabled:opacity-60"
+      :disabled="saving"
+      @click="saveConfig"
+    >
+      <UIcon name="i-carbon-check" class="w-4 h-4" />
+      {{ saving ? '保存中...' : '保存设置' }}
+    </button>
   </div>
 </template>
 
@@ -328,10 +340,7 @@ import type { SysConfigVO } from '~/types'
 import { useMyFetch, useUpload } from '~/utils'
 import { toast } from 'vue-sonner'
 
-definePageMeta({
-  layout: 'admin',
-})
-
+const focusMode = inject<Ref<boolean>>('focusMode', ref(false))
 const sysConfig = useState<SysConfigVO>('sysConfig')
 
 const state = reactive({
@@ -375,6 +384,12 @@ const state = reactive({
 })
 
 const saving = ref(false)
+
+// 手风琴：一次只展开一行，再次点击收起
+const openKey = ref('')
+const toggle = (key: string) => {
+  openKey.value = openKey.value === key ? '' : key
+}
 
 const loadConfig = async () => {
   try {

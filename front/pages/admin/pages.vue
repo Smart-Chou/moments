@@ -1,68 +1,50 @@
 <template>
-  <div class="space-y-4">
-    <div class="flex items-center justify-between">
-      <div class="inline-flex items-center gap-1 p-1 bg-gray-100 dark:bg-gray-800 rounded-full">
+  <div class="p-4 space-y-4">
+    <AdminHeader title="独立页面" />
+
+    <div class="flex items-center justify-between gap-3">
+      <div class="inline-flex items-center rounded-full border border-gray-200 dark:border-white/10 p-0.5">
         <button
-          @click="activeTab = 'pages'"
-          :class="[
-            'px-4 py-1.5 text-sm rounded-full transition-colors',
-            activeTab === 'pages'
-              ? 'bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-sm'
-              : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'
+          v-for="tab in [
+            { key: 'pages', label: '页面' },
+            { key: 'projects', label: '项目' },
+            { key: 'friends', label: '友链' },
           ]"
+          :key="tab.key"
+          class="px-2.5 py-1 rounded-full text-xs transition-colors"
+          :class="activeTab === tab.key ? 'bg-[#07C160] text-white font-medium' : 'text-gray-500 dark:text-gray-400 hover:bg-black/5 dark:hover:bg-white/10'"
+          @click="activeTab = tab.key"
         >
-          页面
-        </button>
-        <button
-          @click="activeTab = 'projects'"
-          :class="[
-            'px-4 py-1.5 text-sm rounded-full transition-colors',
-            activeTab === 'projects'
-              ? 'bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-sm'
-              : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'
-          ]"
-        >
-          项目
-        </button>
-        <button
-          @click="activeTab = 'friends'"
-          :class="[
-            'px-4 py-1.5 text-sm rounded-full transition-colors',
-            activeTab === 'friends'
-              ? 'bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-sm'
-              : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'
-          ]"
-        >
-          友链
+          {{ tab.label }}
         </button>
       </div>
       <UButton
         v-if="activeTab === 'pages'"
         @click="openCreateModal"
-        class="bg-[#07C160] hover:bg-[#06ad56] text-white rounded-md"
+        class="bg-[#07C160] hover:bg-[#06ad56] text-white rounded-full py-1.5 shrink-0 text-xs px-3"
       >
         添加页面
       </UButton>
       <UButton
         v-else-if="activeTab === 'projects'"
         @click="openProjectModal()"
-        class="bg-[#07C160] hover:bg-[#06ad56] text-white rounded-md"
+        class="bg-[#07C160] hover:bg-[#06ad56] text-white rounded-full py-1.5 shrink-0 text-xs px-3"
       >
         添加项目
       </UButton>
       <UButton
         v-else
         @click="openFriendModal()"
-        class="bg-[#07C160] hover:bg-[#06ad56] text-white rounded-md"
+        class="bg-[#07C160] hover:bg-[#06ad56] text-white rounded-full py-1.5 shrink-0 text-xs px-3"
       >
         添加友链
       </UButton>
     </div>
 
-    <div v-if="activeTab === 'pages'" class="bg-white dark:bg-gray-800 rounded-xl border border-gray-100 dark:border-gray-700 divide-y divide-gray-100 dark:divide-gray-700">
+    <div v-if="activeTab === 'pages'" class="bg-white dark:bg-[#2A2A2A] rounded-xl shadow-sm overflow-hidden divide-y divide-black/5 dark:divide-white/10">
       <div v-if="pages.length === 0" class="py-16 text-center">
-        <div class="w-12 h-12 rounded-full bg-gray-100 dark:bg-gray-700 flex items-center justify-center mx-auto mb-3">
-          <UIcon name="i-heroicons-document-text" class="w-6 h-6 text-gray-400" />
+        <div class="w-12 h-12 rounded-full bg-gray-100 dark:bg-white/5 flex items-center justify-center mx-auto mb-3">
+          <UIcon name="i-carbon-document" class="w-6 h-6 text-gray-400" />
         </div>
         <p class="text-gray-500 dark:text-gray-400 text-sm">暂无页面</p>
       </div>
@@ -70,41 +52,41 @@
       <div
         v-for="page in pages"
         :key="page.id"
-        class="flex items-center gap-4 px-4 py-3 hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors"
+        class="flex items-center gap-3 px-4 py-2.5 hover:bg-[#F0F0F0] dark:hover:bg-white/5 transition-colors"
       >
         <div class="w-9 h-9 rounded-lg bg-[#07C160]/10 flex items-center justify-center shrink-0">
-          <UIcon name="i-heroicons-document-text" class="w-4 h-4 text-[#07C160]" />
+          <UIcon name="i-carbon-document" class="w-4 h-4 text-[#07C160]" />
         </div>
 
         <div class="flex-1 min-w-0">
-          <div class="flex items-center gap-2">
-            <span class="font-medium text-gray-900 dark:text-white truncate">{{ page.title }}</span>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-sm font-medium text-gray-900 dark:text-white truncate max-w-[200px]">{{ page.title }}</span>
             <span
               :class="[
-                'inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium shrink-0',
+                'inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-medium shrink-0',
                 page.status === 1
-                  ? 'bg-green-50 text-green-700 dark:bg-green-900/30 dark:text-green-400'
-                  : 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400'
+                  ? 'bg-[#07C160]/10 text-[#07C160]'
+                  : 'bg-gray-100 text-gray-500 dark:bg-white/5 dark:text-gray-400'
               ]"
             >
               {{ page.status === 1 ? '已发布' : '草稿' }}
             </span>
             <span
               v-if="page.enableComment"
-              class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium shrink-0 bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400"
+              class="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-medium shrink-0 bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400"
             >
               评论
             </span>
           </div>
-          <div class="flex items-center gap-2 mt-1">
-            <code class="text-xs text-gray-500 dark:text-gray-400 font-mono">/{{ page.slug }}</code>
+          <div class="flex items-center gap-2 mt-0.5 min-w-0">
+            <code class="text-xs text-gray-400 dark:text-gray-500 font-mono shrink-0">/{{ page.slug }}</code>
             <span v-if="page.description" class="text-xs text-gray-400 dark:text-gray-500 truncate">· {{ page.description }}</span>
           </div>
         </div>
 
-        <div class="flex items-center space-x-1">
+        <div class="flex items-center gap-0.5 shrink-0">
           <UTooltip text="预览">
-            <UButton color="gray" variant="ghost" size="xs" icon="i-heroicons:arrow-top-right-on-square" :to="`/${page.slug}`" target="_blank" />
+            <UButton color="gray" variant="ghost" size="xs" icon="i-carbon-launch" :to="`/${page.slug}`" target="_blank" />
           </UTooltip>
           <UTooltip text="编辑">
             <UButton color="primary" variant="ghost" size="xs" icon="i-weui-pencil-outlined" @click="editPage(page)" />
@@ -116,10 +98,10 @@
       </div>
     </div>
 
-    <div v-else-if="activeTab === 'projects'" class="bg-white dark:bg-gray-800 rounded-xl border border-gray-100 dark:border-gray-700 divide-y divide-gray-100 dark:divide-gray-700">
+    <div v-else-if="activeTab === 'projects'" class="bg-white dark:bg-[#2A2A2A] rounded-xl shadow-sm overflow-hidden divide-y divide-black/5 dark:divide-white/10">
       <div v-if="projects.length === 0" class="py-16 text-center">
-        <div class="w-12 h-12 rounded-full bg-gray-100 dark:bg-gray-700 flex items-center justify-center mx-auto mb-3">
-          <UIcon name="i-heroicons-photo" class="w-6 h-6 text-gray-400" />
+        <div class="w-12 h-12 rounded-full bg-gray-100 dark:bg-white/5 flex items-center justify-center mx-auto mb-3">
+          <UIcon name="i-carbon-image" class="w-6 h-6 text-gray-400" />
         </div>
         <p class="text-gray-500 dark:text-gray-400 text-sm">暂无项目</p>
       </div>
@@ -127,30 +109,28 @@
       <div
         v-for="project in projects"
         :key="project.id"
-        class="flex items-center gap-4 px-4 py-3 hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors"
+        class="flex items-center gap-3 px-4 py-2.5 hover:bg-[#F0F0F0] dark:hover:bg-white/5 transition-colors"
       >
         <img
           v-if="project.coverUrl"
           :src="project.coverUrl"
           :alt="project.name"
-          class="w-12 h-12 rounded-lg object-cover shrink-0 bg-gray-100 dark:bg-neutral-800"
+          class="w-12 h-12 rounded-lg object-cover shrink-0 bg-gray-100 dark:bg-white/5"
         />
-        <div v-else class="w-12 h-12 rounded-lg bg-gray-100 dark:bg-neutral-800 flex items-center justify-center shrink-0">
-          <UIcon name="i-heroicons-photo" class="w-4 h-4 text-gray-400" />
+        <div v-else class="w-12 h-12 rounded-lg bg-gray-100 dark:bg-white/5 flex items-center justify-center shrink-0">
+          <UIcon name="i-carbon-image" class="w-4 h-4 text-gray-400" />
         </div>
 
         <div class="flex-1 min-w-0">
-          <div class="flex items-center gap-2">
-            <span class="font-medium text-gray-900 dark:text-white truncate">{{ project.name }}</span>
-          </div>
-          <p v-if="project.description" class="text-xs text-gray-500 dark:text-gray-400 mt-1 truncate">
+          <span class="text-sm font-medium text-gray-900 dark:text-white truncate block">{{ project.name }}</span>
+          <p v-if="project.description" class="text-xs text-gray-500 dark:text-gray-400 mt-0.5 truncate">
             {{ project.description }}
           </p>
         </div>
 
-        <div class="flex items-center space-x-1">
+        <div class="flex items-center gap-0.5 shrink-0">
           <UTooltip v-if="project.url" text="预览">
-            <UButton color="gray" variant="ghost" size="xs" icon="i-heroicons:arrow-top-right-on-square" :href="project.url" target="_blank" />
+            <UButton color="gray" variant="ghost" size="xs" icon="i-carbon-launch" :href="project.url" target="_blank" />
           </UTooltip>
           <UTooltip text="编辑">
             <UButton color="primary" variant="ghost" size="xs" icon="i-weui-pencil-outlined" @click="editProject(project)" />
@@ -162,10 +142,10 @@
       </div>
     </div>
 
-    <div v-else class="bg-white dark:bg-gray-800 rounded-xl border border-gray-100 dark:border-gray-700 divide-y divide-gray-100 dark:divide-gray-700">
+    <div v-else class="bg-white dark:bg-[#2A2A2A] rounded-xl shadow-sm overflow-hidden divide-y divide-black/5 dark:divide-white/10">
       <div v-if="friends.length === 0" class="py-16 text-center">
-        <div class="w-12 h-12 rounded-full bg-gray-100 dark:bg-gray-700 flex items-center justify-center mx-auto mb-3">
-          <UIcon name="i-heroicons-link" class="w-6 h-6 text-gray-400" />
+        <div class="w-12 h-12 rounded-full bg-gray-100 dark:bg-white/5 flex items-center justify-center mx-auto mb-3">
+          <UIcon name="i-carbon-link" class="w-6 h-6 text-gray-400" />
         </div>
         <p class="text-gray-500 dark:text-gray-400 text-sm">暂无友链</p>
       </div>
@@ -173,27 +153,25 @@
       <div
         v-for="friend in friends"
         :key="friend.id"
-        class="flex items-center gap-4 px-4 py-3 hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors"
+        class="flex items-center gap-3 px-4 py-2.5 hover:bg-[#F0F0F0] dark:hover:bg-white/5 transition-colors"
       >
         <img
           :src="friend.icon"
           :alt="friend.name"
-          class="w-9 h-9 rounded-full object-cover shrink-0 bg-gray-100 dark:bg-neutral-800"
+          class="w-9 h-9 rounded-full object-cover shrink-0 bg-gray-100 dark:bg-white/5"
         />
 
         <div class="flex-1 min-w-0">
-          <div class="flex items-center gap-2">
-            <span class="font-medium text-gray-900 dark:text-white truncate">{{ friend.name }}</span>
-          </div>
-          <p v-if="friend.desc" class="text-xs text-gray-500 dark:text-gray-400 mt-1 truncate">
+          <span class="text-sm font-medium text-gray-900 dark:text-white truncate block">{{ friend.name }}</span>
+          <p v-if="friend.desc" class="text-xs text-gray-500 dark:text-gray-400 mt-0.5 truncate">
             {{ friend.desc }}
           </p>
           <code class="text-[11px] text-gray-400 dark:text-gray-500 truncate block mt-0.5">{{ friend.url }}</code>
         </div>
 
-        <div class="flex items-center space-x-1">
+        <div class="flex items-center gap-0.5 shrink-0">
           <UTooltip text="访问">
-            <UButton color="gray" variant="ghost" size="xs" icon="i-heroicons:arrow-top-right-on-square" :href="friend.url" target="_blank" />
+            <UButton color="gray" variant="ghost" size="xs" icon="i-carbon-launch" :href="friend.url" target="_blank" />
           </UTooltip>
           <UTooltip text="编辑">
             <UButton color="primary" variant="ghost" size="xs" icon="i-weui-pencil-outlined" @click="editFriend(friend)" />
@@ -209,7 +187,7 @@
       v-model="showModal"
       :ui="drawerUi"
     >
-      <div class="sticky top-0 z-10 flex items-center justify-between px-4 py-3 border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900">
+      <div class="sticky top-0 z-10 flex items-center justify-between px-4 py-3 border-b border-black/5 dark:border-white/10 bg-white dark:bg-[#2A2A2A]">
         <div class="flex items-center">
           <UIcon
             @click="showModal = false"
@@ -223,7 +201,7 @@
         <UButton
           @click="savePage"
           size="sm"
-          class="bg-[#07C160] hover:bg-[#06ad56] text-white"
+          class="bg-[#07C160] hover:bg-[#06ad56] text-white rounded-full"
         >
           保存
         </UButton>
@@ -238,7 +216,7 @@
             v-model="formState.slug"
             type="text"
             placeholder="路径标识，如 about"
-            class="mx-1 px-2 py-1 min-w-[120px] bg-yellow-100 dark:bg-yellow-900/30 text-gray-900 dark:text-white rounded outline-none focus:ring-2 focus:ring-yellow-300 dark:focus:ring-yellow-700"
+            class="mx-1 px-2 py-1 min-w-0 flex-1 bg-yellow-100 dark:bg-yellow-900/30 text-gray-900 dark:text-white rounded outline-none focus:ring-2 focus:ring-yellow-300 dark:focus:ring-yellow-700"
           />
         </div>
 
@@ -276,15 +254,15 @@
               </button>
             </div>
           </div>
-          <div class="border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden">
+          <div class="border border-black/5 dark:border-white/10 rounded-lg overflow-hidden">
             <textarea
               v-if="!showPreview"
               ref="contentTextarea"
               v-model="formState.content"
-              class="w-full h-96 p-4 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 resize-none focus:outline-none font-mono text-sm leading-relaxed"
+              class="w-full h-96 p-4 bg-transparent text-gray-900 dark:text-gray-100 resize-none focus:outline-none font-mono text-sm leading-relaxed"
               placeholder="支持 Markdown..."
             ></textarea>
-            <div v-else class="h-96 overflow-y-auto p-4 bg-white dark:bg-gray-800 markdown-content" v-html="renderedPreview"></div>
+            <div v-else class="h-96 overflow-y-auto p-4 bg-transparent markdown-content" v-html="renderedPreview"></div>
           </div>
           <input ref="imageFileInput" type="file" accept="image/*" class="hidden" @change="handleImageUpload" />
         </div>
@@ -296,7 +274,7 @@
           <UInput v-model="formState.description" placeholder="简短描述，用于SEO" size="md" />
         </div>
 
-        <div class="grid grid-cols-2 gap-4">
+        <div class="grid grid-cols-1 gap-4">
           <div>
             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
               状态
@@ -325,7 +303,7 @@
       v-model="showProjectModal"
       :ui="drawerUi"
     >
-      <div class="sticky top-0 z-10 flex items-center justify-between px-4 py-3 border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900">
+      <div class="sticky top-0 z-10 flex items-center justify-between px-4 py-3 border-b border-black/5 dark:border-white/10 bg-white dark:bg-[#2A2A2A]">
         <div class="flex items-center">
           <UIcon
             @click="showProjectModal = false"
@@ -341,7 +319,7 @@
           size="sm"
           :loading="projectSaving"
           :disabled="projectSaving"
-          class="bg-[#07C160] hover:bg-[#06ad56] text-white"
+          class="bg-[#07C160] hover:bg-[#06ad56] text-white rounded-full"
         >
           保存
         </UButton>
@@ -352,25 +330,25 @@
         <UInput v-model="projectForm.url" placeholder="项目链接" size="lg" />
         <div>
           <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">封面</label>
-          <div class="flex items-center gap-4">
+          <div class="flex items-start gap-4">
             <div class="relative shrink-0">
               <img
                 v-if="projectForm.coverUrl"
                 :src="projectForm.coverUrl"
-                class="w-20 h-20 rounded-lg object-cover bg-gray-100 dark:bg-neutral-800 ring-2 ring-gray-100 dark:ring-gray-700"
+                class="w-20 h-20 rounded-lg object-cover bg-gray-100 dark:bg-white/5 ring-1 ring-black/5 dark:ring-white/10"
               />
               <div
                 v-else
-                class="w-20 h-20 rounded-lg bg-gray-100 dark:bg-neutral-800 ring-2 ring-gray-100 dark:ring-gray-700 flex items-center justify-center"
+                class="w-20 h-20 rounded-lg bg-gray-100 dark:bg-white/5 ring-1 ring-black/5 dark:ring-white/10 flex items-center justify-center"
               >
-                <UIcon name="i-heroicons-photo" class="w-6 h-6 text-gray-400" />
+                <UIcon name="i-carbon-image" class="w-6 h-6 text-gray-400" />
               </div>
               <button
                 type="button"
                 @click="projectCoverInput?.click()"
-                class="absolute -bottom-1.5 -right-1.5 w-7 h-7 rounded-full bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 flex items-center justify-center text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 shadow-sm transition-colors"
+                class="absolute -bottom-1.5 -right-1.5 w-7 h-7 rounded-full bg-white dark:bg-[#2A2A2A] border border-black/5 dark:border-white/10 flex items-center justify-center text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 shadow-sm transition-colors"
               >
-                <UIcon name="i-heroicons-camera" class="w-3.5 h-3.5" />
+                <UIcon name="i-carbon-camera" class="w-3.5 h-3.5" />
               </button>
             </div>
             <div class="flex-1 min-w-0">
@@ -385,6 +363,7 @@
                 v-model="projectForm.coverUrl"
                 placeholder="输入封面地址，或点击上传"
                 size="md"
+                class="w-full max-w-full"
               />
               <p class="mt-2 text-xs text-gray-400 dark:text-gray-500">建议 16:9 或 4:3</p>
             </div>
@@ -397,7 +376,7 @@
             v-model="projectForm.description"
             placeholder="项目描述"
             rows="4"
-            class="w-full px-3 py-2 text-sm bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-[#07C160]/20 resize-none"
+            class="w-full px-3 py-2 text-sm bg-transparent border border-black/5 dark:border-white/10 rounded-lg text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-[#07C160]/20 resize-none"
           ></textarea>
         </div>
       </div>
@@ -407,7 +386,7 @@
       v-model="showFriendModal"
       :ui="drawerUi"
     >
-      <div class="sticky top-0 z-10 flex items-center justify-between px-4 py-3 border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900">
+      <div class="sticky top-0 z-10 flex items-center justify-between px-4 py-3 border-b border-black/5 dark:border-white/10 bg-white dark:bg-[#2A2A2A]">
         <div class="flex items-center">
           <UIcon
             @click="showFriendModal = false"
@@ -421,7 +400,7 @@
         <UButton
           @click="saveFriend"
           size="sm"
-          class="bg-[#07C160] hover:bg-[#06ad56] text-white"
+          class="bg-[#07C160] hover:bg-[#06ad56] text-white rounded-full"
         >
           保存
         </UButton>
@@ -432,25 +411,25 @@
         <UInput v-model="friendForm.url" placeholder="网址，须以 http(s):// 开头" size="lg" />
         <div>
           <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">图标</label>
-          <div class="flex items-center gap-4">
+          <div class="flex items-start gap-4">
             <div class="relative shrink-0">
               <img
                 v-if="friendForm.icon"
                 :src="friendForm.icon"
-                class="w-16 h-16 rounded-full object-cover bg-gray-100 dark:bg-neutral-800 ring-2 ring-gray-100 dark:ring-gray-700"
+                class="w-16 h-16 rounded-full object-cover bg-gray-100 dark:bg-white/5 ring-1 ring-black/5 dark:ring-white/10"
               />
               <div
                 v-else
-                class="w-16 h-16 rounded-full bg-gray-100 dark:bg-neutral-800 ring-2 ring-gray-100 dark:ring-gray-700 flex items-center justify-center"
+                class="w-16 h-16 rounded-full bg-gray-100 dark:bg-white/5 ring-1 ring-black/5 dark:ring-white/10 flex items-center justify-center"
               >
-                <UIcon name="i-heroicons-link" class="w-6 h-6 text-gray-400" />
+                <UIcon name="i-carbon-link" class="w-6 h-6 text-gray-400" />
               </div>
               <button
                 type="button"
                 @click="friendIconInput?.click()"
-                class="absolute -bottom-0.5 -right-0.5 w-7 h-7 rounded-full bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 flex items-center justify-center text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 shadow-sm transition-colors"
+                class="absolute -bottom-0.5 -right-0.5 w-7 h-7 rounded-full bg-white dark:bg-[#2A2A2A] border border-black/5 dark:border-white/10 flex items-center justify-center text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 shadow-sm transition-colors"
               >
-                <UIcon name="i-heroicons-camera" class="w-3.5 h-3.5" />
+                <UIcon name="i-carbon-camera" class="w-3.5 h-3.5" />
               </button>
             </div>
             <div class="flex-1 min-w-0">
@@ -465,6 +444,7 @@
                 v-model="friendForm.icon"
                 placeholder="输入图标地址，或点击头像上传"
                 size="md"
+                class="w-full max-w-full"
               />
               <p class="mt-1.5 text-xs text-gray-400 dark:text-gray-500">建议上传 128×128 的方形图片</p>
             </div>
@@ -475,21 +455,22 @@
     </USlideover>
 
     <UModal v-model="showDeleteModal">
-      <div class="bg-white dark:bg-gray-800 rounded-xl shadow-xl p-6">
-        <div class="flex items-start gap-4">
-          <div class="w-10 h-10 rounded-full bg-red-100 dark:bg-red-900/30 flex items-center justify-center flex-shrink-0">
-            <UIcon name="i-heroicons-exclamation-triangle" class="w-5 h-5 text-red-600 dark:text-red-400" />
+      <div class="p-6">
+        <div class="flex items-center space-x-4 pb-6 mb-6 border-b border-black/5 dark:border-white/10">
+          <div class="w-12 h-12 rounded-full bg-red-50 dark:bg-red-900/20 flex items-center justify-center flex-shrink-0">
+            <UIcon name="i-carbon-warning" class="w-6 h-6 text-red-500 dark:text-red-400" />
           </div>
           <div>
-            <h3 class="font-semibold text-gray-900 dark:text-white">确认删除</h3>
-            <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
-              确定要删除「{{ deletingPage?.title || deletingProject?.name || deletingFriend?.name }}」吗？
-            </p>
+            <h3 class="text-lg font-semibold text-gray-900 dark:text-white">确认删除</h3>
+            <p class="text-sm text-gray-500 dark:text-gray-400 mt-0.5">此操作不可逆</p>
           </div>
         </div>
-        <div class="mt-5 flex justify-end gap-2">
-          <UButton variant="ghost" size="sm" @click="closeDeleteModal">取消</UButton>
-          <UButton @click="doDelete" :loading="deleting || projectSaving" size="sm" color="red">删除</UButton>
+        <p class="text-base text-gray-700 dark:text-gray-300 leading-relaxed mb-8">
+          确定要删除「{{ deletingPage?.title || deletingProject?.name || deletingFriend?.name }}」吗？
+        </p>
+        <div class="flex justify-end gap-2">
+          <UButton variant="ghost" size="sm" @click="closeDeleteModal" class="px-5">取消</UButton>
+          <UButton @click="doDelete" :loading="deleting || projectSaving" size="sm" color="red" class="px-6 bg-red-600 hover:bg-red-700 text-white font-medium shadow-sm">删除</UButton>
         </div>
       </div>
     </UModal>
@@ -501,16 +482,12 @@ import type { PageVO, ProjectItem, Friend } from '~/types'
 import { toast } from 'vue-sonner'
 import { useMyFetch, useUpload, renderMarkdown } from '~/utils'
 
-definePageMeta({
-  layout: 'admin',
-})
-
 const drawerUi = {
-  width: 'sm:max-w-md md:max-w-lg lg:max-w-xl w-screen',
+  width: 'w-screen max-w-md',
   overlay: {
     base: 'fixed inset-0 bg-gray-900/50 backdrop-blur-sm',
   },
-  background: 'bg-white dark:bg-gray-900',
+  background: 'bg-white dark:bg-[#2A2A2A]',
   ring: '',
   rounded: '',
   shadow: 'shadow-xl',
@@ -562,13 +539,13 @@ const friendForm = reactive({
 })
 
 const markdownTools = [
-  { name: 'bold', icon: 'i-heroicons-bold', title: '粗体', before: '**', after: '**', type: 'wrap' },
-  { name: 'italic', icon: 'i-heroicons-italic', title: '斜体', before: '*', after: '*', type: 'wrap' },
-  { name: 'heading', icon: 'i-heroicons-hashtag', title: '标题', before: '# ', after: '', type: 'wrap' },
-  { name: 'link', icon: 'i-heroicons-link', title: '链接', before: '[', after: '](url)', type: 'wrap' },
-  { name: 'image', icon: 'i-heroicons-photo', title: '插入图片', type: 'image' },
-  { name: 'code', icon: 'i-heroicons-code-bracket', title: '行内代码', before: '`', after: '`', type: 'wrap' },
-  { name: 'codeblock', icon: 'i-heroicons-code-bracket-square', title: '代码块', before: '\n```\n', after: '\n```\n', type: 'wrap' },
+  { name: 'bold', icon: 'i-carbon-text-bold', title: '粗体', before: '**', after: '**', type: 'wrap' },
+  { name: 'italic', icon: 'i-carbon-text-italic', title: '斜体', before: '*', after: '*', type: 'wrap' },
+  { name: 'heading', icon: 'i-carbon-heading', title: '标题', before: '# ', after: '', type: 'wrap' },
+  { name: 'link', icon: 'i-carbon-link', title: '链接', before: '[', after: '](url)', type: 'wrap' },
+  { name: 'image', icon: 'i-carbon-image', title: '插入图片', type: 'image' },
+  { name: 'code', icon: 'i-carbon-code', title: '行内代码', before: '`', after: '`', type: 'wrap' },
+  { name: 'codeblock', icon: 'i-carbon-terminal', title: '代码块', before: '\n```\n', after: '\n```\n', type: 'wrap' },
   { name: 'quote', icon: 'i-carbon-quotes', title: '引用', before: '> ', after: '', type: 'wrap' },
 ]
 
