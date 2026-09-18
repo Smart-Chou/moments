@@ -24,7 +24,7 @@
                 @click="selectType(opt.value)"
               >
                 <span :class="state.type === opt.value ? 'text-[#07C160] font-medium' : ''">{{ opt.label }}</span>
-                <UIcon v-if="state.type === opt.value" name="i-carbon-check" class="w-3.5 h-3.5 text-[#07C160]" />
+                <UIcon v-if="state.type === opt.value" name="i-carbon-checkmark" class="w-3.5 h-3.5 text-[#07C160]" />
               </button>
             </div>
           </div>

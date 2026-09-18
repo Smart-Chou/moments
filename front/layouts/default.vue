@@ -269,39 +269,6 @@
           <main
             class="flex-1 min-w-0 flex flex-col bg-white dark:bg-neutral-900 relative"
           >
-            <!-- 管理态移动端菜单条 -->
-            <div v-if="isAdminRoute" class="md:hidden sticky top-0 z-30 bg-[#F9F9F9] dark:bg-[#202020] relative">
-              <div class="flex items-center justify-between px-4 py-3">
-                <div class="flex items-center gap-3">
-                  <UIcon name="i-carbon-arrow-left" class="w-5 h-5 cursor-pointer" @click="goHome" />
-                  <span class="text-base font-medium">{{ adminCurrentLabel }}</span>
-                </div>
-                <UIcon
-                  :name="mobileAdminMenuOpen ? 'i-carbon-close' : 'i-carbon-menu'"
-                  class="w-5 h-5 cursor-pointer"
-                  @click="mobileAdminMenuOpen = !mobileAdminMenuOpen"
-                />
-              </div>
-              <!-- 下拉浮层：不撑开内容 -->
-              <div
-                v-show="mobileAdminMenuOpen"
-                class="absolute top-full left-0 right-0 bg-white dark:bg-[#2A2A2A] shadow-lg border border-black/5 dark:border-white/10 rounded-b-xl py-1.5"
-              >
-                <MenuItem
-                  v-for="item in adminMenu"
-                  :key="item.path"
-                  :label="item.label"
-                  :icon="item.icon"
-                  :active="isActiveAdmin(item.path)"
-                  @click="goAdmin(item.path)"
-                />
-                <MenuItem
-                  label="返回前台"
-                  icon="i-carbon-arrow-left"
-                  @click="goHome"
-                />
-              </div>
-            </div>
             <slot />
             <Footer />
           </main>
@@ -439,18 +406,6 @@ const route = useRoute();
 // 注意：必须先于 useHead 声明，useHead 的 getter 会被同步求值，后置声明会触发 TDZ 错误
 const isAdminRoute = computed(() => route.path.startsWith('/admin'));
 
-const adminMenu = [
-  { path: '/admin', label: '概览', icon: 'i-carbon-dashboard' },
-  { path: '/admin/memos', label: '动态', icon: 'i-carbon-notebook' },
-  { path: '/admin/comments', label: '评论', icon: 'i-carbon-chat' },
-  { path: '/admin/pages', label: '独立页面', icon: 'i-carbon-document' },
-  { path: '/admin/users', label: '用户', icon: 'i-carbon-user-multiple' },
-  { path: '/admin/tags', label: '标签', icon: 'i-carbon-tag' },
-  { path: '/admin/files', label: '文件', icon: 'i-carbon-folder' },
-  { path: '/admin/settings', label: '设置', icon: 'i-carbon-settings' },
-  { path: '/admin/logs', label: '日志', icon: 'i-carbon-recently-viewed' },
-];
-
 const isActiveAdmin = (path: string) => {
   if (path === '/admin') return route.path === '/admin';
   return route.path.startsWith(path);
@@ -567,12 +522,6 @@ const isActive = (path: string) => {
 };
 
 /* ===== 管理后台交互 ===== */
-const mobileAdminMenuOpen = ref(false);
-
-const goAdmin = (path: string) => {
-  mobileAdminMenuOpen.value = false;
-  navigateTo(path);
-};
 
 const mainNav = computed(() => {
   return [

@@ -1,12 +1,12 @@
 <template>
   <div
     ref="headerRef"
-    class="z-20 flex items-center gap-1.5 py-3 px-4 -mx-4 -mt-4 relative md:sticky"
+    class="z-20 sticky top-0 flex items-center gap-1.5 py-3 px-4 -mx-4 -mt-4"
     :class="[focusMode ? 'md:top-0' : 'md:top-8', stuck ? 'bg-[#F9F9F9] dark:bg-[#202020]' : '']"
   >
     <button
-      v-if="focusMode"
       class="w-8 h-8 -ml-1 flex items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/10 shrink-0"
+      :class="focusMode ? '' : 'md:hidden'"
       title="返回"
       @click="goBack"
     >
@@ -44,8 +44,7 @@
     </div>
 
     <template v-else>
-      <h1 class="hidden md:block flex-1 min-w-0 truncate text-[17px] text-gray-900 dark:text-white">{{ title }}</h1>
-      <div class="flex-1 md:hidden"></div>
+      <h1 class="flex-1 min-w-0 truncate text-[17px] text-gray-900 dark:text-white">{{ title }}</h1>
 
       <button
         v-if="searchable"
@@ -56,7 +55,7 @@
         <UIcon name="i-weui-search-outlined" class="w-[18px] h-[18px] text-gray-600 dark:text-gray-300" />
       </button>
 
-      <div v-if="focusMode" class="relative shrink-0">
+      <div class="relative shrink-0" :class="focusMode ? '' : 'md:hidden'">
         <button
           class="w-8 h-8 flex items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/10"
           title="页面导航"
@@ -77,7 +76,7 @@
           >
             <UIcon :name="item.icon" class="w-[18px] h-[18px] shrink-0" :class="item.active ? 'text-[#07C160]' : 'text-gray-400 dark:text-gray-500'" />
             <span class="text-sm">{{ item.label }}</span>
-            <UIcon v-if="item.active" name="i-carbon-check" class="w-4 h-4 ml-auto text-[#07C160]" />
+            <UIcon v-if="item.active" name="i-carbon-checkmark" class="w-4 h-4 ml-auto text-[#07C160]" />
           </button>
         </div>
       </div>
@@ -107,7 +106,8 @@ const stuck = ref(false)
 const updateStuck = () => {
   const el = headerRef.value
   if (!el) return
-  const topOffset = focusMode.value ? 0 : 32
+  // 移动端吸顶点为 0；PC 三栏 32px（顶栏高度），专注模式 0
+  const topOffset = window.innerWidth < 768 ? 0 : (focusMode.value ? 0 : 32)
   stuck.value = el.getBoundingClientRect().top <= topOffset + 1
 }
 
@@ -122,21 +122,9 @@ onUnmounted(() => {
   window.removeEventListener('scroll', updateStuck)
 })
 
-const adminNavMenu = [
-  { path: '/admin', label: '概览', icon: 'i-carbon-dashboard' },
-  { path: '/admin/memos', label: '动态', icon: 'i-carbon-notebook' },
-  { path: '/admin/comments', label: '评论', icon: 'i-carbon-chat' },
-  { path: '/admin/pages', label: '独立页面', icon: 'i-carbon-document' },
-  { path: '/admin/users', label: '用户', icon: 'i-carbon-user-multiple' },
-  { path: '/admin/tags', label: '标签', icon: 'i-carbon-tag' },
-  { path: '/admin/files', label: '文件', icon: 'i-carbon-folder' },
-  { path: '/admin/settings', label: '设置', icon: 'i-carbon-settings' },
-  { path: '/admin/logs', label: '日志', icon: 'i-carbon-recently-viewed' },
-]
-
 const menuItems = computed(() => {
   const isActive = (path: string) => path === '/admin' ? route.path === '/admin' : route.path.startsWith(path)
-  return adminNavMenu.map(item => ({ label: item.label, icon: item.icon, active: isActive(item.path), onClick: () => navigateTo(item.path) }))
+  return adminMenu.map(item => ({ label: item.label, icon: item.icon, active: isActive(item.path), onClick: () => navigateTo(item.path) }))
 })
 
 const goBack = () => useRouter().back()

@@ -329,7 +329,7 @@
       :disabled="saving"
       @click="saveConfig"
     >
-      <UIcon name="i-carbon-check" class="w-4 h-4" />
+      <UIcon name="i-carbon-checkmark" class="w-4 h-4" />
       {{ saving ? '保存中...' : '保存设置' }}
     </button>
   </div>
