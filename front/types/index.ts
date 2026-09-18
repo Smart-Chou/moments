@@ -156,7 +156,7 @@ export type FileItem = {
     isUsed: boolean
     isS3: boolean
     uploader?: string
-    refType?: 'memo' | 'page' | 'project'
+    refType?: 'memo' | 'page' | 'project' | 'friend'
     refId?: number
     refTitle?: string
     refContent?: string

@@ -104,7 +104,7 @@
             <div v-if="file.refType === 'project' || (file.refId && file.refType)" class="mt-0.5 text-xs truncate">
               <span class="text-gray-400 dark:text-gray-500">关联：</span>
               <a
-                v-if="file.refType === 'project' && file.refUrl"
+                v-if="(file.refType === 'project' || file.refType === 'friend') && file.refUrl"
                 :href="file.refUrl"
                 target="_blank"
                 class="text-[#576b95] hover:underline"
@@ -113,7 +113,7 @@
                 {{ displayRefTitle(file) }}
               </a>
               <span
-                v-else-if="file.refType === 'project'"
+                v-else-if="file.refType === 'project' || file.refType === 'friend'"
                 class="text-gray-600 dark:text-gray-300"
                 :title="displayRefTitle(file)"
               >
@@ -440,6 +440,7 @@ const displayRefTitle = (file: FileItem) => {
   if (file.refContent) return truncate(file.refContent, 30);
   if (file.refType === 'page') return '无标题页面';
   if (file.refType === 'project') return '未命名项目';
+  if (file.refType === 'friend') return '未命名友链';
   return '无标题动态';
 };
 

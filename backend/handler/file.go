@@ -295,6 +295,20 @@ func (f FileHandler) Clean(c echo.Context) error {
 		}
 	}
 
+	// friend icon url
+	friendIconFiles := make([]string, 0)
+	f.base.db.Model(&db.Friend{}).Where("icon is not null and icon != ''").Pluck("icon", &friendIconFiles)
+	for _, file := range friendIconFiles {
+		if strings.HasPrefix(file, "/upload/") {
+			usedFiles = append(usedFiles, file)
+
+			// 友链图标上传时也会生成缩略图，一并标记为已使用
+			ext := filepath.Ext(file)
+			filenameWithoutExt := strings.TrimSuffix(file, ext)
+			usedFiles = append(usedFiles, fmt.Sprintf("%s_thumb%s", filenameWithoutExt, ext))
+		}
+	}
+
 	// unused files
 	unusedFiles := make([]string, 0)
 	for _, file := range uploadedFiles {
@@ -320,7 +334,7 @@ func (f FileHandler) Clean(c echo.Context) error {
 
 type fileRefInfo struct {
 	ID        int32
-	Type      string // memo | page | project
+	Type      string // memo | page | project | friend
 	Title     string
 	Content   string
 	Slug      string
@@ -499,6 +513,28 @@ func (f FileHandler) List(c echo.Context) error {
 	for _, file := range userCoverFiles {
 		if strings.HasPrefix(file, "/upload/") {
 			usedFilesMap[file] = true
+		}
+	}
+
+	// friend icon url
+	var friends []db.Friend
+	f.base.db.Select("id, name, url, icon, createdAt").Where("icon is not null and icon != ''").Find(&friends)
+	for _, friend := range friends {
+		file := friend.Icon
+		if strings.HasPrefix(file, "/upload/") {
+			usedFilesMap[file] = true
+			fileRefMap[file] = fileRefInfo{
+				ID:        friend.Id,
+				Type:      "friend",
+				Title:     friend.Name,
+				Url:       friend.Url,
+				CreatedAt: friend.CreatedAt,
+			}
+
+			// 缩略图也标记为已使用，避免被清理
+			ext := filepath.Ext(file)
+			filenameWithoutExt := strings.TrimSuffix(file, ext)
+			usedFilesMap[fmt.Sprintf("%s_thumb%s", filenameWithoutExt, ext)] = true
 		}
 	}
 
