@@ -158,6 +158,7 @@
       v-model:api="state.music.api"
       v-model:title="state.music.title"
       v-model:artist="state.music.artist"
+      v-model:lyrics="state.music.lyrics"
       v-model:open="isMusicSlideoverOpen"
       @confirm="handleMusicConfirm"
     />
@@ -246,12 +247,14 @@
         </div>
 
         <div class="space-y-4 flex-1 overflow-auto">
-          <UInput 
-            v-model="newTag" 
-            placeholder="输入标签，按 Enter 确认" 
-            size="md"
-            @keyup.enter="addTag"
-          />
+          <div class="p-1">
+            <UInput 
+              v-model="newTag" 
+              placeholder="输入标签，按 Enter 确认" 
+              size="md"
+              @keyup.enter="addTag"
+            />
+          </div>
 
           <div v-if="selectedLabel.length" class="space-y-2">
             <p class="text-sm text-gray-500">已选择的标签</p>
@@ -445,7 +448,8 @@ const defaultState = {
     server: 'netease' as MetingMusicServer,
     type: 'song' as MetingMusicType,
     title: '',
-    artist: ''
+    artist: '',
+    lyrics: ''
   },
   video: {
     type: 'bilibili' as VideoType,
@@ -566,7 +570,8 @@ const handleMusicConfirm = (music: MusicDTO) => {
       type: music.type || 'song',
       api: music.api || 'https://api.i-meto.com/meting/api?server=:server&type=:type&id=:id&r=:r',
       title: music.title || '',
-      artist: music.artist || ''
+      artist: music.artist || '',
+      lyrics: music.lyrics || ''
     }
     toast.success("已添加音乐")
   } else {
@@ -695,7 +700,8 @@ const clearLocalAudio = () => {
       server: 'netease',
       type: 'song',
       title: '',
-      artist: ''
+      artist: '',
+      lyrics: ''
     }
   }
 }
@@ -709,7 +715,8 @@ const confirmAttachments = () => {
       server: 'local',
       type: 'song',
       title: musicTitle.value,
-      artist: musicArtist.value
+      artist: musicArtist.value,
+      lyrics: state.music.lyrics || ''
     }
   }
   isAttachmentSlideoverOpen.value = false

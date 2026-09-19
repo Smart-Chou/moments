@@ -46,7 +46,7 @@
       <div class="flex justify-between items-center relative">
         <div class="flex text-xs text-[#9DA4B0] items-center gap-2">
           <span>{{ formatTime(item.createdAt) }}{{ $dayjs(item.createdAt).isAfter($dayjs()) ? '，未到发布时间，仅自己可见' : '' }}</span>
-          <div v-if="location" class="text-[#576b95] font-medium dark:text-white text-xs select-none flex items-center gap-0.5"><UIcon name="i-carbon-location" /><span>{{ location }}</span></div>
+          <div v-if="location" class="text-[#576b95] font-medium dark:text-white text-xs select-none flex items-center gap-0.5"><span>{{ location }}</span></div>
         </div>
         <div @click="showToolbar = !showToolbar" class="toolbar-icon px-2 py-1 bg-[#f7f7f7] dark:bg-slate-700 hover:bg-[#dedede] cursor-pointer rounded flex items-center justify-center">
           <img class="w-3 h-3" :src="moreIconSvg" />
@@ -76,9 +76,14 @@
         </div>
         <div class="flex flex-col gap-1" v-if="sysConfig.enableComment">
           <CommentBox :comment-id="0" :memo-id="item.id" :memo-user-id="item.user.id" />
-          <div class="space-y-1" :class="[item.comments?.length > 0 ? 'py-2' : '']">
-            <div v-if="item.comments?.length > 0" v-for="c in item.comments" :key="c.id" class="px-3 relative flex-col text-sm">
+          <div v-if="item.comments?.length > 0" class="space-y-1 py-2">
+            <div v-for="c in rootComments" :key="c.id" class="px-3 relative flex-col text-sm">
               <Comment :comment="c" :memo-id="item.id" :memo-user-id="item.user.id" :is-detail-page="false" />
+            </div>
+            <div v-if="replyComments.length > 0" class="space-y-1">
+              <div v-for="c in replyComments" :key="c.id" class="px-3 relative flex-col text-sm">
+                <Comment :comment="c" :memo-id="item.id" :memo-user-id="item.user.id" :is-detail-page="false" />
+              </div>
             </div>
           </div>
         </div>
@@ -98,6 +103,10 @@ const props = defineProps<{ memo: MemoVO }>()
 
 const item = computed(() => props.memo)
 const sysConfig = useState<SysConfigVO>("sysConfig")
+
+// 朋友圈风格：评论和回复分开展示，先显示所有评论，再显示所有回复
+const rootComments = computed(() => item.value.comments?.filter(c => !c.replyTo) || [])
+const replyComments = computed(() => item.value.comments?.filter(c => c.replyTo) || [])
 
 const isExpanded = ref(false)
 const maxLen = computed(() => sysConfig.value.memoMaxLength || 200)

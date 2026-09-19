@@ -20,14 +20,58 @@ import (
 
 type LikeHandler struct {
 	base BaseHandler
-	hc   http.Client
 }
 
 func NewLikeHandler(injector do.Injector) *LikeHandler {
 	return &LikeHandler{
 		base: do.MustInvoke[BaseHandler](injector),
-		hc:   http.Client{},
 	}
+}
+
+// getGuestIdFromCookie 从 guestInfo Cookie 解析服务端下发的访客ID，缺失/无效/过期返回空串
+func getGuestIdFromCookie(c echo.Context) string {
+	cookie, err := c.Cookie("guestInfo")
+	if err != nil {
+		return ""
+	}
+	decodedValue, err := url.QueryUnescape(cookie.Value)
+	if err != nil {
+		return ""
+	}
+	var data vo.GuestInfo
+	if err := json.Unmarshal([]byte(decodedValue), &data); err != nil {
+		return ""
+	}
+	if data.GuestId == "" || !util.IsGuestID(data.GuestId) {
+		return ""
+	}
+	if time.Now().Unix()-data.TimeStamp >= 7*24*60*60 {
+		return ""
+	}
+	return data.GuestId
+}
+
+// setGuestIdCookie 将访客ID写入 Cookie 下发给客户端
+func setGuestIdCookie(c echo.Context, guestId string) {
+	data := vo.GuestInfo{
+		GuestId:   guestId,
+		TimeStamp: time.Now().Unix(),
+	}
+	cookieData, err := json.Marshal(data)
+	if err != nil {
+		return
+	}
+	encodedValue := url.QueryEscape(string(cookieData))
+	secure := c.Scheme() == "https"
+	c.SetCookie(&http.Cookie{
+		Name:     "guestInfo",
+		Value:    encodedValue,
+		Path:     "/",
+		Expires:  time.Now().Add(7 * 24 * time.Hour),
+		Secure:   secure,
+		HttpOnly: true,
+		SameSite: http.SameSiteLaxMode,
+	})
 }
 
 // LikeMemo godoc
@@ -42,15 +86,17 @@ func NewLikeHandler(injector do.Injector) *LikeHandler {
 // @Router /api/like/add [post]
 func (l LikeHandler) AddLike(c echo.Context) error {
 	var (
-		memo        db.Memo
-		like        db.Like
-		sysConfig   db.SysConfig
-		sysConfigVO vo.FullSysConfigVO
-		token       string
+		memo  db.Memo
+		like  db.Like
+		token string
 	)
 
 	var currentMemo db.Memo
-	if err := l.base.db.Clauses(clause.Locking{Strength: "UPDATE"}).First(&currentMemo, c.QueryParam("id")).Error; err != nil {
+	memoId, paramErr := strconv.Atoi(c.QueryParam("id"))
+	if paramErr != nil {
+		return FailResp(c, ParamError)
+	}
+	if err := l.base.db.Clauses(clause.Locking{Strength: "UPDATE"}).First(&currentMemo, memoId).Error; err != nil {
 		l.base.log.Error().Err(err).Msg("获取memo记录失败")
 		return FailRespWithMsg(c, Fail, "系统繁忙，请稍后再试")
 	}
@@ -59,8 +105,7 @@ func (l LikeHandler) AddLike(c echo.Context) error {
 		return FailResp(c, ParamError)
 	}
 
-	l.base.db.First(&sysConfig)
-	_ = json.Unmarshal([]byte(sysConfig.Content), &sysConfigVO)
+	sysConfigVO := loadSysConfigVO(l.base.db)
 
 	if sysConfigVO.EnableGoogleRecaptcha {
 		token = c.QueryParam("token")
@@ -84,6 +129,7 @@ func (l LikeHandler) AddLike(c echo.Context) error {
 
 	var guestID string
 	var guestName string
+	var guestEmail string
 	if currentUser != nil {
 		userId := int(currentUser.Id)
 		if err = l.base.db.Where("memoId = ? AND userId = ?", id, userId).First(&like).Error; err == nil {
@@ -94,11 +140,17 @@ func (l LikeHandler) AddLike(c echo.Context) error {
 			UserID: &userId,
 		}
 	} else {
-		guestID = c.QueryParam("guestId")
-		if !util.IsGuestID(guestID) {
-			return FailRespWithMsg(c, ParamError, "无效的访客ID")
+		// 以 Cookie 中的 guestId 为准，防止参数伪造他人 guestId
+		guestID = getGuestIdFromCookie(c)
+		if guestID == "" {
+			if util.IsGuestID(c.QueryParam("guestId")) {
+				guestID = c.QueryParam("guestId")
+			} else {
+				guestID = util.GenerateGuestID()
+			}
+			setGuestIdCookie(c, guestID)
 		}
-		// 检查是否存在关联评论，如果存在则使用评论的用户名，否则使用guestID作为默认名称
+		// 检查是否存在关联评论，如果存在则使用评论的用户名和邮箱，否则使用guestID作为默认名称
 		var comment db.Comment
 		err := l.base.db.Where("guestId = ?", guestID).Order("createdAt DESC").First(&comment).Error
 		if err != nil {
@@ -108,8 +160,9 @@ func (l LikeHandler) AddLike(c echo.Context) error {
 				return FailRespWithMsg(c, Fail, "查询评论失败")
 			}
 		} else {
-			// 使用评论处理后的用户名
+			// 使用评论处理后的用户名和邮箱
 			guestName = comment.Username
+			guestEmail = comment.Email
 		}
 		if err = l.base.db.Where("memoId = ? AND guestId = ?", id, guestID).First(&like).Error; err == nil {
 			return FailRespWithMsg(c, Fail, "您已经点赞过了")
@@ -165,6 +218,7 @@ func (l LikeHandler) AddLike(c echo.Context) error {
 			FromUserId:  fromUserId,
 			FromGuestId: fromGuestId,
 			FromName:    fromName,
+			FromEmail:   guestEmail,
 		}
 
 		// 保存消息
@@ -179,14 +233,17 @@ func (l LikeHandler) AddLike(c echo.Context) error {
 // @Router /api/like/get [post]
 func (l LikeHandler) GetLike(c echo.Context) error {
 	var (
-		likes    []db.Like
-		users    []db.User
-		likeInfo []map[string]interface{}
+		likes       []db.Like
+		users       []db.User
+		likeInfo    []map[string]interface{}
+		sysConfigVO vo.FullSysConfigVO
 	)
 	id, err := strconv.Atoi(c.QueryParam("id"))
 	if err != nil {
 		return FailResp(c, ParamError)
 	}
+
+	sysConfigVO = loadSysConfigVO(l.base.db)
 
 	if err = l.base.db.Where("memoId = ?", id).Find(&likes).Error; err != nil {
 		return FailRespWithMsg(c, Fail, "获取点赞信息失败")
@@ -221,7 +278,12 @@ func (l LikeHandler) GetLike(c echo.Context) error {
 		} else {
 			info["id"] = like.GuestID
 			info["name"] = like.GuestName
-			info["avatarUrl"] = nil
+			var guestComment db.Comment
+			if err := l.base.db.Where("guestId = ? AND email != ''", like.GuestID).Order("createdAt DESC").First(&guestComment).Error; err == nil {
+				info["avatarUrl"] = util.GetGravatarURL(guestComment.Email, 64, sysConfigVO.AvatarSource)
+			} else {
+				info["avatarUrl"] = nil
+			}
 		}
 		likeInfo = append(likeInfo, info)
 	}
@@ -237,14 +299,16 @@ func (l LikeHandler) GetLike(c echo.Context) error {
 // @Router /api/like/remove [post]
 func (l LikeHandler) RemoveLike(c echo.Context) error {
 	var (
-		like        db.Like
-		sysConfig   db.SysConfig
-		sysConfigVO vo.FullSysConfigVO
-		token       string
+		like  db.Like
+		token string
 	)
 
 	var currentMemo db.Memo
-	if err := l.base.db.Clauses(clause.Locking{Strength: "UPDATE"}).First(&currentMemo, c.QueryParam("id")).Error; err != nil {
+	memoId, paramErr := strconv.Atoi(c.QueryParam("id"))
+	if paramErr != nil {
+		return FailResp(c, ParamError)
+	}
+	if err := l.base.db.Clauses(clause.Locking{Strength: "UPDATE"}).First(&currentMemo, memoId).Error; err != nil {
 		l.base.log.Error().Err(err).Msg("获取memo记录失败")
 		return FailRespWithMsg(c, Fail, "系统繁忙，请稍后再试")
 	}
@@ -253,8 +317,7 @@ func (l LikeHandler) RemoveLike(c echo.Context) error {
 		return FailResp(c, ParamError)
 	}
 
-	l.base.db.First(&sysConfig)
-	_ = json.Unmarshal([]byte(sysConfig.Content), &sysConfigVO)
+	sysConfigVO := loadSysConfigVO(l.base.db)
 
 	if sysConfigVO.EnableGoogleRecaptcha {
 		token = c.QueryParam("token")
@@ -278,7 +341,11 @@ func (l LikeHandler) RemoveLike(c echo.Context) error {
 			return FailRespWithMsg(c, Fail, "您还没有点赞过")
 		}
 	} else {
-		guestID := c.QueryParam("guestId")
+		// 以 Cookie 中的 guestId 为准，防止参数伪造他人 guestId
+		guestID := getGuestIdFromCookie(c)
+		if guestID == "" {
+			guestID = c.QueryParam("guestId")
+		}
 		if err = l.base.db.Where("memoId = ? AND guestId = ?", id, guestID).First(&like).Error; errors.Is(err, gorm.ErrRecordNotFound) {
 			return FailRespWithMsg(c, Fail, "您还没有点赞过")
 		}

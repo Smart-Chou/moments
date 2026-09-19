@@ -1,127 +1,85 @@
 <template>
-  <div class="space-y-4">
-    <div class="bg-white dark:bg-gray-800 rounded-xl p-4 shadow-sm border border-gray-100 dark:border-gray-700">
-      <div class="flex items-center justify-between gap-3">
-        <div class="flex items-center space-x-2 text-sm text-gray-600 dark:text-gray-400">
-          <UIcon name="i-solar-document-text-bold-duotone" class="w-5 h-5" />
-          <span>共</span>
-          <span class="font-semibold text-gray-900 dark:text-white">{{ totalLogs }}</span>
-          <span>条记录</span>
-        </div>
-        <div class="flex items-center justify-end space-x-2">
-          <UButton
-            color="primary"
-            variant="soft"
-            size="sm"
-            icon="i-heroicons-arrow-path"
-            :loading="loading"
+  <div class="p-4 space-y-4">
+    <AdminHeader title="日志" />
+
+    <div class="bg-white dark:bg-[#2A2A2A] rounded-xl shadow-sm overflow-hidden">
+      <div class="px-4 py-2.5 border-b border-black/5 dark:border-white/10 flex items-center justify-between">
+        <div class="inline-flex items-center rounded-full border border-gray-200 dark:border-white/10 overflow-hidden">
+          <button
+            class="flex items-center gap-1.5 pl-3 pr-2.5 py-1.5 text-xs text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-white/5 transition-colors"
+            :disabled="loading"
             @click="loadLogs"
           >
+            <UIcon name="i-carbon-renew" :class="['w-3.5 h-3.5', loading && 'animate-spin']" />
             刷新
-          </UButton>
-          <UButton
-            color="red"
-            variant="soft"
-            size="sm"
-            icon="i-solar-trash-bin-trash-bold-duotone"
-            :loading="clearing"
-            @click="confirmClear"
-          >
-            清空
-          </UButton>
+          </button>
+          <div class="w-px self-stretch bg-gray-200 dark:bg-white/10"></div>
+          <Confirm @ok="clearLogs">
+            <button class="flex items-center gap-1.5 px-2.5 py-1.5 text-xs text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors">
+              <UIcon name="i-weui-delete-outlined" class="w-3.5 h-3.5" />
+              清空
+            </button>
+          </Confirm>
+        </div>
+        <span class="text-xs text-gray-400 dark:text-gray-500">共 {{ totalLogs }} 条</span>
+      </div>
+
+      <div v-if="loading && logs.length === 0" class="p-4 space-y-3">
+        <USkeleton v-for="i in 6" :key="i" class="h-12 w-full" />
+      </div>
+
+      <div v-else-if="logs.length === 0" class="py-16 text-center">
+        <UIcon name="i-solar-document-text-bold-duotone" class="w-12 h-12 mx-auto mb-3 text-gray-300 dark:text-gray-600" />
+        <p class="text-gray-500 dark:text-gray-400">暂无登录记录</p>
+      </div>
+
+      <div v-else class="divide-y divide-black/5 dark:divide-white/10">
+        <div
+          v-for="log in logs"
+          :key="log.id"
+          class="flex items-start gap-3 px-4 py-3 hover:bg-[#F0F0F0] dark:hover:bg-white/5 transition-colors"
+        >
+          <UAvatar :src="getUserAvatar(log)" size="sm" class="flex-shrink-0 mt-0.5" />
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-sm font-semibold text-gray-900 dark:text-white truncate max-w-[140px]" :title="log.username">
+                {{ log.username }}
+              </span>
+              <span
+                class="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-medium"
+                :class="log.status === 'success' ? 'bg-[#07C160]/10 text-[#07C160]' : 'bg-[#DE514C]/10 text-[#DE514C]'"
+              >
+                {{ log.status === 'success' ? '成功' : '失败' }}
+              </span>
+              <span class="text-xs text-gray-400 dark:text-gray-500">{{ formatTime(log.createdAt) }}</span>
+            </div>
+            <div class="mt-0.5 flex items-center gap-2 flex-wrap text-xs text-gray-400 dark:text-gray-500 min-w-0">
+              <code class="px-1.5 py-0.5 rounded bg-gray-100 dark:bg-white/5 font-mono text-gray-500 dark:text-gray-400">
+                {{ log.ip || '未知' }}
+              </code>
+              <span class="truncate max-w-[140px]" :title="log.userAgent">{{ parseDevice(log.userAgent) }}</span>
+              <span v-if="log.module || log.action" class="truncate">{{ [log.module, log.action].filter(Boolean).join(' · ') }}</span>
+              <span v-if="log.description" class="truncate max-w-[200px]" :title="log.description">{{ log.description }}</span>
+            </div>
+          </div>
+          <span class="text-xs font-mono text-gray-300 dark:text-gray-600 flex-shrink-0 mt-0.5">#{{ log.id }}</span>
         </div>
       </div>
     </div>
 
-    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm">
-      <UTable
-        v-if="!loading && logs.length > 0"
-        :columns="columns"
-        :rows="logs"
-        :loading="loading"
-        class="w-full"
-        :ui="tableUi"
-      >
-        <template #id-data="{ row }">
-          <span class="text-sm font-mono font-medium text-gray-900 dark:text-gray-100">#{{ row.id }}</span>
-        </template>
-
-        <template #user-data="{ row }">
-          <div class="flex items-center space-x-2">
-            <UAvatar :src="getUserAvatar(row)" size="xs" />
-            <div class="flex flex-col">
-              <span class="text-sm font-medium text-gray-900 dark:text-white">{{ row.username }}</span>
-              <span v-if="row.userId" class="text-xs text-gray-500">ID: {{ row.userId }}</span>
-            </div>
-          </div>
-        </template>
-
-        <template #ip-data="{ row }">
-          <code class="text-xs px-2 py-1 bg-gray-100 dark:bg-gray-700 rounded font-mono text-gray-700 dark:text-gray-300">
-            {{ row.ip || '未知' }}
-          </code>
-        </template>
-
-        <template #module-data="{ row }">
-			<span class="text-sm text-gray-600 dark:text-gray-400">
-				{{ row.module || '-' }}
-			</span>
-		</template>
-		
-		<template #action-data="{ row }">
-			<span class="text-sm text-gray-600 dark:text-gray-400">
-				{{ row.action || '-' }}
-			</span>
-		</template>
-		
-		<template #description-data="{ row }">
-			<span class="text-sm text-gray-600 dark:text-gray-400">
-				{{ row.description || '-' }}
-			</span>
-		</template>
-		
-		<template #device-data="{ row }">
-			<span class="text-xs text-gray-600 dark:text-gray-400 truncate max-w-[150px]" :title="row.userAgent">
-				{{ parseDevice(row.userAgent) }}
-			</span>
-		</template>
-
-        <template #status-data="{ row }">
-          <UBadge
-            :color="row.status === 'success' ? 'green' : 'red'"
-            variant="subtle"
-            size="sm"
-          >
-            {{ row.status === 'success' ? '成功' : '失败' }}
-          </UBadge>
-        </template>
-
-        <template #createdAt-data="{ row }">
-          <span class="text-sm text-gray-500 dark:text-gray-400">
-            {{ formatTime(row.createdAt) }}
-          </span>
-        </template>
-      </UTable>
-    </div>
-
-    <div v-if="hasNext || page > 1" class="flex justify-center">
+    <div v-if="hasNext || page > 1" class="text-center py-2">
       <UButton
         v-if="hasNext"
-        color="primary"
-        variant="soft"
         :loading="loadingMore"
+        variant="ghost"
+        size="sm"
         @click="loadMore"
       >
         加载更多
       </UButton>
-      <span v-else class="text-sm text-gray-500 dark:text-gray-400">
+      <span v-else class="text-xs text-gray-400">
         已经到底了
       </span>
-    </div>
-
-    <div v-if="!loading && logs.length === 0" class="bg-white dark:bg-gray-800 rounded-xl p-8 shadow-sm border border-gray-100 dark:border-gray-700 text-center">
-      <UIcon name="i-solar-document-text-bold-duotone" class="w-12 h-12 mx-auto mb-3 text-gray-300 dark:text-gray-600" />
-      <p class="text-gray-500 dark:text-gray-400">暂无登录记录</p>
     </div>
   </div>
 </template>
@@ -131,41 +89,16 @@ import type { LoginLogVO } from '~/types'
 import { useMyFetch } from '~/utils'
 import { toast } from 'vue-sonner'
 
-definePageMeta({
-  layout: 'admin',
-})
-
 interface LoginLogListResponse {
   list: LoginLogVO[]
   hasNext: boolean
   total: number
 }
 
-const columns = [
-	{ key: 'id', label: 'ID', class: 'w-16' },
-	{ key: 'user', label: '用户', class: 'min-w-[150px]' },
-	{ key: 'module', label: '模块', class: 'min-w-[100px]' },
-	{ key: 'action', label: '操作', class: 'min-w-[120px]' },
-	{ key: 'description', label: '描述', class: 'min-w-[200px]' },
-	{ key: 'ip', label: 'IP地址', class: 'min-w-[120px]' },
-	{ key: 'status', label: '状态', class: 'w-20 text-center' },
-	{ key: 'createdAt', label: '时间', class: 'min-w-[160px]' },
-]
-
-const tableUi = {
-  base: 'divide-y divide-gray-200 dark:divide-gray-700',
-  thead: 'bg-gray-50 dark:bg-gray-800/50',
-  tbody: 'divide-y divide-gray-200 dark:divide-gray-700',
-  tr: { base: 'hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors' },
-  th: { base: 'px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider' },
-  td: { base: 'px-4 py-3' },
-}
-
 const logs = ref<LoginLogVO[]>([])
 const totalLogs = ref(0)
 const loading = ref(false)
 const loadingMore = ref(false)
-const clearing = ref(false)
 const hasNext = ref(false)
 const page = ref(1)
 const size = 20
@@ -205,14 +138,7 @@ const loadMore = async () => {
   }
 }
 
-const confirmClear = () => {
-  if (confirm('确定要清空所有登录日志吗？此操作不可恢复。')) {
-    clearLogs()
-  }
-}
-
 const clearLogs = async () => {
-  clearing.value = true
   try {
     await useMyFetch('/user/loginLog/clear', null, 'POST')
     logs.value = []
@@ -222,8 +148,6 @@ const clearLogs = async () => {
   } catch (error) {
     console.error('清空登录日志失败:', error)
     toast.error('清空登录日志失败')
-  } finally {
-    clearing.value = false
   }
 }
 

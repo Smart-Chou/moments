@@ -74,6 +74,7 @@ func main() {
 	tx := do.MustInvoke[*gorm.DB](injector)
 
 	e := do.MustInvoke[*echo.Echo](injector)
+	e.Use(middleware.Recover())
 	e.Use(myMiddleware.Auth(injector))
 
 	setupRouter(injector)

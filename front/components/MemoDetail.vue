@@ -1,61 +1,58 @@
 <template>
-  <div v-if="item" class="min-h-screen bg-gray-100 dark:bg-neutral-900">
-    <div v-if="moreToolbar" class="fixed inset-0 bg-gray-900/60 backdrop-blur-sm z-[100]" @click="moreToolbar = false"></div>
-
-    <div v-if="global.userinfo.id === 1 || global.userinfo.id === item.userId" class="fixed top-4 right-4 md:right-[calc(50%-283px+16px)] z-[101]">
-      <UIcon name="i-weui-more-filled" class="w-5 h-5 cursor-pointer"
-        :class="{ 'text-[#202020] dark:text-[#F5F5F5]': y > 100, 'text-gray-800 dark:text-gray-100': y <= 100 }"
-        @click="moreToolbar = !moreToolbar" />
-    </div>
-
-    <div v-if="moreToolbar" class="fixed top-14 right-4 md:right-[calc(50%-283px+16px)] w-64 bg-white dark:bg-neutral-800 rounded-xl shadow-xl z-[101] overflow-hidden border border-gray-100 dark:border-neutral-700">
-      <div class="px-4 py-3 border-b border-gray-100 dark:border-neutral-700">
-        <h3 class="text-base font-medium text-center text-gray-800 dark:text-gray-200">操作选项</h3>
-      </div>
-      <div class="p-2 space-y-1">
-        <div v-if="global.userinfo.id === 1" class="flex items-center gap-4 p-3 rounded-lg hover:bg-gray-50 dark:hover:bg-neutral-700 cursor-pointer transition-colors" @click="setPinned(item.id)">
-          <div class="w-10 h-10 rounded-full bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center flex-shrink-0">
-            <UIcon class="w-5 h-5 text-blue-600 dark:text-blue-400" name="i-carbon-pin" />
-          </div>
-          <div class="flex-1">
-            <div class="text-base text-gray-800 dark:text-gray-200">{{ item.pinned ? '取消置顶' : '置顶' }}</div>
-            <div class="text-xs text-gray-500 dark:text-gray-400">{{ item.pinned ? '取消此置顶' : '置顶到顶部' }}</div>
-          </div>
-          <UIcon class="w-5 h-5 text-gray-400" name="i-carbon-chevron-right" />
-        </div>
-        <div v-if="global.userinfo.id === item.userId" class="flex items-center gap-4 p-3 rounded-lg hover:bg-gray-50 dark:hover:bg-neutral-700 cursor-pointer transition-colors" @click="go2Edit(item.id)">
-          <div class="w-10 h-10 rounded-full bg-green-100 dark:bg-green-900/30 flex items-center justify-center flex-shrink-0">
-            <UIcon class="w-5 h-5 text-green-600 dark:text-green-400" name="i-weui-pencil-outlined" />
-          </div>
-          <div class="flex-1">
-            <div class="text-base text-gray-800 dark:text-gray-200">编辑</div>
-            <div class="text-xs text-gray-500 dark:text-gray-400">修改此内容</div>
-          </div>
-          <UIcon class="w-5 h-5 text-gray-400" name="i-carbon-chevron-right" />
-        </div>
-        <div v-if="global.userinfo.id === 1 || global.userinfo.id === item.userId" class="flex items-center gap-4 p-3 rounded-lg hover:bg-gray-50 dark:hover:bg-neutral-700 cursor-pointer transition-colors" @click="confirmDelete">
-          <div class="w-10 h-10 rounded-full bg-red-100 dark:bg-red-900/30 flex items-center justify-center flex-shrink-0">
-            <UIcon class="w-5 h-5 text-red-600 dark:text-red-400" name="i-weui-delete-outlined" />
-          </div>
-          <div class="flex-1">
-            <div class="text-base text-gray-800 dark:text-gray-200">删除</div>
-            <div class="text-xs text-gray-500 dark:text-gray-400">此操作不可逆</div>
-          </div>
-          <UIcon class="w-5 h-5 text-gray-400" name="i-carbon-chevron-right" />
-        </div>
-      </div>
-    </div>
-
-    <div class="w-full md:w-[567px] mx-auto min-h-screen bg-white dark:bg-neutral-800">
-      <div :class="{ 'backdrop-blur-md text-[#202020] dark:text-[#F5F5F5]': y > 100, 'text-gray-800 dark:text-gray-100': y <= 100 }"
-        class="bg-[#F5F5F5] dark:bg-[#202020] sticky top-0 z-50 flex items-center justify-between p-4 transition-all duration-300">
+  <div v-if="item" class="min-h-screen bg-gray-100 dark:bg-neutral-900 md:bg-white md:dark:bg-neutral-900 flex flex-col">
+    <div class="w-full mx-auto bg-white dark:bg-neutral-800 flex-1 flex flex-col">
+      <div
+        class="sticky top-0 z-20 bg-[#F9F9F9] dark:bg-[#202020] flex items-center justify-between p-4"
+        :class="focusMode ? 'md:top-0' : 'md:top-8'"
+      >
         <div class="flex items-center gap-3">
           <UIcon @click="goBack" name="i-carbon-chevron-left" class="w-5 h-5 cursor-pointer" />
           <span class="text-base font-medium">详情</span>
         </div>
+
+        <div v-if="global.userinfo.id === 1 || global.userinfo.id === item.userId" class="relative">
+          <UIcon name="i-weui-more-filled" class="w-5 h-5 cursor-pointer text-gray-800 dark:text-gray-100"
+            @click="moreToolbar = !moreToolbar" />
+
+          <div v-if="moreToolbar" class="absolute top-full right-0 mt-2 w-56 bg-white dark:bg-neutral-800 rounded-xl shadow-xl z-[160] overflow-hidden border border-gray-100 dark:border-neutral-700">
+
+          <div class="p-2 space-y-1">
+            <div v-if="global.userinfo.id === 1" class="flex items-center gap-4 p-3 rounded-lg hover:bg-gray-50 dark:hover:bg-neutral-700 cursor-pointer transition-colors" @click="setPinned(item.id)">
+              <div class="w-10 h-10 rounded-full bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center flex-shrink-0">
+                <UIcon class="w-5 h-5 text-blue-600 dark:text-blue-400" name="i-carbon-pin" />
+              </div>
+              <div class="flex-1">
+                <div class="text-base text-gray-800 dark:text-gray-200">{{ item.pinned ? '取消置顶' : '置顶' }}</div>
+                <div class="text-xs text-gray-500 dark:text-gray-400">{{ item.pinned ? '取消此置顶' : '置顶到顶部' }}</div>
+              </div>
+              <UIcon class="w-5 h-5 text-gray-400" name="i-carbon-chevron-right" />
+            </div>
+            <div v-if="global.userinfo.id === item.userId" class="flex items-center gap-4 p-3 rounded-lg hover:bg-gray-50 dark:hover:bg-neutral-700 cursor-pointer transition-colors" @click="go2Edit(item.id)">
+              <div class="w-10 h-10 rounded-full bg-green-100 dark:bg-green-900/30 flex items-center justify-center flex-shrink-0">
+                <UIcon class="w-5 h-5 text-green-600 dark:text-green-400" name="i-weui-pencil-outlined" />
+              </div>
+              <div class="flex-1">
+                <div class="text-base text-gray-800 dark:text-gray-200">编辑</div>
+                <div class="text-xs text-gray-500 dark:text-gray-400">修改此内容</div>
+              </div>
+              <UIcon class="w-5 h-5 text-gray-400" name="i-carbon-chevron-right" />
+            </div>
+            <div v-if="global.userinfo.id === 1 || global.userinfo.id === item.userId" class="flex items-center gap-4 p-3 rounded-lg hover:bg-gray-50 dark:hover:bg-neutral-700 cursor-pointer transition-colors" @click="confirmDelete">
+              <div class="w-10 h-10 rounded-full bg-red-100 dark:bg-red-900/30 flex items-center justify-center flex-shrink-0">
+                <UIcon class="w-5 h-5 text-red-600 dark:text-red-400" name="i-weui-delete-outlined" />
+              </div>
+              <div class="flex-1">
+                <div class="text-base text-gray-800 dark:text-gray-200">删除</div>
+                <div class="text-xs text-gray-500 dark:text-gray-400">此操作不可逆</div>
+              </div>
+              <UIcon class="w-5 h-5 text-gray-400" name="i-carbon-chevron-right" />
+            </div>
+          </div>
+          </div>
+        </div>
       </div>
 
-      <div class="p-4 pb-24 text-[15px]">
+      <div class="p-4 text-[15px] flex-1">
         <div class="flex gap-2">
           <div class="flex-shrink-0">
             <NuxtLink :to="`/user/${item.user.id}`">
@@ -113,45 +110,154 @@
           </div>
         </div>
 
-        <div v-if="(likeInfo?.length > 0) || (sysConfig.enableComment && item.comments?.length > 0) || item.viewCount" class="mt-3 p-3 bg-gray-50 dark:bg-neutral-700/50 rounded-lg">
-          <div v-if="item.viewCount || likeInfo?.length > 0" class="flex items-center justify-between mb-2">
-            <div class="flex items-center gap-2">
-              <UIcon name="i-carbon-favorite" class="w-4 h-4 text-red-500" />
-              <span v-if="guestLikeNum > 0" class="text-xs text-gray-500 dark:text-gray-400">{{ guestLikeNum }} 人觉得很赞</span>
-              <span v-else class="text-xs text-gray-500 dark:text-gray-400">一赞之缘，香沁心田</span>
+        <!-- 互动与评论区 -->
+        <div id="comment-section" v-if="(likeInfo?.length > 0) || item.viewCount || (sysConfig.enableComment && item.comments?.length > 0)" class="mt-3 bg-gray-50 dark:bg-neutral-700/50 rounded-lg p-3">
+          <!-- 互动区（点赞 + 阅读量） -->
+          <div v-if="(likeInfo?.length > 0) || item.viewCount">
+            <div v-if="item.viewCount || likeInfo?.length > 0" class="flex items-center justify-between mb-2">
+              <div class="flex items-center gap-2">
+                <UIcon name="i-carbon-favorite" class="w-4 h-4 text-red-500" />
+                <span v-if="guestLikeNum > 0" class="text-xs text-gray-500 dark:text-gray-400">{{ guestLikeNum }} 人觉得很赞</span>
+                <span v-else class="text-xs text-gray-500 dark:text-gray-400">一赞之缘，香沁心田</span>
+              </div>
+              <div v-if="item.viewCount" class="flex items-center gap-2" :class="{ 'ml-auto': likeInfo?.length > 0 }">
+                <span class="text-xs text-gray-500 dark:text-gray-400">{{ formatViewCount(item.viewCount) }} 阅读</span>
+              </div>
             </div>
-            <div v-if="item.viewCount" class="flex items-center gap-2" :class="{ 'ml-auto': likeInfo?.length > 0 }">
-              <span class="text-xs text-gray-500 dark:text-gray-400">{{ formatViewCount(item.viewCount) }} 阅读</span>
+            <div v-if="likeInfo?.length > 0" class="flex flex-wrap gap-1.5">
+              <template v-for="like in visibleLikeInfo.slice(0, 30)" :key="like.id">
+                <img v-if="like.avatarUrl" :src="like.avatarUrl" class="w-7 h-7 rounded-sm object-cover" :title="like.name || '访客'" />
+                <div v-else-if="like.name && like.name !== String(like.id)" class="w-7 h-7 rounded-sm flex items-center justify-center text-xs font-medium text-white" :style="{ backgroundColor: getAvatarColor(like.name) }" :title="like.name">{{ like.name.charAt(0).toUpperCase() }}</div>
+                <div v-else class="w-7 h-7 rounded-sm bg-gray-200 dark:bg-neutral-600 flex items-center justify-center" :title="like.name || '访客'"><UIcon name="i-weui-me-outlined" class="w-4 h-4 text-gray-400 dark:text-gray-500" /></div>
+              </template>
+              <div v-if="likeInfo.length > 30" class="w-7 h-7 rounded-sm bg-gray-200 dark:bg-neutral-600 flex items-center justify-center text-xs text-gray-500 dark:text-gray-400">+{{ likeInfo.length - 30 }}</div>
             </div>
           </div>
 
-          <div v-if="likeInfo?.length > 0" class="flex flex-wrap gap-1.5">
-            <template v-for="like in visibleLikeInfo.slice(0, 30)" :key="like.id">
-              <img v-if="like.avatarUrl" :src="like.avatarUrl" class="w-7 h-7 rounded-sm object-cover" :title="like.name || '访客'" />
-              <div v-else-if="like.name && like.name !== String(like.id)" class="w-7 h-7 rounded-sm flex items-center justify-center text-xs font-medium text-white" :style="{ backgroundColor: getAvatarColor(like.name) }" :title="like.name">{{ like.name.charAt(0).toUpperCase() }}</div>
-              <div v-else class="w-7 h-7 rounded-sm bg-gray-200 dark:bg-neutral-600 flex items-center justify-center" :title="like.name || '访客'"><UIcon name="i-weui-me-outlined" class="w-4 h-4 text-gray-400 dark:text-gray-500" /></div>
-            </template>
-            <div v-if="likeInfo.length > 30" class="w-7 h-7 rounded-sm bg-gray-200 dark:bg-neutral-600 flex items-center justify-center text-xs text-gray-500 dark:text-gray-400">+{{ likeInfo.length - 30 }}</div>
-          </div>
-
-          <div v-if="sysConfig.enableComment && item.comments?.length > 0" :class="{ 'mt-4': likeInfo?.length > 0 }">
-            <div class="text-sm text-gray-500 dark:text-gray-400 mb-2">评论 ({{ item.comments.length }})</div>
-            <div class="space-y-3">
-              <div v-for="comment in item.comments" :key="comment.id" class="flex gap-2">
-                <img v-if="comment.avatarUrl" :src="comment.avatarUrl" class="w-8 h-8 rounded-md object-cover flex-shrink-0 self-start" />
-                <div v-else-if="comment.username && comment.username !== '游客'" class="w-8 h-8 rounded-md flex-shrink-0 flex items-center justify-center text-sm font-medium text-white self-start" :style="{ backgroundColor: getAvatarColor(comment.username) }">{{ comment.username.charAt(0).toUpperCase() }}</div>
-                <div v-else class="w-8 h-8 rounded-md bg-gray-200 dark:bg-neutral-600 flex-shrink-0 flex items-center justify-center self-start"><UIcon name="i-weui-me-outlined" class="w-5 h-5 text-gray-400 dark:text-gray-500" /></div>
-                <div class="flex-1 min-w-0 pt-0.5">
-                  <div class="flex items-center gap-2">
-                    <NuxtLink v-if="comment.author" :to="`/user/${comment.author}`" class="text-[#576b95] text-sm font-medium cursor-pointer hover:underline leading-none">{{ comment.username }}</NuxtLink>
-                    <a v-else-if="comment.website" :href="formatWebsite(comment.website)" target="_blank" class="text-[#576b95] text-sm font-medium cursor-pointer hover:underline leading-none">{{ comment.username }}</a>
-                    <span v-else class="text-[#576b95] text-sm font-medium leading-none">{{ comment.username }}</span>
-                    <UIcon v-if="global.userinfo.id === item.userId || global.userinfo.id === Number(comment.author) || global.userinfo.id === 1" @click="removeComment(comment.id)" name="i-weui-delete-outlined" class="w-3.5 h-3.5 text-gray-400 hover:text-red-400 cursor-pointer transition-colors" />
-                    <span class="text-xs text-gray-400 ml-auto">{{ $dayjs(comment.createdAt).fromNow() }}</span>
+          <!-- 评论区 -->
+          <div v-if="sysConfig.enableComment && item.comments?.length > 0" :class="{ 'mt-4': (likeInfo?.length > 0) || item.viewCount }">
+            <div class="text-[15px] font-bold text-gray-900 dark:text-white mb-4">评论 {{ item.comments.length }}</div>
+            <div class="space-y-4">
+              <!-- 评论 -->
+              <div v-for="comment in rootComments" :key="comment.id" class="flex gap-2.5 items-start">
+                <div class="flex-shrink-0 w-8">
+                  <img v-if="comment.avatarUrl" :src="comment.avatarUrl" class="w-8 h-8 rounded object-cover" />
+                  <div v-else-if="comment.username && comment.username !== '游客'" class="w-8 h-8 rounded flex items-center justify-center text-xs font-medium text-white" :style="{ backgroundColor: getAvatarColor(comment.username) }">{{ comment.username.charAt(0).toUpperCase() }}</div>
+                  <div v-else class="w-8 h-8 rounded bg-gray-200 dark:bg-neutral-600 flex items-center justify-center"><UIcon name="i-weui-me-outlined" class="w-4 h-4 text-gray-400" /></div>
+                </div>
+                <div class="flex-1 min-w-0">
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="flex items-start gap-1.5 text-[13px] min-w-0 flex-wrap">
+                      <NuxtLink v-if="comment.author" :to="`/user/${comment.author}`" class="text-[#576b95] font-bold hover:underline truncate">{{ comment.username }}</NuxtLink>
+                      <a v-else-if="comment.website" :href="formatWebsite(comment.website)" target="_blank" class="text-[#576b95] font-bold hover:underline truncate">{{ comment.username }}</a>
+                      <span v-else class="text-[#576b95] font-bold truncate">{{ comment.username }}</span>
+                      <span v-if="comment.author === item.userId" class="text-[10px] leading-none px-1 py-0.5 bg-[#07C160]/10 text-[#07C160] rounded-sm flex-shrink-0">作者</span>
+                      <span v-if="comment.featured" class="text-[10px] leading-none px-1 py-0.5 bg-amber-500/10 text-amber-600 dark:text-amber-400 rounded-sm flex-shrink-0 inline-flex items-center gap-0.5"><UIcon name="i-carbon-star-filled" class="w-2.5 h-2.5" />精选</span>
+                      <span class="text-gray-400 dark:text-gray-500 flex-shrink-0">{{ $dayjs(comment.createdAt).fromNow() }}</span>
+                    </div>
+                    <div class="flex items-start gap-0.5 flex-shrink-0">
+                      <UPopover v-if="hasCommentActions(comment)" :popper="{ placement: 'bottom-end' }" mode="click">
+                        <button class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors" title="更多">
+                          <UIcon name="i-weui-more-filled" class="w-4 h-4" />
+                        </button>
+                        <template #panel="{ close }">
+                          <div class="w-32 py-1">
+                            <button v-if="canFeatureComment(comment)" @click="toggleFeature(comment); close()" class="w-full flex items-center gap-2 px-3 py-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-neutral-700 transition-colors">
+                              <UIcon :name="comment.featured ? 'i-carbon-star' : 'i-carbon-star-filled'" class="w-4 h-4" :class="comment.featured ? '' : 'text-amber-500'" />
+                              <span>{{ comment.featured ? '取消精选' : '精选' }}</span>
+                            </button>
+                            <button v-if="canEditComment(comment)" @click="startEdit(comment); close()" class="w-full flex items-center gap-2 px-3 py-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-neutral-700 transition-colors">
+                              <UIcon name="i-weui-pencil-outlined" class="w-4 h-4" />
+                              <span>编辑</span>
+                            </button>
+                            <button v-if="canDeleteComment(comment)" @click="removeComment(comment.id); close()" class="w-full flex items-center gap-2 px-3 py-2 text-sm text-red-500 hover:bg-gray-50 dark:hover:bg-neutral-700 transition-colors">
+                              <UIcon name="i-weui-delete-outlined" class="w-4 h-4" />
+                              <span>删除</span>
+                            </button>
+                          </div>
+                        </template>
+                      </UPopover>
+                    </div>
                   </div>
-                  <div class="text-gray-700 dark:text-gray-300 text-sm mt-1 leading-relaxed cursor-pointer break-all" @click="replyComment(comment)">
-                    <template v-if="comment.replyTo"><span class="text-gray-500">回复</span><span class="text-[#576b95] mx-1">{{ comment.replyTo }}</span><span class="text-gray-500">:</span></template>
+                  <div
+                    v-if="editingCommentId !== comment.id"
+                    class="text-[15px] text-gray-900 dark:text-gray-100 leading-snug break-all comment-content border-b border-gray-100 dark:border-gray-600 pb-1"
+                    :class="{ 'cursor-pointer': !isSelfComment(comment) }"
+                    @click="handleCommentClick(comment)"
+                  >
                     <span v-html="renderedCommentContent(comment.content)"></span>
+                  </div>
+                  <CommentEditBox
+                    v-else
+                    v-model:content="editContent"
+                    :saving="editSaving"
+                    :maxlength="sysConfig.maxCommentLength || 2000"
+                    @save="saveEdit"
+                    @cancel="cancelEdit"
+                  />
+                </div>
+              </div>
+              <!-- 回复 -->
+              <div v-if="replyComments.length > 0" class="space-y-4">
+                <div v-for="comment in replyComments" :key="comment.id" class="flex gap-2.5 items-start">
+                  <div class="flex-shrink-0 w-8">
+                    <img v-if="comment.avatarUrl" :src="comment.avatarUrl" class="w-8 h-8 rounded object-cover" />
+                    <div v-else-if="comment.username && comment.username !== '游客'" class="w-8 h-8 rounded flex items-center justify-center text-xs font-medium text-white" :style="{ backgroundColor: getAvatarColor(comment.username) }">{{ comment.username.charAt(0).toUpperCase() }}</div>
+                    <div v-else class="w-8 h-8 rounded bg-gray-200 dark:bg-neutral-600 flex items-center justify-center"><UIcon name="i-weui-me-outlined" class="w-4 h-4 text-gray-400" /></div>
+                  </div>
+                  <div class="flex-1 min-w-0">
+                    <div class="flex items-start justify-between gap-2">
+                      <div class="flex items-start gap-1.5 text-[13px] min-w-0 flex-wrap">
+                        <NuxtLink v-if="comment.author" :to="`/user/${comment.author}`" class="text-[#576b95] font-bold hover:underline truncate">{{ comment.username }}</NuxtLink>
+                        <a v-else-if="comment.website" :href="formatWebsite(comment.website)" target="_blank" class="text-[#576b95] font-bold hover:underline truncate">{{ comment.username }}</a>
+                        <span v-else class="text-[#576b95] font-bold truncate">{{ comment.username }}</span>
+                        <span v-if="comment.author === item.userId" class="text-[10px] leading-none px-1 py-0.5 bg-[#07C160]/10 text-[#07C160] rounded-sm flex-shrink-0">作者</span>
+                        <span v-if="comment.featured" class="text-[10px] leading-none px-1 py-0.5 bg-amber-500/10 text-amber-600 dark:text-amber-400 rounded-sm flex-shrink-0 inline-flex items-center gap-0.5"><UIcon name="i-carbon-star-filled" class="w-2.5 h-2.5" />精选</span>
+                        <span class="text-gray-400 dark:text-gray-500 flex-shrink-0">{{ $dayjs(comment.createdAt).fromNow() }}</span>
+                      </div>
+                      <div class="flex items-start gap-0.5 flex-shrink-0">
+                        <UPopover v-if="hasCommentActions(comment)" :popper="{ placement: 'bottom-end' }" mode="click">
+                          <button class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors" title="更多">
+                            <UIcon name="i-weui-more-filled" class="w-4 h-4" />
+                          </button>
+                          <template #panel="{ close }">
+                            <div class="w-32 py-1">
+                              <button v-if="canFeatureComment(comment)" @click="toggleFeature(comment); close()" class="w-full flex items-center gap-2 px-3 py-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-neutral-700 transition-colors">
+                                <UIcon :name="comment.featured ? 'i-carbon-star' : 'i-carbon-star-filled'" class="w-4 h-4" :class="comment.featured ? '' : 'text-amber-500'" />
+                                <span>{{ comment.featured ? '取消精选' : '精选' }}</span>
+                              </button>
+                              <button v-if="canEditComment(comment)" @click="startEdit(comment); close()" class="w-full flex items-center gap-2 px-3 py-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-neutral-700 transition-colors">
+                                <UIcon name="i-weui-pencil-outlined" class="w-4 h-4" />
+                                <span>编辑</span>
+                              </button>
+                              <button v-if="canDeleteComment(comment)" @click="removeComment(comment.id); close()" class="w-full flex items-center gap-2 px-3 py-2 text-sm text-red-500 hover:bg-gray-50 dark:hover:bg-neutral-700 transition-colors">
+                                <UIcon name="i-weui-delete-outlined" class="w-4 h-4" />
+                                <span>删除</span>
+                              </button>
+                            </div>
+                          </template>
+                        </UPopover>
+                      </div>
+                    </div>
+                    <div
+                      v-if="editingCommentId !== comment.id"
+                      class="text-[15px] text-gray-900 dark:text-gray-100 leading-snug break-all comment-content border-b border-gray-100 dark:border-gray-600 pb-1"
+                      :class="{ 'cursor-pointer': !isSelfComment(comment) }"
+                      @click="handleCommentClick(comment)"
+                    >
+                      <template v-if="comment.replyTo">
+                        <span class="text-gray-500 dark:text-gray-400">回复 </span><span class="text-[#576b95]">{{ comment.replyTo }}</span><span class="text-gray-500 dark:text-gray-400">: </span>
+                      </template>
+                      <span v-html="renderedCommentContent(comment.content)"></span>
+                    </div>
+                    <CommentEditBox
+                      v-else
+                      v-model:content="editContent"
+                      :saving="editSaving"
+                      :maxlength="sysConfig.maxCommentLength || 2000"
+                      @save="saveEdit"
+                      @cancel="cancelEdit"
+                    />
                   </div>
                 </div>
               </div>
@@ -170,6 +276,9 @@
       :reply-to="replyTo"
       :reply-email="replyEmail"
       :is-detail-page="true"
+      :focus-mode="focusMode"
+      class="transition-all duration-300 ease-in-out"
+      :class="{ 'opacity-0 pointer-events-none translate-y-full': !showCommentBox }"
     />
 
     <UModal
@@ -209,10 +318,11 @@
 import type { ExtDTO, MemoVO, SysConfigVO, CommentVO } from "~/types"
 import { toast } from "vue-sonner"
 import { memoChangedEvent, memoReloadEvent, messageChangedEvent } from "~/event"
-import Comment from "~/components/Comment.vue"
+import CommentEditBox from "~/components/CommentEditBox.vue"
 import { useGlobalState } from "~/store"
 import { useWindowScroll, onClickOutside } from "@vueuse/core";
-import { formatViewCount, getAvatarColor, formatLocation, parseTags, parseExtJSON, renderMarkdown, renderMarkdownInline, formatWebsite, goBack as goBackUtil, useLike } from "~/utils"
+import { formatViewCount, getAvatarColor, formatLocation, parseTags, parseExtJSON, renderMarkdown, renderMarkdownInline, formatWebsite, useLike } from "~/utils"
+import { nextTick } from "vue"
 
 const props = defineProps<{ memo: MemoVO }>()
 
@@ -221,6 +331,7 @@ const sysConfig = useState<SysConfigVO>("sysConfig")
 const router = useRouter()
 const global = useGlobalState()
 const { y } = useWindowScroll()
+const focusMode = inject<Ref<boolean>>('focusMode', ref(false))
 
 const extJSON = computed(() => parseExtJSON<ExtDTO>(props.memo.ext))
 const imgConfigs = computed(() => item.value.imgConfigs || [])
@@ -247,15 +358,38 @@ const replyTo = ref('')
 const replyEmail = ref('')
 const commentBoxRef = ref()
 
+// 详情页底部评论框随滚动方向自动隐藏/显示
+const showCommentBox = ref(true)
+const lastScrollY = ref(0)
+watch(y, (newY) => {
+  const delta = newY - lastScrollY.value
+  if (delta > 10 && newY > 100) {
+    showCommentBox.value = false
+  } else if (delta < -10) {
+    showCommentBox.value = true
+  }
+  lastScrollY.value = newY
+})
+
 const openDetailCommentInput = () => { 
   replyTo.value = ''
   replyEmail.value = ''
-  commentBoxRef.value?.focusInput()
+  showCommentBox.value = true
+  nextTick(() => commentBoxRef.value?.focusInput())
 }
 const replyComment = (comment: CommentVO) => { 
   replyTo.value = comment.username
   replyEmail.value = comment.email || ''
-  commentBoxRef.value?.focusInput()
+  showCommentBox.value = true
+  nextTick(() => commentBoxRef.value?.focusInput())
+}
+const isSelfComment = (comment: CommentVO) => {
+  return global.value.userinfo.id && global.value.userinfo.id === Number(comment.author)
+}
+const handleCommentClick = (comment: CommentVO) => {
+  if (!isSelfComment(comment)) {
+    replyComment(comment)
+  }
 }
 
 // 删除相关状态
@@ -349,14 +483,106 @@ const doDelete = async () => {
 const renderedCommentContent = (content: string) => renderMarkdownInline(content)
 const formatTime = (time: string) => sysConfig.value.timeFormat === 'timeAgo' ? useDayjs()(time).fromNow() : useDayjs()(time).format('YYYY-MM-DD HH:mm')
 
+// 朋友圈风格评论区：评论在前，回复在后；精选置顶
+const sortCommentsByFeatured = (comments: CommentVO[]) => {
+  return [...comments].sort((a, b) => {
+    if (a.featured === b.featured) {
+      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    }
+    return a.featured ? -1 : 1
+  })
+}
+const rootComments = computed(() => sortCommentsByFeatured((item.value.comments || []).filter(c => !c.replyTo)))
+const replyComments = computed(() => sortCommentsByFeatured((item.value.comments || []).filter(c => c.replyTo)))
+
+/** 是否有权限删除该评论 */
+const canDeleteComment = (comment: CommentVO) => {
+  return global.value.userinfo.id === item.value.userId
+    || global.value.userinfo.id === Number(comment.author)
+    || global.value.userinfo.id === 1
+}
+
+/** 是否有权限精选该评论（动态作者或管理员） */
+const canFeatureComment = (_comment: CommentVO) => {
+  return global.value.userinfo.id === item.value.userId || global.value.userinfo.id === 1
+}
+
+/** 是否有权限编辑该评论（评论作者本人或管理员，访客不可编辑） */
+const canEditComment = (comment: CommentVO) => {
+  if (!global.value.userinfo.id || !comment.author) return false
+  return global.value.userinfo.id === Number(comment.author) || global.value.userinfo.id === 1
+}
+
+/** 是否显示评论操作菜单 */
+const hasCommentActions = (comment: CommentVO) => {
+  return canFeatureComment(comment) || canEditComment(comment) || canDeleteComment(comment)
+}
+
+/** 切换评论精选状态 */
+const toggleFeature = async (comment: CommentVO) => {
+  try {
+    await useMyFetch('/comment/feature', { id: comment.id, featured: !comment.featured })
+    comment.featured = !comment.featured
+    toast.success(comment.featured ? '已设为精选' : '已取消精选')
+  } catch {
+    toast.error('操作失败')
+  }
+}
+
+/** 编辑评论相关状态（行内编辑） */
+const editingCommentId = ref<number | null>(null)
+const editingComment = ref<CommentVO | null>(null)
+const editContent = ref('')
+const editSaving = ref(false)
+
+const startEdit = (comment: CommentVO) => {
+  editingCommentId.value = comment.id
+  editingComment.value = comment
+  editContent.value = comment.content
+}
+
+const cancelEdit = () => {
+  editingCommentId.value = null
+  editingComment.value = null
+  editContent.value = ''
+}
+
+const saveEdit = async () => {
+  if (!editingComment.value) return
+  const content = editContent.value.trim()
+  if (!content) {
+    toast.warning('评论内容不能为空')
+    return
+  }
+  editSaving.value = true
+  try {
+    await useMyFetch('/comment/update', { id: editingComment.value.id, content })
+    editingComment.value.content = content
+    toast.success('评论已更新')
+    editingCommentId.value = null
+    editingComment.value = null
+    editContent.value = ''
+  } catch {
+    toast.error('编辑失败')
+  } finally {
+    editSaving.value = false
+  }
+}
+
 onMounted(async () => {
   await getLike()
 })
 
-memoChangedEvent.on(() => getLike())
+const offChanged = memoChangedEvent.on(() => getLike())
+
+onUnmounted(() => {
+  offChanged()
+})
 </script>
 
 <style scoped>
 .markdown-content :deep(p) { margin-bottom: 0.5rem; }
 .markdown-content :deep(p:last-child) { margin-bottom: 0; }
+
+.comment-content :deep(p) { margin-bottom: 0; display: inline; }
 </style>

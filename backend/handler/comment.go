@@ -44,8 +44,9 @@ func (c CommentHandler) RemoveComment(ctx echo.Context) error {
 	context := ctx.(CustomContext)
 	currentUser := context.CurrentUser()
 	id, err := strconv.Atoi(ctx.QueryParam("id"))
-	if err != nil {
-		return FailResp(ctx, ParamError)
+	if err != nil || id <= 0 {
+		c.base.LogAction(ctx, currentUser, "DELETE_COMMENT", "COMMENT", "删除评论失败: ID无效", "failed")
+		return FailRespWithMsg(ctx, ParamError, "评论ID无效")
 	}
 	var (
 		comment db.Comment
@@ -53,11 +54,43 @@ func (c CommentHandler) RemoveComment(ctx echo.Context) error {
 	)
 	if err = c.base.db.First(&comment, id).Error; errors.Is(err, gorm.ErrRecordNotFound) {
 		c.base.LogAction(ctx, currentUser, "DELETE_COMMENT", "COMMENT", "删除评论失败: 不存在", "failed")
-		return FailResp(ctx, ParamError)
+		return FailRespWithMsg(ctx, ParamError, "评论不存在")
 	}
+
+	// 页面评论：仅管理员可删除
+	if comment.PageId > 0 {
+		if currentUser.Id != 1 {
+			c.base.LogAction(ctx, currentUser, "DELETE_COMMENT", "COMMENT", "删除评论失败: 无权限", "failed")
+			return FailRespWithMsg(ctx, Fail, "没有权限")
+		}
+		if c.base.db.Delete(&comment).RowsAffected != 1 {
+			c.base.LogAction(ctx, currentUser, "DELETE_COMMENT", "COMMENT", "删除评论失败", "failed")
+			return FailRespWithMsg(ctx, Fail, "删除失败")
+		}
+		var message db.Message
+		if err := c.base.db.Where("type = ? AND related_id = ?", "comment", comment.Id).Delete(&message).Error; err != nil {
+			c.base.log.Error().Err(err).Msg("删除评论消息失败")
+		}
+		c.base.LogAction(ctx, currentUser, "DELETE_COMMENT", "COMMENT", "删除评论成功: ID="+strconv.Itoa(id), "success")
+		return SuccessResp(ctx, h{})
+	}
+
 	if err = c.base.db.First(&memo, comment.MemoId).Error; errors.Is(err, gorm.ErrRecordNotFound) {
-		c.base.LogAction(ctx, currentUser, "DELETE_COMMENT", "COMMENT", "删除评论失败: 备忘录不存在", "failed")
-		return FailResp(ctx, ParamError)
+		// 关联动态已被删除，仅管理员可清理残留评论
+		if currentUser.Id != 1 {
+			c.base.LogAction(ctx, currentUser, "DELETE_COMMENT", "COMMENT", "删除评论失败: 关联动态不存在", "failed")
+			return FailRespWithMsg(ctx, Fail, "没有权限")
+		}
+		if c.base.db.Delete(&comment).RowsAffected != 1 {
+			c.base.LogAction(ctx, currentUser, "DELETE_COMMENT", "COMMENT", "删除评论失败", "failed")
+			return FailRespWithMsg(ctx, Fail, "删除失败")
+		}
+		var message db.Message
+		if err := c.base.db.Where("type = ? AND related_id = ? AND memo_id = ?", "comment", comment.Id, comment.MemoId).Delete(&message).Error; err != nil {
+			c.base.log.Error().Err(err).Msg("删除评论消息失败")
+		}
+		c.base.LogAction(ctx, currentUser, "DELETE_COMMENT", "COMMENT", "删除评论成功: ID="+strconv.Itoa(id), "success")
+		return SuccessResp(ctx, h{})
 	}
 
 	if currentUser.Id != memo.UserId && currentUser.Id != 1 {
@@ -92,6 +125,116 @@ func (c CommentHandler) RemoveComment(ctx echo.Context) error {
 	c.base.LogAction(ctx, currentUser, "DELETE_COMMENT", "COMMENT", "删除评论成功: ID="+strconv.Itoa(id), "success")
 	return SuccessResp(ctx, h{})
 }
+
+// FeatureComment godoc
+//
+//	@Tags		Comment
+//	@Summary	设置评论精选状态
+//	@Accept		json
+//	@Produce	json
+//	@Param		object	body	vo.FeatureCommentReq	true	"精选评论"
+//	@Param		x-api-token	header	string	true	"登录TOKEN"
+//	@Success	200
+//	@Router		/api/comment/feature [post]
+func (c CommentHandler) FeatureComment(ctx echo.Context) error {
+	context := ctx.(CustomContext)
+	currentUser := context.CurrentUser()
+	if currentUser == nil {
+		return FailRespWithMsg(ctx, Fail, "请先登录")
+	}
+
+	var req vo.FeatureCommentReq
+	if err := ctx.Bind(&req); err != nil || req.Id <= 0 {
+		return FailRespWithMsg(ctx, ParamError, "参数错误")
+	}
+
+	var comment db.Comment
+	if err := c.base.db.First(&comment, req.Id).Error; errors.Is(err, gorm.ErrRecordNotFound) {
+		return FailRespWithMsg(ctx, ParamError, "评论不存在")
+	}
+
+	// 权限校验：动态作者或管理员可精选
+	if comment.MemoId > 0 {
+		var memo db.Memo
+		if err := c.base.db.First(&memo, comment.MemoId).Error; err != nil {
+			return FailRespWithMsg(ctx, Fail, "关联动态不存在")
+		}
+		if currentUser.Id != memo.UserId && currentUser.Id != 1 {
+			return FailRespWithMsg(ctx, Fail, "没有权限")
+		}
+	} else if comment.PageId > 0 {
+		// 页面评论仅管理员可精选
+		if currentUser.Id != 1 {
+			return FailRespWithMsg(ctx, Fail, "没有权限")
+		}
+	}
+
+	if err := c.base.db.Model(&comment).Update("featured", req.Featured).Error; err != nil {
+		c.base.log.Error().Err(err).Msg("设置评论精选失败")
+		return FailRespWithMsg(ctx, Fail, "操作失败")
+	}
+
+	action := "取消精选评论"
+	if req.Featured {
+		action = "精选评论"
+	}
+	c.base.LogAction(ctx, currentUser, "FEATURE_COMMENT", "COMMENT", action+": ID="+strconv.Itoa(int(req.Id)), "success")
+	return SuccessResp(ctx, h{})
+}
+
+// UpdateComment godoc
+//
+//	@Tags		Comment
+//	@Summary	编辑评论内容
+//	@Accept		json
+//	@Produce	json
+//	@Param		object	body	vo.UpdateCommentReq	true	"编辑评论"
+//	@Param		x-api-token	header	string	true	"登录TOKEN"
+//	@Success	200
+//	@Router		/api/comment/update [post]
+func (c CommentHandler) UpdateComment(ctx echo.Context) error {
+	context := ctx.(CustomContext)
+	currentUser := context.CurrentUser()
+	if currentUser == nil {
+		return FailRespWithMsg(ctx, Fail, "请先登录")
+	}
+
+	var req vo.UpdateCommentReq
+	if err := ctx.Bind(&req); err != nil || req.Id <= 0 {
+		return FailRespWithMsg(ctx, ParamError, "参数错误")
+	}
+	if strings.TrimSpace(req.Content) == "" {
+		return FailRespWithMsg(ctx, ParamError, "评论内容不能为空")
+	}
+	if len(req.Content) > sysConfigCommentMaxLen {
+		return FailRespWithMsg(ctx, ParamError, "评论内容过长")
+	}
+
+	var comment db.Comment
+	if err := c.base.db.First(&comment, req.Id).Error; errors.Is(err, gorm.ErrRecordNotFound) {
+		return FailRespWithMsg(ctx, ParamError, "评论不存在")
+	}
+
+	// 权限校验：仅评论作者本人（注册用户）或管理员可编辑
+	authorId, _ := strconv.ParseInt(comment.Author, 10, 32)
+	if int32(authorId) != currentUser.Id && currentUser.Id != 1 {
+		return FailRespWithMsg(ctx, Fail, "只能编辑自己的评论")
+	}
+
+	now := time.Now()
+	if err := c.base.db.Model(&comment).Updates(map[string]any{
+		"content":   req.Content,
+		"updatedAt": now,
+	}).Error; err != nil {
+		c.base.log.Error().Err(err).Msg("编辑评论失败")
+		return FailRespWithMsg(ctx, Fail, "编辑失败")
+	}
+
+	c.base.LogAction(ctx, currentUser, "UPDATE_COMMENT", "COMMENT", "编辑评论成功: ID="+strconv.Itoa(int(req.Id)), "success")
+	return SuccessResp(ctx, h{})
+}
+
+const sysConfigCommentMaxLen = 2000
 
 func checkGoogleRecaptcha(logger zerolog.Logger, sysConfigVO vo.FullSysConfigVO, token string) error {
 	if sysConfigVO.EnableGoogleRecaptcha {
@@ -148,19 +291,16 @@ func checkGoogleRecaptcha(logger zerolog.Logger, sysConfigVO vo.FullSysConfigVO,
 // @Router		/api/comment/add [post]
 func (c CommentHandler) AddComment(ctx echo.Context) error {
 	var (
-		req         vo.AddCommentReq
-		comment     db.Comment
-		now         = time.Now()
-		sysConfig   db.SysConfig
-		sysConfigVO vo.FullSysConfigVO
+		req     vo.AddCommentReq
+		comment db.Comment
+		now     = time.Now()
 	)
 	err := ctx.Bind(&req)
 	if err != nil {
 		c.base.log.Error().Msgf("发表评论时参数校验失败,原因:%s", err)
 		return FailResp(ctx, ParamError)
 	}
-	c.base.db.First(&sysConfig)
-	_ = json.Unmarshal([]byte(sysConfig.Content), &sysConfigVO)
+	sysConfigVO := loadSysConfigVO(c.base.db)
 
 	if !sysConfigVO.EnableComment {
 		return FailRespWithMsg(ctx, Fail, "评论未开启")
@@ -172,9 +312,17 @@ func (c CommentHandler) AddComment(ctx echo.Context) error {
 	if context, ok := ctx.(CustomContext); ok {
 		currentUser := context.CurrentUser()
 		if currentUser == nil {
-			if req.GuestID == "" || !util.IsGuestID(req.GuestID) {
-				return FailRespWithMsg(ctx, ParamError, "无效的访客ID")
+			// 以 Cookie 中的 guestId 为准，防止请求体伪造他人 guestId
+			guestID := getGuestIdFromCookie(ctx)
+			if guestID == "" {
+				if util.IsGuestID(req.GuestID) {
+					guestID = req.GuestID
+				} else {
+					guestID = util.GenerateGuestID()
+				}
+				setGuestIdCookie(ctx, guestID)
 			}
+			req.GuestID = guestID
 			comment.GuestID = req.GuestID
 
 			// 使用统一的用户名处理逻辑
@@ -220,18 +368,42 @@ func (c CommentHandler) AddComment(ctx echo.Context) error {
 		}
 	}
 
+	if req.MemoID == 0 && req.PageID == 0 {
+		return FailRespWithMsg(ctx, ParamError, "评论目标不存在")
+	}
+
+	if req.MemoID > 0 && req.PageID > 0 {
+		return FailRespWithMsg(ctx, ParamError, "评论目标不明确")
+	}
+
+	if req.PageID > 0 {
+		var page db.Page
+		if err := c.base.db.First(&page, req.PageID).Error; err != nil {
+			return FailRespWithMsg(ctx, Fail, "页面不存在")
+		}
+		if !page.EnableComment {
+			return FailRespWithMsg(ctx, Fail, "该页面未开启评论")
+		}
+	}
+
 	comment.Content = req.Content
 	comment.CreatedAt = &now
 	comment.UpdatedAt = &now
 	comment.ReplyTo = req.ReplyTo
 	comment.MemoId = req.MemoID
+	comment.PageId = req.PageID
 
 	// 如果是回复评论，需要获取被回复评论的邮箱
 	if req.ReplyTo != "" {
 		// 从数据库中查找被回复的评论
 		var parentComment db.Comment
-		// 通过用户名和memoId查找被回复的评论
-		if err := c.base.db.Where("username = ? AND memoId = ?", req.ReplyTo, req.MemoID).First(&parentComment).Error; err == nil {
+		parentQuery := c.base.db.Where("username = ?", req.ReplyTo)
+		if req.MemoID > 0 {
+			parentQuery = parentQuery.Where("memoId = ?", req.MemoID)
+		} else {
+			parentQuery = parentQuery.Where("pageId = ?", req.PageID)
+		}
+		if err := parentQuery.First(&parentComment).Error; err == nil {
 			// 仅在被回复评论的邮箱非空时使用，否则回退到前端传入的邮箱
 			if parentComment.Email != "" {
 				comment.ReplyEmail = parentComment.Email
@@ -248,8 +420,8 @@ func (c CommentHandler) AddComment(ctx echo.Context) error {
 
 	if err = c.base.db.Save(&comment).Error; err == nil {
 		// 创建消息通知
-		var memo db.Memo
-		if err := c.base.db.First(&memo, comment.MemoId).Error; err == nil {
+		if comment.PageId > 0 {
+			// 页面评论：通知管理员（userId=1）
 			var fromUserId int32
 			var fromGuestId string
 			var fromName string
@@ -265,56 +437,124 @@ func (c CommentHandler) AddComment(ctx echo.Context) error {
 				}
 			}
 
-			// 设置消息接收者
 			if comment.ReplyTo != "" {
 				var parentComment db.Comment
-				if err := c.base.db.Where("username = ? AND memoId = ?", comment.ReplyTo, comment.MemoId).First(&parentComment).Error; err == nil {
-					// 如果被回复的评论属于注册用户，则向该用户发送消息
+				if err := c.base.db.Where("username = ? AND pageId = ?", comment.ReplyTo, comment.PageId).First(&parentComment).Error; err == nil {
 					if parentComment.Author != "" {
 						parentAuthorId, _ := strconv.ParseInt(parentComment.Author, 10, 32)
-						// 避免给自己发消息
 						if int32(parentAuthorId) != fromUserId {
 							message := db.Message{
-								UserId:      int32(parentAuthorId),
-								Type:        "comment",
-								Content:     comment.Content,
-								RelatedId:   comment.Id,
-								MemoId:      comment.MemoId,
-								IsRead:      false,
-								CreatedAt:   &now,
-								FromUserId:  fromUserId,
-								FromGuestId: fromGuestId,
-								FromName:    fromName,
-								ReplyTo:     comment.ReplyTo,
-							}
-							if err := c.base.db.Save(&message).Error; err != nil {
-								c.base.log.Error().Err(err).Msg("保存消息失败")
-							}
+							UserId:      int32(parentAuthorId),
+							Type:        "comment",
+							Content:     comment.Content,
+							RelatedId:   comment.Id,
+							IsRead:      false,
+							CreatedAt:   &now,
+							FromUserId:  fromUserId,
+							FromGuestId: fromGuestId,
+							FromName:    fromName,
+							FromEmail:   comment.Email,
+							ReplyTo:     comment.ReplyTo,
+						}
+						if err := c.base.db.Save(&message).Error; err != nil {
+							c.base.log.Error().Err(err).Msg("保存消息失败")
 						}
 					}
 				}
+			}
+		} else {
+			message := db.Message{
+				UserId:      1,
+				Type:        "comment",
+				Content:     comment.Content,
+				RelatedId:   comment.Id,
+				IsRead:      false,
+				CreatedAt:   &now,
+				FromUserId:  fromUserId,
+				FromGuestId: fromGuestId,
+				FromName:    fromName,
+				FromEmail:   comment.Email,
+				ReplyTo:     comment.ReplyTo,
+			}
+			if err := c.base.db.Save(&message).Error; err != nil {
+				c.base.log.Error().Err(err).Msg("保存消息失败")
+			}
+		}
+
+		// 页面评论暂时不发送邮件/企业微信通知
+		return SuccessResp(ctx, h{})
+	}
+
+	// 创建消息通知
+	var memo db.Memo
+	if err := c.base.db.First(&memo, comment.MemoId).Error; err == nil {
+		var fromUserId int32
+		var fromGuestId string
+		var fromName string
+
+		if context, ok := ctx.(CustomContext); ok {
+			currentUser := context.CurrentUser()
+			if currentUser != nil {
+				fromUserId = currentUser.Id
+				fromName = currentUser.Nickname
 			} else {
-				// 非回复：只有当评论者不是动态发布者时才创建消息给动态发布者
-				if (fromUserId > 0 && fromUserId != memo.UserId) || (fromGuestId != "") {
-					message := db.Message{
-						UserId:      memo.UserId,
-						Type:        "comment",
-						Content:     comment.Content,
-						RelatedId:   comment.Id,
-						MemoId:      comment.MemoId,
-						IsRead:      false,
-						CreatedAt:   &now,
-						FromUserId:  fromUserId,
-						FromGuestId: fromGuestId,
-						FromName:    fromName,
-						ReplyTo:     comment.ReplyTo,
-					}
-					if err := c.base.db.Save(&message).Error; err != nil {
-						c.base.log.Error().Err(err).Msg("保存消息失败")
+				fromGuestId = comment.GuestID
+				fromName = comment.Username
+			}
+		}
+
+		// 设置消息接收者
+		if comment.ReplyTo != "" {
+			var parentComment db.Comment
+			if err := c.base.db.Where("username = ? AND memoId = ?", comment.ReplyTo, comment.MemoId).First(&parentComment).Error; err == nil {
+				// 如果被回复的评论属于注册用户，则向该用户发送消息
+				if parentComment.Author != "" {
+					parentAuthorId, _ := strconv.ParseInt(parentComment.Author, 10, 32)
+					// 避免给自己发消息
+					if int32(parentAuthorId) != fromUserId {
+						message := db.Message{
+							UserId:      int32(parentAuthorId),
+							Type:        "comment",
+							Content:     comment.Content,
+							RelatedId:   comment.Id,
+							MemoId:      comment.MemoId,
+							IsRead:      false,
+							CreatedAt:   &now,
+							FromUserId:  fromUserId,
+							FromGuestId: fromGuestId,
+							FromName:    fromName,
+							FromEmail:   comment.Email,
+							ReplyTo:     comment.ReplyTo,
+						}
+						if err := c.base.db.Save(&message).Error; err != nil {
+							c.base.log.Error().Err(err).Msg("保存消息失败")
+						}
 					}
 				}
 			}
+		} else {
+			// 非回复：只有当评论者不是动态发布者时才创建消息给动态发布者
+			if (fromUserId > 0 && fromUserId != memo.UserId) || (fromGuestId != "") {
+				message := db.Message{
+					UserId:      memo.UserId,
+					Type:        "comment",
+					Content:     comment.Content,
+					RelatedId:   comment.Id,
+					MemoId:      comment.MemoId,
+					IsRead:      false,
+					CreatedAt:   &now,
+					FromUserId:  fromUserId,
+					FromGuestId: fromGuestId,
+					FromName:    fromName,
+					FromEmail:   comment.Email,
+					ReplyTo:     comment.ReplyTo,
+				}
+				if err := c.base.db.Save(&message).Error; err != nil {
+					c.base.log.Error().Err(err).Msg("保存消息失败")
+				}
+			}
 		}
+	}
 
 		go func() {
 			frontendHost := fmt.Sprintf("%s://%s", ctx.Scheme(), ctx.Request().Host)
@@ -334,15 +574,12 @@ func (c CommentHandler) AddComment(ctx echo.Context) error {
 
 func (c CommentHandler) commentEmailNotification(comment db.Comment, host string) error {
 	var (
-		memo        db.Memo
-		user        db.User
-		sysConfig   db.SysConfig
-		sysConfigVO vo.FullSysConfigVO
+		memo db.Memo
+		user db.User
 	)
 	c.base.db.First(&memo, comment.MemoId)
 	c.base.db.First(&user, memo.UserId)
-	c.base.db.First(&sysConfig)
-	_ = json.Unmarshal([]byte(sysConfig.Content), &sysConfigVO)
+	sysConfigVO := loadSysConfigVO(c.base.db)
 
 	// 未开启邮件通知
 	if !sysConfigVO.EnableEmail {
@@ -450,13 +687,10 @@ func (c CommentHandler) commentEmailNotification(comment db.Comment, host string
 
 func (c CommentHandler) sendWechatNotify(comment db.Comment, host string) error {
 	var (
-		memo        db.Memo
-		sysConfig   db.SysConfig
-		sysConfigVO vo.FullSysConfigVO
+		memo db.Memo
 	)
 	c.base.db.First(&memo, comment.MemoId)
-	c.base.db.First(&sysConfig)
-	_ = json.Unmarshal([]byte(sysConfig.Content), &sysConfigVO)
+	sysConfigVO := loadSysConfigVO(c.base.db)
 
 	// 未开启企业微信通知
 	if !sysConfigVO.EnableWechatWebhook || sysConfigVO.WechatWebhookUrl == "" {
@@ -520,6 +754,13 @@ func (c CommentHandler) sendWechatNotify(comment db.Comment, host string) error 
 //	@Success	200		{object}	map[string]interface{}
 //	@Router		/api/comment/list [post]
 func (c CommentHandler) ListComments(ctx echo.Context) error {
+	// 仅管理员可查看全量评论列表
+	context := ctx.(CustomContext)
+	currentUser := context.CurrentUser()
+	if currentUser == nil || currentUser.Id != 1 {
+		return FailRespWithMsg(ctx, NoPermission, "无权限访问")
+	}
+
 	var (
 		comments []db.Comment
 		total    int64
@@ -528,12 +769,22 @@ func (c CommentHandler) ListComments(ctx echo.Context) error {
 		keyword  string
 	)
 
-	// 尝试从 JSON body 中读取 keyword
+	// 尝试从 JSON body 中读取参数
 	var body struct {
 		Keyword string `json:"keyword"`
+		Page    int    `json:"page"`
+		Size    int    `json:"size"`
 	}
-	if err := ctx.Bind(&body); err == nil && body.Keyword != "" {
-		keyword = body.Keyword
+	if err := ctx.Bind(&body); err == nil {
+		if body.Keyword != "" {
+			keyword = body.Keyword
+		}
+		if body.Page > 0 {
+			page = body.Page
+		}
+		if body.Size > 0 {
+			size = body.Size
+		}
 	}
 	// 如果 body 中没有，尝试从 form 中读取
 	if keyword == "" {
@@ -566,50 +817,169 @@ func (c CommentHandler) ListComments(ctx echo.Context) error {
 	}
 
 	// 加载系统配置用于头像源
-	var sysConfig db.SysConfig
-	var sysConfigVO vo.FullSysConfigVO
-	c.base.db.First(&sysConfig)
-	_ = json.Unmarshal([]byte(sysConfig.Content), &sysConfigVO)
+	sysConfigVO := loadSysConfigVO(c.base.db)
+	// 填充评论作者头像
+	fillCommentAvatars(comments, c.base.db, &sysConfigVO, c.base.cfg.UploadDir)
 
-	// 收集作者ID用于查询注册用户头像
-	authorIDs := make([]int, 0)
+	// 收集评论来源ID
+	memoIDs := make([]int32, 0)
+	pageIDs := make([]int32, 0)
+	seenMemo := make(map[int32]bool)
+	seenPage := make(map[int32]bool)
 	for _, comment := range comments {
-		if comment.Author != "" {
-			authorID, _ := strconv.Atoi(comment.Author)
-			if authorID > 0 {
-				authorIDs = append(authorIDs, authorID)
-			}
+		if comment.MemoId > 0 && !seenMemo[comment.MemoId] {
+			seenMemo[comment.MemoId] = true
+			memoIDs = append(memoIDs, comment.MemoId)
 		}
-	}
-	userMap := make(map[int]db.User)
-	if len(authorIDs) > 0 {
-		var users []db.User
-		if err := c.base.db.Where("id IN ?", authorIDs).Find(&users).Error; err == nil {
-			for _, user := range users {
-				userMap[int(user.Id)] = user
-			}
+		if comment.PageId > 0 && !seenPage[comment.PageId] {
+			seenPage[comment.PageId] = true
+			pageIDs = append(pageIDs, comment.PageId)
 		}
 	}
 
-	// 填充头像
-	for i := range comments {
-		if comments[i].Author != "" {
-			authorID, _ := strconv.Atoi(comments[i].Author)
-			if user, ok := userMap[authorID]; ok {
-				comments[i].AvatarUrl = user.AvatarUrl
+	type miniMemo struct {
+		Id    int32  `json:"id"`
+		Title string `json:"title"`
+	}
+	type miniPage struct {
+		Id    int32  `json:"id"`
+		Title string `json:"title"`
+		Slug  string `json:"slug"`
+	}
+
+	memoMap := make(map[int32]string)
+	if len(memoIDs) > 0 {
+		var memos []miniMemo
+		c.base.db.Model(&db.Memo{}).Where("id IN ?", memoIDs).Select("id, title").Find(&memos)
+		for _, m := range memos {
+			memoMap[m.Id] = m.Title
+		}
+	}
+
+	pageMap := make(map[int32]miniPage)
+	if len(pageIDs) > 0 {
+		var pages []miniPage
+		c.base.db.Model(&db.Page{}).Where("id IN ?", pageIDs).Select("id, title, slug").Find(&pages)
+		for _, p := range pages {
+			pageMap[p.Id] = p
+		}
+	}
+
+	// 组装带来源信息的响应
+	items := make([]h, len(comments))
+	for i, comment := range comments {
+		item := h{
+			"id":        comment.Id,
+			"content":   comment.Content,
+			"username":  comment.Username,
+			"email":     comment.Email,
+			"website":   comment.Website,
+			"replyTo":   comment.ReplyTo,
+			"createdAt": comment.CreatedAt,
+			"memoId":    comment.MemoId,
+			"pageId":    comment.PageId,
+			"author":    comment.Author,
+			"avatarUrl": comment.AvatarUrl,
+			"guestId":   comment.GuestID,
+		}
+		if comment.MemoId > 0 {
+			item["sourceType"] = "memo"
+			item["sourceId"] = comment.MemoId
+			item["sourceTitle"] = memoMap[comment.MemoId]
+		} else if comment.PageId > 0 {
+			item["sourceType"] = "page"
+			item["sourceId"] = comment.PageId
+			if p, ok := pageMap[comment.PageId]; ok {
+				item["sourceTitle"] = p.Title
+				item["sourceSlug"] = p.Slug
 			}
 		}
-		if comments[i].AvatarUrl == "" && comments[i].Email != "" {
-			comments[i].AvatarUrl = util.CacheGravatar(comments[i].Email, 64, sysConfigVO.AvatarSource, c.base.cfg.UploadDir)
-			if comments[i].AvatarUrl == "" {
-				comments[i].AvatarUrl = util.GetGravatarURL(comments[i].Email, 64, sysConfigVO.AvatarSource)
-			}
+		items[i] = item
+	}
+
+	return SuccessResp(ctx, h{
+		"list":    items,
+		"total":   total,
+		"hasNext": page*size < int(total),
+	})
+}
+
+// ListPageComments 获取页面评论列表
+//
+//	@Tags		Comment
+//	@Summary	获取页面评论列表
+//	@Accept		json
+//	@Produce	json
+//	@Param		slug	query	string	false	"页面 slug"
+//	@Param		id		query	int		false	"页面ID"
+//	@Success	200		{object}	map[string]interface{}
+//	@Router		/api/comment/pageList [post]
+func (c CommentHandler) ListPageComments(ctx echo.Context) error {
+	var (
+		comments []db.Comment
+		total    int64
+		page     db.Page
+	)
+
+	slug := ctx.QueryParam("slug")
+	idStr := ctx.QueryParam("id")
+
+	if slug != "" {
+		if err := c.base.db.Where("slug = ? AND status = 1", slug).First(&page).Error; err != nil {
+			return FailRespWithMsg(ctx, NotFound, "页面不存在")
+		}
+	} else if idStr != "" {
+		id, err := strconv.Atoi(idStr)
+		if err != nil {
+			return FailResp(ctx, ParamError)
+		}
+		if err := c.base.db.Where("id = ? AND status = 1", id).First(&page).Error; err != nil {
+			return FailRespWithMsg(ctx, NotFound, "页面不存在")
+		}
+	} else {
+		return FailResp(ctx, ParamError)
+	}
+
+	if !page.EnableComment {
+		return SuccessResp(ctx, h{
+			"list":    comments,
+			"total":   0,
+			"hasNext": false,
+			"pageId":  page.Id,
+		})
+	}
+
+	query := c.base.db.Model(&db.Comment{}).Where("pageId = ?", page.Id)
+	query.Count(&total)
+
+	result := query.Order("createdAt DESC").
+		Find(&comments)
+
+	if result.Error != nil {
+		c.base.log.Error().Err(result.Error).Msg("查询页面评论列表失败")
+		return FailResp(ctx, Fail)
+	}
+
+	// 加载系统配置用于头像源
+	sysConfigVO := loadSysConfigVO(c.base.db)
+	// 填充评论作者头像
+	fillCommentAvatars(comments, c.base.db, &sysConfigVO, c.base.cfg.UploadDir)
+
+	// 非管理员请求脱敏评论者邮箱（头像已填充完成）
+	var currentUser *db.User
+	if context, ok := ctx.(CustomContext); ok {
+		currentUser = context.CurrentUser()
+	}
+	if currentUser == nil || currentUser.Id != 1 {
+		for i := range comments {
+			comments[i].Email = ""
 		}
 	}
 
 	return SuccessResp(ctx, h{
 		"list":    comments,
 		"total":   total,
-		"hasNext": page*size < int(total),
+		"hasNext": false,
+		"pageId":  page.Id,
 	})
 }

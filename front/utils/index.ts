@@ -147,12 +147,16 @@ const uploadFile2ServerWithProgress = (
     const xhr = new XMLHttpRequest()
 
     xhr.addEventListener("load", () => {
-      const res = JSON.parse(xhr.responseText)
-      if (!res || res.code !== 0) {
-        return reject(new Error(`${res?.message || "请求失败"}`))
-      }
+      try {
+        const res = JSON.parse(xhr.responseText)
+        if (!res || res.code !== 0) {
+          return reject(new Error(`${res?.message || "请求失败"}`))
+        }
 
-      resolve(res.data || [])
+        resolve(res.data || [])
+      } catch {
+        reject(new Error(`上传失败 (HTTP ${xhr.status})`))
+      }
     })
     xhr.addEventListener("error", () => reject(new Error("File upload failed")))
     xhr.addEventListener("abort", () =>
@@ -368,14 +372,6 @@ export const getAvatarColor = (username: string) => {
     hash = username.charCodeAt(i) + ((hash << 5) - hash)
   }
   return colors[Math.abs(hash) % colors.length]
-}
-
-export const getGravatarUrl = (email: string, size = 64, source?: string) => {
-  if (!email) return ''
-  const defaultSource = 'https://gravatar.loli.net/avatar/'
-  const base = (source?.trim() || defaultSource).replace(/\/$/, '') + '/'
-  const normalizedEmail = email.toLowerCase().trim()
-  return `${base}${normalizedEmail}?s=${size}&d=identicon&r=g`
 }
 
 export const formatLocation = (location: string | undefined) => {

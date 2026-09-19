@@ -1,187 +1,144 @@
 <template>
-  <div class="space-y-4">
-    <!-- 操作栏 -->
-    <div class="bg-white dark:bg-gray-800 rounded-xl p-4 shadow-sm border border-gray-100 dark:border-gray-700">
-      <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-        <div class="flex items-center space-x-2 w-full sm:w-auto">
-          <UInput
-            v-model="state.keyword"
-            placeholder="搜索文件名..."
-            icon="i-weui-search-outlined"
-            size="sm"
-            :ui="{ icon: { trailing: { pointer: '' } } }"
-            class="flex-1 sm:w-64"
-          >
-            <template #trailing>
-              <UButton
-                v-show="state.keyword"
-                icon="i-heroicons-x-mark-20-solid"
-                size="2xs"
-                color="gray"
-                variant="link"
-                :padded="false"
-                @click="clearSearch"
-              />
-            </template>
-          </UInput>
-        </div>
-        <div class="flex items-center space-x-2">
-          <UButton
-            color="gray"
-            icon="i-solar-trash-bin-minimalistic-bold-duotone"
-            :loading="cleaning"
-            @click="confirmCleanUnused"
-            size="sm"
-          >
-            清理
-          </UButton>
-          <div class="text-sm text-gray-600 dark:text-gray-400">
-            未使用: {{ stats.unusedFiles }} 个
-          </div>
-        </div>
-      </div>
-    </div>
+  <div class="p-4 space-y-4">
+    <AdminHeader title="文件" searchable v-model:keyword="state.keyword" />
 
-    <!-- 文件列表 -->
-    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
-      <div class="px-4 py-3 bg-gray-50 dark:bg-gray-800/50 border-b border-gray-100 dark:border-gray-700 flex items-center justify-between">
-        <h3 class="text-sm font-semibold text-gray-900 dark:text-white flex items-center space-x-2">
-          <UIcon name="i-solar-folder-bold-duotone" class="w-4 h-4 text-blue-500" />
-          <span>文件列表</span>
-          <span class="text-xs font-normal text-gray-500">
-            ({{ total }})
-          </span>
-        </h3>
-        <USelect
-          v-model="state.type"
-          :options="filterOptions"
-          size="sm"
-          class="w-32"
-        />
-      </div>
-      <div class="p-4">
-        <!-- 桌面端表格视图 -->
-        <div v-if="currentPageFiles.length > 0" class="hidden md:block overflow-x-auto">
-          <table class="w-full">
-            <thead class="bg-gray-50 dark:bg-gray-800/50">
-              <tr>
-                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">预览</th>
-                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">文件名</th>
-                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">类型</th>
-                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">状态</th>
-                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">存储</th>
-                <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">操作</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
-              <tr
-                v-for="(file, index) in currentPageFiles"
-                :key="file.url"
-                class="hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors"
+    <div class="bg-white dark:bg-[#2A2A2A] rounded-xl shadow-sm overflow-hidden">
+      <div class="px-4 py-2.5 border-b border-black/5 dark:border-white/10 flex items-center justify-between gap-2">
+        <div class="inline-flex items-center rounded-full border border-gray-200 dark:border-white/10 p-0.5">
+          <div class="relative">
+            <button
+              class="flex items-center gap-1 pl-2.5 pr-2 py-1 rounded-full text-xs text-gray-600 dark:text-gray-300 hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
+              @click="typeMenuOpen = !typeMenuOpen"
+            >
+              {{ currentTypeLabel }}
+              <UIcon name="i-heroicons-chevron-down-20-solid" :class="['w-3 h-3 text-gray-400 transition-transform', typeMenuOpen && 'rotate-180']" />
+            </button>
+            <div
+              v-show="typeMenuOpen"
+              class="absolute left-0 top-full mt-2 w-32 bg-white dark:bg-[#2A2A2A] rounded-xl shadow-lg border border-black/5 dark:border-white/10 py-1.5 z-30"
+            >
+              <button
+                v-for="opt in filterOptions"
+                :key="opt.value"
+                class="w-full flex items-center justify-between px-3 py-1.5 text-xs text-gray-600 dark:text-gray-300 hover:bg-[#F0F0F0] dark:hover:bg-white/5 transition-colors"
+                @click="selectType(opt.value)"
               >
-                <td class="px-4 py-3">
-                  <div class="w-12 h-12 rounded-lg overflow-hidden bg-gray-100 dark:bg-gray-700 flex items-center justify-center cursor-pointer" @click="previewFile(file)">
-                    <img
-                      v-if="isImage(file.name)"
-                      :src="file.url"
-                      :alt="file.name"
-                      class="w-full h-full object-cover"
-                    />
-                    <UIcon v-else-if="isVideo(file.name)" name="i-solar-video-bold-duotone" class="w-6 h-6 text-blue-500" />
-                    <UIcon v-else-if="isAudio(file.name)" name="i-solar-music-note-bold-duotone" class="w-6 h-6 text-purple-500" />
-                    <UIcon v-else name="i-solar-document-text-bold-duotone" class="w-6 h-6 text-gray-400" />
-                  </div>
-                </td>
-                <td class="px-4 py-3">
-                  <p class="text-sm text-gray-900 dark:text-white truncate max-w-xs" :title="file.name">{{ file.name }}</p>
-                </td>
-                <td class="px-4 py-3">
-                  <span class="text-xs px-2 py-1 rounded-full" :class="getFileTypeClass(file.name)">
-                    {{ getFileTypeLabel(file.name) }}
-                  </span>
-                </td>
-                <td class="px-4 py-3">
-                  <span
-                    v-if="!file.isUsed"
-                    class="text-xs px-2 py-1 rounded-full bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400"
-                  >
-                    未使用
-                  </span>
-                  <span
-                    v-else
-                    class="text-xs px-2 py-1 rounded-full bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400"
-                  >
-                    已使用
-                  </span>
-                </td>
-                <td class="px-4 py-3">
-                  <span
-                    class="text-xs px-2 py-1 rounded-full"
-                    :class="file.isS3 ? 'bg-cyan-100 text-cyan-700 dark:bg-cyan-900/30 dark:text-cyan-400' : 'bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-400'"
-                  >
-                    {{ file.isS3 ? 'S3' : '本地' }}
-                  </span>
-                </td>
-                <td class="px-4 py-3 text-right">
-                  <div class="flex items-center justify-end">
-                    <UButton
-                      size="xs"
-                      color="red"
-                      variant="ghost"
-                      icon="i-solar-trash-bin-trash-bold-duotone"
-                      @click="confirmDeleteFile(file)"
-                    />
-                  </div>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <!-- 移动端卡片视图 -->
-        <div v-if="currentPageFiles.length > 0" class="md:hidden space-y-3">
-          <div
-            v-for="(file, index) in currentPageFiles"
-            :key="file.url"
-            class="bg-gray-50 dark:bg-gray-800/50 rounded-lg p-3 flex items-center gap-3"
-          >
-            <div class="w-14 h-14 rounded-lg overflow-hidden bg-gray-100 dark:bg-gray-700 flex items-center justify-center cursor-pointer shrink-0" @click="previewFile(file)">
-              <img
-                v-if="isImage(file.name)"
-                :src="file.url"
-                :alt="file.name"
-                class="w-full h-full object-cover"
-              />
-              <UIcon v-else-if="isVideo(file.name)" name="i-solar-video-bold-duotone" class="w-6 h-6 text-blue-500" />
-              <UIcon v-else-if="isAudio(file.name)" name="i-solar-music-note-bold-duotone" class="w-6 h-6 text-purple-500" />
-              <UIcon v-else name="i-solar-document-text-bold-duotone" class="w-6 h-6 text-gray-400" />
+                <span :class="state.type === opt.value ? 'text-[#07C160] font-medium' : ''">{{ opt.label }}</span>
+                <UIcon v-if="state.type === opt.value" name="i-carbon-checkmark" class="w-3.5 h-3.5 text-[#07C160]" />
+              </button>
             </div>
-            <div class="flex-1 min-w-0">
+          </div>
+          <div class="w-px h-4 bg-gray-200 dark:bg-white/10 mx-1 shrink-0"></div>
+          <button
+            class="flex items-center gap-1 px-2.5 py-1 rounded-full text-xs text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors whitespace-nowrap shrink-0"
+            :disabled="cleaning"
+            @click="confirmCleanUnused"
+          >
+            <UIcon name="i-carbon-clean" :class="['w-3.5 h-3.5', cleaning && 'animate-spin']" />
+            清理未使用文件
+          </button>
+        </div>
+        <span class="text-xs text-gray-400 dark:text-gray-500 shrink-0">共 {{ total }} 个</span>
+      </div>
+
+      <div v-if="currentPageFiles.length > 0" class="divide-y divide-black/5 dark:divide-white/10">
+        <div
+          v-for="file in currentPageFiles"
+          :key="file.url"
+          class="flex items-start gap-3 px-4 py-2.5 hover:bg-[#F0F0F0] dark:hover:bg-white/5 transition-colors"
+        >
+          <div
+            class="relative w-12 h-12 rounded-lg overflow-hidden bg-gray-100 dark:bg-white/5 flex-shrink-0 cursor-pointer"
+            @click="previewFile(file)"
+          >
+            <img
+              v-if="isImage(file.name)"
+              :src="getThumbUrl(file.url)"
+              :alt="file.name"
+              class="w-full h-full object-cover"
+              @error="handleThumbError($event, file.url)"
+            />
+            <div v-else class="w-full h-full flex items-center justify-center">
+              <UIcon :name="getFileIcon(file.name)" class="w-6 h-6 text-gray-400" />
+            </div>
+            <span class="absolute bottom-0 right-0 text-[10px] px-1 py-0.5 rounded-tl bg-black/50 text-white">
+              {{ getFileTypeLabel(file.name) }}
+            </span>
+          </div>
+
+          <div class="flex-1 min-w-0">
+            <div class="flex items-start justify-between gap-2">
               <p class="text-sm text-gray-900 dark:text-white truncate" :title="file.name">{{ file.name }}</p>
-              <div class="flex items-center gap-2 mt-1">
-                <span class="text-xs px-2 py-0.5 rounded-full" :class="getFileTypeClass(file.name)">
-                  {{ getFileTypeLabel(file.name) }}
-                </span>
+              <div class="flex items-center gap-0.5 flex-shrink-0">
+                <UTooltip text="打开文件">
+                  <UButton
+                    size="xs"
+                    color="gray"
+                    variant="ghost"
+                    icon="i-carbon-launch"
+                    :href="file.url"
+                    target="_blank"
+                  />
+                </UTooltip>
+                <UTooltip text="删除文件">
+                  <UButton
+                    size="xs"
+                    color="red"
+                    variant="ghost"
+                    icon="i-weui-delete-outlined"
+                    @click="confirmDeleteFile(file)"
+                  />
+                </UTooltip>
               </div>
             </div>
-            <UButton
-              size="xs"
-              color="red"
-              variant="ghost"
-              icon="i-solar-trash-bin-trash-bold-duotone"
-              @click="confirmDeleteFile(file)"
-            />
+            <div class="flex items-center gap-2 flex-wrap mt-1 text-xs text-gray-400 dark:text-gray-500">
+              <span
+                v-if="!file.isUsed"
+                class="text-[10px] px-1.5 py-0.5 rounded-full bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400"
+              >
+                未使用
+              </span>
+              <span v-if="file.uploader">{{ file.uploader }}</span>
+              <span>{{ file.createdAt ? $dayjs(file.createdAt).format('YYYY-MM-DD') : '-' }}</span>
+            </div>
+            <div v-if="file.refType === 'project' || (file.refId && file.refType)" class="mt-0.5 text-xs truncate">
+              <span class="text-gray-400 dark:text-gray-500">关联：</span>
+              <a
+                v-if="(file.refType === 'project' || file.refType === 'friend') && file.refUrl"
+                :href="file.refUrl"
+                target="_blank"
+                class="text-[#576b95] hover:underline"
+                :title="displayRefTitle(file)"
+              >
+                {{ displayRefTitle(file) }}
+              </a>
+              <span
+                v-else-if="file.refType === 'project' || file.refType === 'friend'"
+                class="text-gray-600 dark:text-gray-300"
+                :title="displayRefTitle(file)"
+              >
+                {{ displayRefTitle(file) }}
+              </span>
+              <NuxtLink
+                v-else-if="file.refId && file.refType"
+                :to="file.refType === 'page' ? `/${file.refSlug}` : `/memo/${file.refId}`"
+                class="text-[#576b95] hover:underline"
+                :title="displayRefTitle(file)"
+              >
+                {{ displayRefTitle(file) }}
+              </NuxtLink>
+            </div>
           </div>
         </div>
+      </div>
 
-        <div v-else-if="loading" class="space-y-3 p-4">
-          <USkeleton v-for="i in 5" :key="i" class="h-24 w-full" />
-        </div>
+      <div v-else-if="loading" class="space-y-3 p-4">
+        <USkeleton v-for="i in 5" :key="i" class="h-16 w-full" />
+      </div>
 
-        <div v-else class="py-16 text-center">
-          <UIcon name="i-solar-folder-bold-duotone" class="w-12 h-12 mx-auto mb-3 text-gray-300 dark:text-gray-600" />
-          <p class="text-gray-500 dark:text-gray-400">暂无文件数据</p>
-        </div>
+      <div v-else class="py-16 text-center">
+        <UIcon name="i-carbon-folder" class="w-12 h-12 mx-auto mb-3 text-gray-300 dark:text-gray-600" />
+        <p class="text-gray-500 dark:text-gray-400">暂无文件数据</p>
       </div>
     </div>
 
@@ -194,18 +151,17 @@
       已经到底啦
     </div>
 
-    <!-- 预览弹窗 -->
     <UModal v-model="showPreviewModal">
-      <div class="max-w-3xl max-h-[80vh] overflow-hidden p-6 sm:p-8">
+      <div class="max-w-md w-full max-h-[80vh] overflow-hidden p-5">
         <img
           v-if="previewTarget && isImage(previewTarget.name)"
           :src="previewTarget.url"
           :alt="previewTarget.name"
-          class="max-w-full max-h-[60vh] mx-auto object-contain"
+          class="max-w-full max-h-[60vh] mx-auto object-contain rounded-lg"
         />
         <div
           v-else-if="previewTarget && isVideo(previewTarget.name)"
-          class="flex items-center justify-center bg-gray-900 rounded-lg p-8"
+          class="flex items-center justify-center bg-gray-900 rounded-lg p-6"
         >
           <video
             :src="previewTarget.url"
@@ -215,7 +171,7 @@
         </div>
         <div
           v-else-if="previewTarget && isAudio(previewTarget.name)"
-          class="flex items-center justify-center bg-gray-100 dark:bg-gray-800 rounded-lg p-8"
+          class="flex items-center justify-center bg-gray-100 dark:bg-white/5 rounded-lg p-6"
         >
           <audio
             :src="previewTarget.url"
@@ -224,21 +180,20 @@
           />
         </div>
         <div v-else-if="previewTarget" class="text-center py-8">
-          <UIcon name="i-solar-document-text-bold-duotone" class="w-16 h-16 mx-auto text-gray-400" />
+          <UIcon name="i-carbon-document" class="w-14 h-14 mx-auto text-gray-400" />
           <p class="text-sm text-gray-600 dark:text-gray-400 mt-3">{{ previewTarget.name }}</p>
         </div>
-        <div v-if="previewTarget" class="mt-4 text-center text-sm text-gray-500">
+        <div v-if="previewTarget" class="mt-4 text-center text-xs text-gray-500 dark:text-gray-400">
           <p class="truncate">{{ previewTarget.url }}</p>
         </div>
       </div>
     </UModal>
 
-    <!-- 清理确认弹窗 -->
     <UModal v-model="showCleanModal" class="max-w-md">
-      <div class="p-4 sm:p-5">
-        <div class="flex items-center space-x-3 pb-4 mb-4 border-b border-gray-100 dark:border-gray-800">
+      <div class="p-5">
+        <div class="flex items-center space-x-3 pb-4 mb-4 border-b border-black/5 dark:border-white/10">
           <div class="w-10 h-10 rounded-full bg-red-50 dark:bg-red-900/20 flex items-center justify-center flex-shrink-0">
-            <UIcon name="i-solar-trash-bin-trash-bold-duotone" class="w-5 h-5 text-red-500 dark:text-red-400" />
+            <UIcon name="i-weui-delete-outlined" class="w-5 h-5 text-red-500 dark:text-red-400" />
           </div>
           <div>
             <h3 class="text-base font-semibold text-gray-900 dark:text-white">清理未使用文件</h3>
@@ -248,7 +203,7 @@
 
         <div class="mb-6">
           <p class="text-sm text-gray-700 dark:text-gray-300 leading-relaxed">
-            确定要清理所有未使用的文件吗？文件将移动到 <code class="bg-gray-100 dark:bg-gray-700 px-1.5 py-0.5 rounded text-xs">{uploadDir}/removed</code> 目录下。
+            确定要清理所有未使用的文件吗？文件将移动到 <code class="bg-gray-100 dark:bg-white/5 px-1.5 py-0.5 rounded text-xs">{uploadDir}/removed</code> 目录下。
           </p>
         </div>
 
@@ -277,12 +232,11 @@
       </div>
     </UModal>
 
-    <!-- 删除确认弹窗 -->
     <UModal v-model="showDeleteModal" class="max-w-md">
-      <div class="p-4 sm:p-5">
-        <div class="flex items-center space-x-3 pb-4 mb-4 border-b border-gray-100 dark:border-gray-800">
+      <div class="p-5">
+        <div class="flex items-center space-x-3 pb-4 mb-4 border-b border-black/5 dark:border-white/10">
           <div class="w-10 h-10 rounded-full bg-red-50 dark:bg-red-900/20 flex items-center justify-center flex-shrink-0">
-            <UIcon name="i-solar-trash-bin-trash-bold-duotone" class="w-5 h-5 text-red-500 dark:text-red-400" />
+            <UIcon name="i-weui-delete-outlined" class="w-5 h-5 text-red-500 dark:text-red-400" />
           </div>
           <div>
             <h3 class="text-base font-semibold text-gray-900 dark:text-white">删除文件</h3>
@@ -294,21 +248,21 @@
           <p class="text-sm text-gray-700 dark:text-gray-300 leading-relaxed mb-3">
             确定要删除文件吗？
           </p>
-          
-          <div class="bg-gray-50 dark:bg-gray-800 rounded-lg p-2.5 mb-3">
+
+          <div class="bg-gray-50 dark:bg-white/5 rounded-lg p-2.5 mb-3">
             <p class="text-xs font-medium text-gray-900 dark:text-white truncate" :title="deleteTarget?.name">
               {{ deleteTarget?.name }}
             </p>
           </div>
-          
+
           <p v-if="deleteTarget?.isUsed" class="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/10 rounded-lg p-2.5 mb-3">
             <strong class="font-medium">警告：</strong>
             此文件正在被使用，删除可能会导致相关动态无法正常显示。
           </p>
-          
-          <p class="text-xs text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-gray-800 rounded-lg p-2.5">
-            <UIcon name="i-solar-information-circle-bold-duotone" class="w-3.5 h-3.5 inline mr-0.5" />
-            文件将移动到 <code class="bg-gray-200 dark:bg-gray-700 px-1 py-0.5 rounded text-[10px]">{uploadDir}/removed</code> 目录下，可手动删除以释放磁盘空间。
+
+          <p class="text-xs text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-white/5 rounded-lg p-2.5">
+            <UIcon name="i-carbon-information" class="w-3.5 h-3.5 inline mr-0.5" />
+            文件将移动到 <code class="bg-gray-200 dark:bg-white/10 px-1 py-0.5 rounded text-[10px]">{uploadDir}/removed</code> 目录下，可手动删除以释放磁盘空间。
           </p>
         </div>
 
@@ -344,13 +298,8 @@ import type { FileItem } from '~/types';
 import { toast } from 'vue-sonner';
 import { watch } from 'vue';
 
-definePageMeta({
-  layout: 'admin',
-});
-
 const sysConfig = useState('sysConfig');
 
-// 状态
 const loading = ref(false);
 const cleaning = ref(false);
 const deleting = ref(false);
@@ -367,18 +316,13 @@ const showDeleteModal = ref(false)
 const previewTarget = ref<FileItem | null>(null)
 const deleteTarget = ref<FileItem | null>(null)
 
-// 文件相关
 const allFiles = ref<FileItem[]>([])
 const loadingMore = ref(false)
 
-// 统计
 const stats = ref({
-  totalFiles: 0,
-  usedFiles: 0,
   unusedFiles: 0,
 })
 
-// 筛选选项
 const filterOptions = [
   { label: '全部', value: 'all' },
   { label: '图片', value: 'image' },
@@ -388,17 +332,23 @@ const filterOptions = [
   { label: '未使用', value: 'unused' },
 ]
 
-// 计算属性
+const typeMenuOpen = ref(false)
+
+const currentTypeLabel = computed(() => filterOptions.find(o => o.value === state.type)?.label || '全部')
+
+const selectType = (value: string) => {
+  state.type = value
+  typeMenuOpen.value = false
+}
+
 const filteredFiles = computed(() => {
   let result = [...allFiles.value];
 
-  // 搜索
   if (state.keyword) {
     const search = state.keyword.toLowerCase();
     result = result.filter(f => f.name.toLowerCase().includes(search));
   }
 
-  // 类型筛选
   if (state.type === 'image') {
     result = result.filter(f => isImage(f.name));
   } else if (state.type === 'video') {
@@ -414,7 +364,6 @@ const filteredFiles = computed(() => {
   return result;
 });
 
-// 分页计算
 const currentPageFiles = computed(() => {
   const start = (state.page - 1) * state.size;
   const end = state.page * state.size;
@@ -427,12 +376,10 @@ const hasNext = computed(() => {
 
 const total = computed(() => filteredFiles.value.length);
 
-// 监听筛选变化，重置页码
 watch(() => [state.keyword, state.type], () => {
   state.page = 1;
 });
 
-// 工具函数
 const isImage = (name: string) => {
   const ext = name.split('.').pop()?.toLowerCase();
   return ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg', 'bmp', 'ico'].includes(ext || '');
@@ -462,7 +409,41 @@ const getFileTypeClass = (name: string) => {
   return 'bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-400';
 };
 
-// 文件操作
+const getFileIcon = (name: string) => {
+  if (isImage(name)) return 'i-carbon-image';
+  if (isVideo(name)) return 'i-carbon-video';
+  if (isAudio(name)) return 'i-carbon-music';
+  return 'i-carbon-document';
+};
+
+const getThumbUrl = (url: string) => {
+  const lastDot = url.lastIndexOf('.');
+  if (lastDot === -1) return `${url}_thumb`;
+  return `${url.slice(0, lastDot)}_thumb${url.slice(lastDot)}`;
+};
+
+const handleThumbError = (event: Event, originalUrl: string) => {
+  const img = event.target as HTMLImageElement;
+  if (img && img.src !== originalUrl) {
+    img.src = originalUrl;
+  }
+};
+
+const truncate = (str: string, len: number) => {
+  if (!str) return '';
+  const plain = str.replace(/\s+/g, ' ').trim();
+  return plain.length > len ? plain.slice(0, len) + '…' : plain;
+};
+
+const displayRefTitle = (file: FileItem) => {
+  if (file.refTitle) return file.refTitle;
+  if (file.refContent) return truncate(file.refContent, 30);
+  if (file.refType === 'page') return '无标题页面';
+  if (file.refType === 'project') return '未命名项目';
+  if (file.refType === 'friend') return '未命名友链';
+  return '无标题动态';
+};
+
 const previewFile = (file: FileItem) => {
   previewTarget.value = file;
   showPreviewModal.value = true;
@@ -491,7 +472,6 @@ const doDeleteFile = async () => {
   }
 };
 
-// 统计和清理
 const confirmCleanUnused = () => {
   if (stats.value.unusedFiles === 0) {
     toast.info('没有可清理的文件');
@@ -520,28 +500,15 @@ const loadFileStats = async () => {
   try {
     const res = await useMyFetch<{
       files: FileItem[];
-      totalFiles: number;
-      usedFiles: number;
       unusedFiles: number;
     }>('/file/list');
     if (res) {
       allFiles.value = res.files || [];
-      stats.value.totalFiles = res.totalFiles || 0;
-      stats.value.usedFiles = res.usedFiles || 0;
       stats.value.unusedFiles = res.unusedFiles || 0;
     }
   } finally {
     loading.value = false;
   }
-};
-
-const handleSearch = () => {
-  state.page = 1;
-};
-
-const clearSearch = () => {
-  state.keyword = '';
-  state.page = 1;
 };
 
 const loadMore = async () => {

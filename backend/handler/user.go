@@ -1,7 +1,6 @@
 package handler
 
 import (
-	"encoding/json"
 	"strconv"
 	"time"
 
@@ -71,9 +70,12 @@ func (u UserHandler) Login(c echo.Context) error {
 		return FailRespWithMsg(c, Fail, "用户不存在或密码不正确")
 	}
 
+	now := time.Now()
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
 		"username": user.Username,
 		"userId":   user.Id,
+		"iat":      now.Unix(),
+		"exp":      now.Add(720 * time.Hour).Unix(),
 	})
 
 	tokenString, err := token.SignedString([]byte(u.base.cfg.JwtKey))
@@ -107,12 +109,10 @@ func (u UserHandler) Reg(c echo.Context) error {
 		count       int64
 		user        db.User
 		now         = time.Now()
-		sysConfig   db.SysConfig
 		sysConfigVO vo.FullSysConfigVO
 	)
 
-	u.base.db.First(&sysConfig)
-	_ = json.Unmarshal([]byte(sysConfig.Content), &sysConfigVO)
+	sysConfigVO = loadSysConfigVO(u.base.db)
 
 	if !sysConfigVO.EnableRegister {
 		return FailRespWithMsg(c, Fail, "当前未开启注册用户")
@@ -211,7 +211,12 @@ func (u UserHandler) Profile(c echo.Context) error {
 	context := c.(CustomContext)
 	currentUser := context.CurrentUser()
 	if currentUser == nil {
-		u.base.db.Select("username", "nickname", "slogan", "id", "avatarUrl", "coverUrl", "email").First(&currentUser)
+		u.base.db.Select("username", "nickname", "slogan", "id", "avatarUrl", "coverUrl", "email", "createdAt").First(&currentUser)
+	} else {
+		// 登录态下 context 中的用户对象未 select createdAt，需要重新查询补全
+		var fullUser db.User
+		u.base.db.Select("username", "nickname", "slogan", "id", "avatarUrl", "coverUrl", "email", "createdAt").First(&fullUser, currentUser.Id)
+		currentUser = &fullUser
 	}
 
 	return SuccessResp(c, currentUser)
@@ -313,6 +318,7 @@ func (u UserHandler) UserList(c echo.Context) error {
 		Size    int    `json:"size"`
 		Sort    string `json:"sort"`
 		Keyword string `json:"keyword"`
+		Role    int    `json:"role"`
 	}
 
 	var req listReq
@@ -343,9 +349,17 @@ func (u UserHandler) UserList(c echo.Context) error {
 	if req.Keyword != "" {
 		query = query.Where("username LIKE ? OR nickname LIKE ?", "%"+req.Keyword+"%", "%"+req.Keyword+"%")
 	}
+	// 角色筛选：1=管理员(id=1)，2=普通用户
+	if req.Role == 1 {
+		query = query.Where("id = 1")
+	} else if req.Role == 2 {
+		query = query.Where("id <> 1")
+	}
 
 	query.Count(&total)
-	query.Order("id " + sort).Limit(size).Offset(offset).Find(&users)
+	query.Order("id " + sort).Limit(size).Offset(offset).
+		Select("id", "username", "nickname", "avatarUrl", "coverUrl", "email", "slogan", "createdAt").
+		Find(&users)
 
 	hasNext := offset+len(users) < int(total)
 
@@ -354,35 +368,6 @@ func (u UserHandler) UserList(c echo.Context) error {
 		HasNext: hasNext,
 		Total:   total,
 	})
-}
-
-// GetUser godoc
-//
-//	@Tags		User
-//	@Summary	管理员获取用户详情
-//	@Description	管理员获取指定用户的详细信息
-//	@Accept		json
-//	@Produce	json
-//	@Param		id			path		int		true	"用户ID"
-//	@Param		x-api-token	header		string	true	"登录TOKEN"
-//	@Success	200			{object}	db.User
-//	@Router		/api/user/{id} [post]
-func (u UserHandler) GetUser(c echo.Context) error {
-	if !u.isAdmin(c) {
-		return FailRespWithMsg(c, NoPermission, "无权限访问")
-	}
-
-	id, err := strconv.ParseInt(c.Param("id"), 10, 32)
-	if err != nil {
-		return FailResp(c, ParamError)
-	}
-
-	var user db.User
-	if err := u.base.db.First(&user, int32(id)).Error; err != nil {
-		return FailRespWithMsg(c, NotFound, "用户不存在")
-	}
-
-	return SuccessResp(c, user)
 }
 
 // UpdateUser godoc

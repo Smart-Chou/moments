@@ -11,169 +11,128 @@
     v-else-if="server === 'local' && id"
     class="music-player-container w-full mb-4"
   >
-    <div
-      class="bg-white dark:bg-gray-800 rounded-lg shadow-md border border-gray-200 dark:border-gray-700 overflow-hidden transition-all duration-300 hover:shadow-lg"
-    >
-      <div class="p-3 space-y-3">
-        <div class="flex items-center space-x-3">
-          <div
-            class="relative w-12 h-12 rounded-lg overflow-hidden bg-gradient-to-br from-blue-400 via-purple-500 to-pink-500 flex-shrink-0 group cursor-pointer touch-manipulation hover:-translate-y-px hover:shadow-lg dark:hover:shadow-xl dark:hover:shadow-black/30 active:scale-[0.98] motion-reduce:transform-none motion-reduce:transition-none transition-all duration-200 supports-[hover:none]:min-h-12 supports-[hover:none]:min-w-12 supports-[hover:none]:h-2 pointer-coarse:min-h-12 pointer-coarse:min-w-12"
-            @click="togglePlay"
-          >
-            <div class="absolute inset-0 flex items-center justify-center">
-              <UIcon
-                name="i-carbon-music"
-                class="w-6 h-6 text-white opacity-60 transition-opacity duration-200"
-                :class="{ 'opacity-30': isPlaying }"
-              />
-            </div>
-
-            <div
-              class="absolute inset-0 flex items-center justify-center bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity duration-200"
-            >
-              <div
-                class="w-8 h-8 rounded-full bg-white/90 dark:bg-gray-800/90 flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform duration-200"
-              >
-                <UIcon
-                  :name="isPlaying ? 'i-carbon-pause' : 'i-carbon-play'"
-                  class="w-4 h-4 text-gray-700 dark:text-gray-200"
-                />
-              </div>
-            </div>
-
-            <div
-              v-if="isPlaying"
-              class="absolute inset-0 border-2 border-white/40 rounded-lg animate-pulse"
-            ></div>
-          </div>
-
-          <div class="flex-1 min-w-0 overflow-hidden">
-            <h3
-              class="text-sm sm:text-base font-medium text-gray-900 dark:text-white truncate leading-tight"
-              :title="displayTitle"
-            >
-              {{ displayTitle }}
-            </h3>
-            <p class="text-xs sm:text-sm text-gray-500 dark:text-gray-400 truncate mt-0.5" :title="displayArtist">
-              {{ displayArtist }}
-            </p>
-          </div>
-
-          <div class="hidden sm:flex items-center space-x-2">
-            <UIcon
-              name="i-carbon-volume-up"
-              class="w-4 h-4 text-gray-600 dark:text-gray-300"
-            />
-            <input
-              v-model="volume"
-              @input="updateVolume"
-              type="range"
-              min="0"
-              max="1"
-              step="0.01"
-              class="w-12 sm:w-16 h-1 sm:h-1.5 bg-gray-200 dark:bg-gray-600 rounded-lg appearance-none cursor-pointer volume-slider"
-            />
-          </div>
-          <button
-            class="sm:hidden p-1.5 rounded-full text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-700 transition-all duration-200"
-            @click="showMobileVolumeControl = !showMobileVolumeControl"
-            title="音量控制"
-          >
-            <UIcon
-              :name="
-                volume > 0.5
-                  ? 'i-carbon-volume-up'
-                  : volume > 0
-                  ? 'i-carbon-volume-down'
-                  : 'i-carbon-volume-mute'
-              "
-              class="w-4 h-4 sm:w-5 sm:h-5"
-            />
-          </button>
-        </div>
-        <div
-          v-if="showMobileVolumeControl"
-          class="sm:hidden flex items-center justify-center space-x-3 p-2 sm:p-3 md:p-4 bg-gray-50 dark:bg-gray-700 rounded-lg"
+    <div class="flex bg-white dark:bg-[#2b2b2b] shadow-md rounded overflow-hidden h-[90px]">
+      <!-- 封面 -->
+      <div class="relative w-16 sm:w-[90px] h-[90px] flex-shrink-0 bg-gray-200 dark:bg-neutral-700 group">
+        <img src="/cover.webp" class="absolute inset-0 w-full h-full object-cover" alt="cover" />
+        <div class="absolute inset-0 bg-gradient-to-br from-sky-50/80 to-indigo-100/80 dark:from-sky-900/60 dark:to-indigo-950/60 backdrop-blur-[3px]"></div>
+        <div class="absolute inset-0 bg-white/10 dark:bg-black/20 backdrop-blur-[2px] transition-all duration-200 group-hover:bg-white/5 dark:group-hover:bg-black/20"></div>
+        <button
+          class="absolute rounded-full bg-black/20 backdrop-blur-[2px] border-2 border-white text-white flex items-center justify-center shadow-md hover:scale-105 active:scale-95 transition-all duration-300 ease-out"
+          :class="isPlaying
+            ? 'bottom-1.5 right-1.5 w-5 h-5 sm:bottom-2 sm:right-2'
+            : 'top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-8 h-8'"
+          @click="togglePlay"
         >
           <UIcon
-            name="i-carbon-volume-mute"
-            class="w-4 h-4 sm:w-5 sm:h-5 text-gray-600 dark:text-gray-300"
-          />
-          <input
-            v-model="volume"
-            @input="updateVolume"
-            type="range"
-            min="0"
-            max="1"
-            step="0.01"
-            class="flex-1 h-1 sm:h-1.5 md:h-2 bg-gray-200 dark:bg-gray-600 rounded-lg appearance-none cursor-pointer volume-slider"
+            name="i-weui-play-filled"
+            class="absolute w-4 h-4 transition-all duration-300"
+            :class="isPlaying ? 'opacity-0 scale-50 rotate-12' : 'opacity-100 scale-100 rotate-0'"
           />
           <UIcon
-            name="i-carbon-volume-up"
-            class="w-4 h-4 sm:w-5 sm:h-5 text-gray-600 dark:text-gray-300"
+            name="i-weui-pause-filled"
+            class="absolute w-4 h-4 transition-all duration-300"
+            :class="isPlaying ? 'opacity-100 scale-100 rotate-0' : 'opacity-0 scale-50 -rotate-12'"
           />
-        </div>
-
-        <div class="space-y-2">
-          <div class="flex items-center space-x-2">
-            <span
-              class="text-xs sm:text-sm font-mono text-gray-500 dark:text-gray-400 w-8 sm:w-10 md:w-12 text-right tabular-nums flex-shrink-0"
-            >
-              {{ formatTime(currentTime) }}
-            </span>
-
-            <div class="flex-1 relative">
-              <div
-                class="h-1 bg-gray-200 dark:bg-gray-600 rounded-full overflow-hidden"
-              >
-                <div
-                  class="h-full bg-gradient-to-r from-blue-500 to-purple-500 rounded-full transition-all duration-100 ease-out"
-                  :style="{ width: progressPercentage + '%' }"
-                ></div>
-              </div>
-              <input
-                v-model="seekValue"
-                @input="seek"
-                @mousedown="isDragging = true"
-                @mouseup="isDragging = false"
-                @touchstart="isDragging = true"
-                @touchend="isDragging = false"
-                type="range"
-                min="0"
-                :max="duration || 100"
-                step="0.1"
-                class="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-              />
-            </div>
-
-            <span
-              class="text-xs sm:text-sm font-mono text-gray-500 dark:text-gray-400 w-8 sm:w-10 md:w-12 tabular-nums flex-shrink-0"
-            >
-              {{ formatTime(duration) }}
-            </span>
-          </div>
-        </div>
+        </button>
       </div>
 
-      <audio
-        ref="audioRef"
-        :src="id"
-        @loadedmetadata="onLoadedMetadata"
-        @timeupdate="onTimeUpdate"
-        @ended="onEnded"
-        @play="onPlay"
-        @pause="onPause"
-        @error="onError"
-        class="hidden"
-        preload="metadata"
-      ></audio>
+      <!-- 右侧信息 -->
+      <div class="flex-1 min-w-0 px-2 sm:px-3 py-1.5 sm:py-2 flex flex-col justify-between">
+        <!-- 标题与歌手 -->
+        <div class="min-w-0">
+          <h3 class="text-gray-900 dark:text-white truncate" :title="displayTitle + ' - ' + displayArtist">
+            <span class="text-sm font-medium">{{ displayTitle }}</span><span class="text-[12px] text-gray-500 dark:text-gray-400"> - {{ displayArtist }}</span>
+          </h3>
+        </div>
+
+        <!-- 歌词 -->
+        <div
+          v-if="hasLyrics"
+          class="lyrics-container flex-1 min-h-0 my-0.5 flex flex-col justify-center text-center select-none"
+        >
+          <div class="text-[11px] sm:text-xs leading-snug font-medium text-gray-900 dark:text-white truncate">
+            {{ currentLyricText }}
+          </div>
+          <div class="text-[11px] sm:text-xs leading-snug text-gray-400 dark:text-gray-500 truncate">
+            {{ nextLyricText }}
+          </div>
+        </div>
+        <div
+          v-else
+          class="flex-1 min-h-0 my-0.5 flex items-center justify-center text-[11px] sm:text-xs text-gray-400 dark:text-gray-500"
+        >
+          暂无歌词
+        </div>
+
+        <!-- 进度条与时间 -->
+        <div class="flex items-center gap-2 sm:gap-3">
+          <URange
+            v-model="seekValue"
+            :min="0"
+            :max="duration || 100"
+            :step="0.1"
+            color="sky"
+            size="sm"
+            class="flex-1 music-range"
+            :ui="{
+              track: {
+                background: '[&::-webkit-slider-runnable-track]:bg-gray-300 [&::-moz-range-track]:bg-gray-300 [&::-webkit-slider-runnable-track]:dark:bg-gray-600 [&::-moz-range-track]:dark:bg-gray-600',
+                size: {
+                  sm: '[&::-webkit-slider-runnable-track]:h-0.5 [&::-moz-range-track]:h-0.5'
+                }
+              },
+              progress: {
+                background: 'bg-sky-300 dark:bg-sky-400',
+                size: {
+                  sm: 'h-0.5'
+                }
+              },
+              thumb: {
+                background: '[&::-webkit-slider-thumb]:bg-sky-300 [&::-webkit-slider-thumb]:dark:bg-sky-400 [&::-moz-range-thumb]:bg-sky-300 [&::-moz-range-thumb]:dark:bg-sky-400',
+                ring: '[&::-webkit-slider-thumb]:ring-0',
+                size: {
+                  sm: '[&::-webkit-slider-thumb]:h-3 [&::-moz-range-thumb]:h-3 [&::-webkit-slider-thumb]:w-3 [&::-moz-range-thumb]:w-3 [&::-webkit-slider-thumb]:-mt-[5px] [&::-moz-range-thumb]:-mt-[5px]'
+                }
+              }
+            }"
+            @mousedown="isDragging = true"
+            @mouseup="isDragging = false"
+            @touchstart="isDragging = true"
+            @touchend="isDragging = false"
+            @change="seek"
+          />
+          <span class="text-[10px] sm:text-[11px] text-gray-500 dark:text-gray-400 tabular-nums flex-shrink-0">
+            {{ formatTime(currentTime) }} / {{ formatTime(duration) }}
+          </span>
+        </div>
+      </div>
     </div>
   </div>
+
+  <audio
+    v-if="server === 'local' && id"
+    ref="audioRef"
+    :src="id"
+    @loadedmetadata="onLoadedMetadata"
+    @timeupdate="onTimeUpdate"
+    @ended="onEnded"
+    @play="onPlay"
+    @pause="onPause"
+    @error="onError"
+    class="hidden"
+    preload="metadata"
+  />
 </template>
 
 <script setup lang="ts">
 import type { MusicDTO } from "@/types";
 import { toast } from "vue-sonner";
+
+interface LyricLine {
+  time: number;
+  text: string;
+}
 
 const props = defineProps<MusicDTO>();
 
@@ -184,11 +143,85 @@ const duration = ref(0);
 const volume = ref(0.8);
 const seekValue = ref(0);
 const isDragging = ref(false);
-const showMobileVolumeControl = ref(false);
+const activeLyricIndex = ref(-1);
 
-const progressPercentage = computed(() => {
-  if (!duration.value) return 0;
-  return (currentTime.value / duration.value) * 100;
+const hasLyrics = computed(() => props.server === 'local' && !!props.lyrics?.trim());
+
+const parsedLyrics = computed<LyricLine[]>(() => {
+  if (!props.lyrics) return [];
+  return parseLRC(props.lyrics);
+});
+
+const parseLRC = (lrc: string): LyricLine[] => {
+  const lines = lrc.split(/\r?\n/);
+  const result: LyricLine[] = [];
+
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+
+    if (/^\[(ti|ar|al|by|offset|la|re|ve|tool):/i.test(trimmed)) {
+      continue;
+    }
+
+    const timeTags = trimmed.match(/\[(\d{2}):(\d{2})\.(\d{2,3})\]/g);
+    if (!timeTags) continue;
+
+    const text = trimmed.replace(/\[\d{2}:\d{2}\.\d{2,3}\]/g, '').trim();
+
+    for (const tag of timeTags) {
+      const match = tag.match(/\[(\d{2}):(\d{2})\.(\d{2,3})\]/);
+      if (!match) continue;
+
+      const minutes = parseInt(match[1], 10);
+      const seconds = parseInt(match[2], 10);
+      let millis = parseInt(match[3], 10);
+      if (match[3].length === 2) {
+        millis *= 10;
+      }
+
+      const time = minutes * 60 + seconds + millis / 1000;
+      result.push({ time, text });
+    }
+  }
+
+  return result.sort((a, b) => a.time - b.time);
+};
+
+const updateActiveLyric = () => {
+  if (parsedLyrics.value.length === 0) {
+    activeLyricIndex.value = -1;
+    return;
+  }
+
+  const time = currentTime.value;
+  let index = -1;
+
+  for (let i = 0; i < parsedLyrics.value.length; i++) {
+    if (parsedLyrics.value[i].time <= time) {
+      index = i;
+    } else {
+      break;
+    }
+  }
+
+  activeLyricIndex.value = index;
+};
+
+
+
+const currentLyricText = computed(() => {
+  if (parsedLyrics.value.length === 0) return '...';
+  if (activeLyricIndex.value < 0) {
+    return parsedLyrics.value[0].text || '...';
+  }
+  return parsedLyrics.value[activeLyricIndex.value]?.text || '...';
+});
+
+const nextLyricText = computed(() => {
+  if (parsedLyrics.value.length === 0) return '...';
+  const index = activeLyricIndex.value < 0 ? 1 : activeLyricIndex.value + 1;
+  return parsedLyrics.value[index]?.text || '...';
 });
 
 const displayTitle = computed(() => {
@@ -229,13 +262,9 @@ const togglePlay = () => {
 };
 
 const seek = () => {
-  if (!audioRef.value || !isDragging.value) return;
-  audioRef.value.currentTime = seekValue.value;
-};
-
-const updateVolume = () => {
   if (!audioRef.value) return;
-  audioRef.value.volume = volume.value;
+  audioRef.value.currentTime = seekValue.value;
+  updateActiveLyric();
 };
 
 const formatTime = (time: number): string => {
@@ -248,23 +277,28 @@ const formatTime = (time: number): string => {
 const onLoadedMetadata = () => {
   if (!audioRef.value) return;
   duration.value = audioRef.value.duration;
-  updateVolume();
+  audioRef.value.volume = volume.value;
 };
 
 const onTimeUpdate = () => {
   if (!audioRef.value || isDragging.value) return;
   currentTime.value = audioRef.value.currentTime;
   seekValue.value = currentTime.value;
+  updateActiveLyric();
 };
 
 const onEnded = () => {
   isPlaying.value = false;
   currentTime.value = 0;
   seekValue.value = 0;
+  activeLyricIndex.value = -1;
 };
 
 const onPlay = () => {
   isPlaying.value = true;
+  if (hasLyrics.value) {
+    updateActiveLyric();
+  }
 };
 
 const onPause = () => {
@@ -292,4 +326,27 @@ onUnmounted(() => {
 });
 </script>
 
-<style scoped></style>
+<style scoped>
+.lyrics-container::-webkit-scrollbar {
+  display: none;
+}
+.lyrics-container {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.music-range input[type="range"]::-webkit-slider-thumb {
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.music-range input[type="range"]::-moz-range-thumb {
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.music-range:hover input[type="range"]::-webkit-slider-thumb {
+  opacity: 1;
+}
+.music-range:hover input[type="range"]::-moz-range-thumb {
+  opacity: 1;
+}
+</style>

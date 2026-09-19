@@ -21,13 +21,11 @@ import (
 
 type FeedHandler struct {
 	base BaseHandler
-	hc   http.Client
 }
 
 func NewFeedHandler(injector do.Injector) *FeedHandler {
 	return &FeedHandler{
 		base: do.MustInvoke[BaseHandler](injector),
-		hc:   http.Client{},
 	}
 }
 
@@ -45,18 +43,17 @@ func (r FeedHandler) GetFeed(c echo.Context) error {
 
 func (r FeedHandler) generateFeed(host string) (string, error) {
 	var (
-		memos       []db.Memo
-		user        db.User
-		sysConfig   db.SysConfig
-		sysConfigVO vo.FullSysConfigVO
+		memos []db.Memo
+		user  db.User
 	)
 
 	// 获取系统设置
-	r.base.db.First(&sysConfig)
-	_ = json.Unmarshal([]byte(sysConfig.Content), &sysConfigVO)
+	sysConfigVO := loadSysConfigVO(r.base.db)
 
 	// 获取管理员信息
-	r.base.db.First(&user, "Username = ?", "admin")
+	if err := r.base.db.First(&user, 1).Error; err != nil {
+		r.base.db.First(&user, "Username = ?", "admin")
+	}
 
 	// 查询动态
 	limit := sysConfigVO.FeedMaxItems
@@ -272,7 +269,7 @@ func getContentWithExt(memo db.Memo, host string) string {
 			title = "Bilibili视频"
 		}
 		url = ext.Video.Value
-		if ext.Video.Type == "online" && url[:7] == "/upload" {
+		if ext.Video.Type == "online" && strings.HasPrefix(url, "/upload") {
 			url = host + url
 		}
 		content += fmt.Sprintf("\n\n[%s](%s)", title, url)

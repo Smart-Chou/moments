@@ -33,9 +33,11 @@ export type CommentVO = {
     createdAt: string
     updatedAt: string
     memoId: number
+    pageId: number
     author: number
     email?: string
     avatarUrl?: string
+    featured?: boolean
 }
 
 
@@ -87,7 +89,6 @@ export type SysConfigVO = {
     enableNewMemo: boolean
     enableS3: boolean
     enableRegister: boolean
-    enableHorizontalNav: boolean
     enableGoogleRecaptcha: boolean,
     googleSiteKey: string,
     enableComment: boolean,
@@ -130,7 +131,8 @@ export type MusicDTO = {
     type?: MetingMusicType,
     api?: string,
     title?: string,
-    artist?: string
+    artist?: string,
+    lyrics?: string
 }
 
 export type Video = {
@@ -153,6 +155,14 @@ export type FileItem = {
     name: string
     isUsed: boolean
     isS3: boolean
+    uploader?: string
+    refType?: 'memo' | 'page' | 'project' | 'friend'
+    refId?: number
+    refTitle?: string
+    refContent?: string
+    refSlug?: string
+    refUrl?: string
+    createdAt?: string
 }
 
 export type CommitVO = {
@@ -168,4 +178,30 @@ export type CommitListVO = {
     commits: CommitVO[]
     latestHash: string
     behindCount: number
+}
+
+export type PageVO = {
+    id: number
+    slug: string
+    title: string
+    content: string
+    coverUrl: string
+    description: string
+    status: number
+    sortOrder: number
+    enableComment: boolean
+    ext?: string
+    createdAt: string
+    updatedAt: string
+}
+
+export type ProjectItem = {
+    id: number
+    name: string
+    url?: string
+    coverUrl?: string
+    description?: string
+    sortOrder?: number
+    createdAt?: string
+    updatedAt?: string
 }

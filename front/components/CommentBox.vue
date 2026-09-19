@@ -30,15 +30,29 @@
               :name="open ? 'weui-keyboard-outlined' : 'ri:user-4-fill'" 
             />
           </template>
-          <template #panel>
+          <template #panel="{ close }">
             <div class="w-64 p-3 flex flex-col gap-2">
-              <div class="text-xs text-gray-500 dark:text-neutral-400">访客信息</div>
+              <div class="flex items-center justify-between">
+                <div class="text-xs text-gray-500 dark:text-neutral-400">访客信息</div>
+                <div
+                  v-if="state.username || state.website || state.email"
+                  class="flex items-center justify-center p-1 rounded-full cursor-pointer hover:bg-emerald-100 dark:hover:bg-emerald-900/30 transition-colors"
+                  title="完成"
+                  @click="completeGuestInfo(close)"
+                >
+                  <UIcon 
+                    name="i-weui-done-filled" 
+                    class="w-4 h-4 text-gray-400 dark:text-gray-500 hover:text-emerald-500 dark:hover:text-emerald-400 transition-colors"
+                  />
+                </div>
+              </div>
               <UInput placeholder="姓名" v-model="state.username" size="sm"/>
               <UInput placeholder="网站" v-model="state.website" size="sm"/>
               <UInput placeholder="邮箱" v-model="state.email" size="sm"/>
             </div>
           </template>
         </UPopover>
+
         <UIcon 
           class="text-gray-400 dark:text-gray-300 w-7 h-7 cursor-pointer select-none hover:text-emerald-500 dark:hover:text-emerald-400 transition-colors block" 
           :name="emojiShow ? 'weui-keyboard-outlined' : 'weui-sticker-outlined'" 
@@ -86,15 +100,29 @@
                 :name="open ? 'weui-keyboard-outlined' : 'ri:user-4-fill'" 
               />
             </template>
-            <template #panel>
+            <template #panel="{ close }">
               <div class="w-64 p-3 flex flex-col gap-2">
-                <div class="text-xs text-gray-500 dark:text-neutral-400">访客信息</div>
+                <div class="flex items-center justify-between">
+                  <div class="text-xs text-gray-500 dark:text-neutral-400">访客信息</div>
+                  <div
+                    v-if="state.username || state.website || state.email"
+                    class="flex items-center justify-center p-1 rounded-full cursor-pointer hover:bg-emerald-100 dark:hover:bg-emerald-900/30 transition-colors"
+                    title="完成"
+                    @click="completeGuestInfo(close)"
+                  >
+                    <UIcon 
+                      name="i-weui-done-filled" 
+                      class="w-4 h-4 text-gray-400 dark:text-gray-500 hover:text-emerald-500 dark:hover:text-emerald-400 transition-colors"
+                    />
+                  </div>
+                </div>
                 <UInput placeholder="姓名" v-model="state.username" size="sm"/>
                 <UInput placeholder="网站" v-model="state.website" size="sm"/>
                 <UInput placeholder="邮箱" v-model="state.email" size="sm"/>
               </div>
             </template>
           </UPopover>
+
           <UIcon 
             class="text-gray-400 dark:text-gray-300 w-7 h-7 cursor-pointer select-none hover:text-emerald-500 dark:hover:text-emerald-400 transition-colors block" 
             :name="emojiShow ? 'weui-keyboard-outlined' : 'weui-sticker-outlined'" 
@@ -131,18 +159,21 @@ import { getGuestId } from "~/utils"
 
 const props = defineProps<{
   commentId: number
-  memoId: number
-  memoUserId: number
+  memoId?: number
+  pageId?: number
+  memoUserId?: number
   replyTo?: string
   replyEmail?: string
   isDetailPage?: boolean
+  focusMode?: boolean
 }>()
 
 const emit = defineEmits<{
   (e: 'commented'): void
 }>()
 
-const pid = computed(() => `${props.memoId}#${props.commentId}`)
+const targetId = computed(() => props.pageId || props.memoId || 0)
+const pid = computed(() => `${targetId.value}#${props.commentId}`)
 const global = useGlobalState()
 const localCommentUserinfo = useStorage('localCommentUserinfo', {
   username: "",
@@ -166,9 +197,12 @@ const shouldShow = computed(() => {
 const containerClass = computed(() => {
   if (isDetailPage.value) {
     return [
-      'fixed bottom-0 left-0 right-0',
-      'md:left-1/2 md:-translate-x-1/2 md:w-[567px]',
-      'bg-white dark:bg-neutral-800 px-4 py-3 z-40'
+      'bg-white dark:bg-neutral-800 px-4 py-3 z-40',
+      'max-md:sticky max-md:bottom-0 max-md:left-0 max-md:right-0 max-md:w-full',
+      'md:fixed md:bottom-0',
+      props.focusMode
+        ? 'md:left-m-content-half-focus md:w-content-focus'
+        : 'md:left-m-content-half md:w-content'
     ]
   }
   return [
@@ -211,7 +245,8 @@ const textareaUiMobile = computed(() => {
 
 const state = reactive({
   content: "",
-  memoId: props.memoId,
+  memoId: props.memoId || 0,
+  pageId: props.pageId || 0,
   replyTo: props.replyTo || '',
   replyEmail: props.replyEmail || '',
   username: localCommentUserinfo.value.username,
@@ -226,6 +261,14 @@ watch(() => props.replyTo, (newVal) => {
 watch(() => props.replyEmail, (newVal) => {
   state.replyEmail = newVal || ''
 })
+
+watch(localCommentUserinfo, (newVal) => {
+  if (!global.value.userinfo.token) {
+    state.username = newVal.username
+    state.website = newVal.website
+    state.email = newVal.email
+  }
+}, { deep: true })
 
 const focusInput = () => {
   const mobileEl = textareaRefMobile.value?.$el?.querySelector('textarea')
@@ -275,24 +318,36 @@ const doComment = async (token?: string) => {
   
   await useMyFetch(`/comment/add`, { ...state, token, guestId: guestId })
   toast.success("评论成功!")
-  
+
   if (!isDetailPage.value) {
     currentCommentBox.value = ''
   }
-  
+
   state.content = ''
   emojiShow.value = false
-  memoChangedEvent.emit(props.memoId)
-  
-  if (global.value.userinfo.id !== props.memoUserId) {
-    messageChangedEvent.emit(1)
+
+  if (props.pageId) {
+    emit('commented')
+  } else if (props.memoId) {
+    memoChangedEvent.emit(props.memoId)
+    if (global.value.userinfo.id !== props.memoUserId) {
+      messageChangedEvent.emit(1)
+    }
+    emit('commented')
   }
-  
-  emit('commented')
 }
 
 const toggleEmoji = () => {
   emojiShow.value = !emojiShow.value
+}
+
+const completeGuestInfo = (close: () => void) => {
+  localCommentUserinfo.value = {
+    username: state.username,
+    website: state.website,
+    email: state.email,
+  }
+  close()
 }
 
 const emojiSelected = (emoji: string) => {

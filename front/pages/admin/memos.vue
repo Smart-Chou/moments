@@ -1,235 +1,108 @@
 <template>
-  <div class="space-y-4">
-    <!-- 搜索栏 -->
-    <div class="bg-white dark:bg-gray-800 rounded-xl p-4 shadow-sm border border-gray-100 dark:border-gray-700">
-      <!-- 桌面端：单行布局 -->
-      <div class="hidden sm:flex items-center justify-between gap-3">
-        <div class="flex items-center gap-2">
-          <UInput
-            v-model="state.contentContains"
-            placeholder="搜索动态..."
-            icon="i-weui-search-outlined"
-            size="sm"
-            @input="debouncedSearch"
-            :ui="{ icon: { trailing: { pointer: '' } } }"
-            class="w-56"
+  <div class="p-4 space-y-4">
+    <AdminHeader title="动态" searchable v-model:keyword="state.contentContains" @search="loadMemos" />
+
+    <div class="bg-white dark:bg-[#2A2A2A] rounded-xl shadow-sm overflow-hidden">
+      <div class="px-4 py-2.5 border-b border-black/5 dark:border-white/10 flex items-center justify-between gap-2">
+        <div class="inline-flex items-center rounded-full border border-gray-200 dark:border-white/10 p-0.5">
+          <button
+            v-for="opt in showTypeOptions"
+            :key="opt.value"
+            class="px-2.5 py-1 rounded-full text-xs whitespace-nowrap transition-colors"
+            :class="state.showType === opt.value ? 'bg-[#07C160] text-white font-medium' : 'text-gray-500 dark:text-gray-400 hover:bg-black/5 dark:hover:bg-white/10'"
+            @click="state.showType = opt.value"
           >
-            <template #trailing>
-              <UButton
-                v-show="state.contentContains"
-                icon="i-heroicons-x-mark-20-solid"
-                size="2xs"
-                color="gray"
-                variant="link"
-                :padded="false"
-                @click="clearSearch"
-              />
-            </template>
-          </UInput>
-          <UButton
-            color="green"
-            size="sm"
-            icon="i-weui-add-outlined"
+            {{ opt.label }}
+          </button>
+          <div class="w-px h-4 bg-gray-200 dark:bg-white/10 mx-1 shrink-0"></div>
+          <button
+            class="flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium text-[#07C160] hover:bg-[#07C160]/10 transition-colors whitespace-nowrap shrink-0"
             @click="openCreateMemo"
           >
-            新建
-          </UButton>
+            <UIcon name="i-carbon-add" class="w-3.5 h-3.5" />
+            新建动态
+          </button>
         </div>
-        <span class="text-sm text-gray-500 dark:text-gray-400 whitespace-nowrap">
-          共 <span class="font-semibold text-gray-900 dark:text-white">{{ total }}</span> 条动态
-        </span>
+        <span class="text-xs text-gray-400 dark:text-gray-500 shrink-0">共 {{ total }} 条</span>
       </div>
 
-      <!-- 移动端：分行布局 -->
-      <div class="sm:hidden space-y-3">
-        <UInput
-          v-model="state.contentContains"
-          placeholder="搜索动态..."
-          icon="i-weui-search-outlined"
-          size="sm"
-          @input="debouncedSearch"
-          :ui="{ icon: { trailing: { pointer: '' } } }"
-          class="w-full"
-        >
-          <template #trailing>
-            <UButton
-              v-show="state.contentContains"
-              icon="i-heroicons-x-mark-20-solid"
-              size="2xs"
-              color="gray"
-              variant="link"
-              :padded="false"
-              @click="clearSearch"
-            />
-          </template>
-        </UInput>
-        <UButton
-          color="green"
-          size="sm"
-          icon="i-weui-add-outlined"
-          block
-          @click="openCreateMemo"
-        >
-          新建动态
-        </UButton>
-        <div class="text-sm text-gray-500 dark:text-gray-400">
-          共 <span class="font-semibold text-gray-900 dark:text-white">{{ total }}</span> 条动态
-        </div>
-      </div>
-    </div>
-
-    <!-- 表格视图（桌面端） -->
-    <div v-if="viewMode === 'table'" class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
-      <UTable
-        v-if="!loading && memos.length > 0"
-        :columns="columns"
-        :rows="memos"
-        :loading="loading"
-        class="w-full"
-        :ui="tableUi"
-      >
-        <template #id-data="{ row }">
-          <span class="text-sm font-mono font-medium text-gray-900 dark:text-gray-100">#{{ row.id }}</span>
-        </template>
-
-        <template #content-data="{ row }">
-          <div class="max-w-xs">
-            <NuxtLink
-              :to="'/memo/' + row.id"
-              target="_blank"
-              class="text-sm font-medium text-gray-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400 truncate block md-title"
-              v-html="renderMarkdownInline(getMemoTitle(row))"
-            />
-          </div>
-        </template>
-
-        <template #user-data="{ row }">
-          <div class="flex items-center space-x-2">
-            <UAvatar :src="row.user?.avatarUrl" size="xs" />
-            <span class="text-sm text-gray-700 dark:text-gray-300">{{ row.user?.nickname || row.user?.username || '未知' }}</span>
-          </div>
-        </template>
-
-        <template #showType-data="{ row }">
-          <span
-            class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium"
-            :class="row.showType === 1 ? 'bg-green-50 text-green-700 dark:bg-green-900/30 dark:text-green-400' : 'bg-yellow-50 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400'"
-          >
-            {{ row.showType === 1 ? '公开' : '私密' }}
-          </span>
-        </template>
-
-        <template #createdAt-data="{ row }">
-          <span class="text-sm text-gray-500 dark:text-gray-400 whitespace-nowrap">{{ $dayjs(row.createdAt).format('YYYY-MM-DD HH:mm') }}</span>
-        </template>
-
-        <template #actions-data="{ row }">
-          <div class="flex items-center justify-end space-x-1">
-            <UTooltip text="编辑动态">
-              <UButton color="primary" variant="ghost" size="xs" icon="i-weui-pencil-outlined" @click="openEditMemo(row.id)" />
-            </UTooltip>
-            <UTooltip :text="row.pinned ? '取消置顶' : '置顶'">
-              <UButton
-                color="amber"
-                variant="ghost"
-                size="xs"
-                :icon="row.pinned ? 'i-heroicons-arrow-down' : 'i-heroicons-arrow-up'"
-                @click="togglePin(row)"
-              />
-            </UTooltip>
-            <UTooltip text="删除动态">
-              <UButton color="red" variant="ghost" size="xs" icon="i-weui-delete-outlined" @click="confirmDelete(row)" />
-            </UTooltip>
-          </div>
-        </template>
-      </UTable>
-
-      <!-- 加载骨架 -->
       <div v-if="loading && memos.length === 0" class="p-4 space-y-3">
-        <USkeleton v-for="i in 8" :key="i" class="h-12 w-full" />
+        <USkeleton v-for="i in 6" :key="i" class="h-16 w-full" />
       </div>
 
-      <!-- 空状态 -->
-      <div v-if="!loading && memos.length === 0" class="py-16 text-center">
+      <div v-else-if="!loading && memos.length === 0" class="py-16 text-center">
         <UIcon name="i-solar-document-text-bold-duotone" class="w-12 h-12 mx-auto mb-3 text-gray-300 dark:text-gray-600" />
         <p class="text-gray-500 dark:text-gray-400">{{ state.contentContains ? '未找到匹配的动态' : '暂无动态数据' }}</p>
-        <UButton v-if="!state.contentContains" color="green" variant="ghost" size="sm" class="mt-3" @click="openCreateMemo">
+        <button
+          v-if="!state.contentContains"
+          class="mt-3 px-4 py-1.5 rounded-full bg-[#07C160] text-white text-sm hover:opacity-90 transition-opacity"
+          @click="openCreateMemo"
+        >
           发布第一条动态
-        </UButton>
+        </button>
       </div>
-    </div>
 
-    <!-- 卡片视图（移动端） -->
-    <div v-if="viewMode === 'card'" class="space-y-3">
-      <div
-        v-for="memo in memos"
-        :key="memo.id"
-        class="bg-white dark:bg-gray-800 rounded-xl p-4 shadow-sm border border-gray-100 dark:border-gray-700"
-      >
-        <div class="flex items-start space-x-3">
-          <UAvatar :src="memo.user?.avatarUrl" size="sm" class="flex-shrink-0 mt-0.5" />
-          <div class="min-w-0 flex-1">
-            <div class="flex items-center gap-2 mb-1">
+      <div v-else class="divide-y divide-black/5 dark:divide-white/10">
+        <div
+          v-for="memo in memos"
+          :key="memo.id"
+          class="flex items-start gap-3 px-4 py-3 hover:bg-[#F0F0F0] dark:hover:bg-white/5 transition-colors"
+        >
+          <UAvatar :src="memo.user?.avatarUrl" size="sm" class="shrink-0 mt-0.5" />
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
               <span class="text-sm font-semibold text-gray-900 dark:text-white">{{ memo.user?.nickname || memo.user?.username || '未知' }}</span>
               <span
-                class="inline-flex items-center px-1.5 py-0.5 rounded-full text-xs font-medium"
-                :class="memo.showType === 1 ? 'bg-green-50 text-green-700 dark:bg-green-900/30 dark:text-green-400' : 'bg-yellow-50 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400'"
+                class="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-medium"
+                :class="memo.showType === 1 ? 'bg-[#07C160]/10 text-[#07C160]' : 'bg-yellow-50 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400'"
               >
                 {{ memo.showType === 1 ? '公开' : '私密' }}
               </span>
-              <span v-if="memo.pinned" class="inline-flex items-center px-1.5 py-0.5 rounded-full text-xs font-medium bg-orange-50 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400">
+              <span v-if="memo.pinned" class="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-orange-50 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400">
                 置顶
               </span>
             </div>
             <NuxtLink
               :to="'/memo/' + memo.id"
               target="_blank"
-              class="text-sm font-medium text-gray-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400 mb-1 block md-title"
+              class="block mt-0.5 text-sm text-gray-700 dark:text-gray-300 hover:text-[#07C160] truncate md-title"
               v-html="renderMarkdownInline(getMemoTitle(memo))"
             />
-
-            <div class="flex items-center justify-between mt-1.5">
-              <div class="flex items-center space-x-3 text-xs text-gray-400">
-                <span>#{{ memo.id }}</span>
-                <span>{{ $dayjs(memo.createdAt).format('MM-DD HH:mm') }}</span>
-              </div>
-              <div class="flex items-center space-x-0.5">
-                <UTooltip text="编辑">
-                  <UButton color="primary" variant="ghost" size="2xs" icon="i-weui-pencil-outlined" @click="openEditMemo(memo.id)" />
-                </UTooltip>
-                <UTooltip :text="memo.pinned ? '取消置顶' : '置顶'">
-                  <UButton color="amber" variant="ghost" size="2xs" :icon="memo.pinned ? 'i-heroicons-arrow-down' : 'i-heroicons-arrow-up'" @click="togglePin(memo)" />
-                </UTooltip>
-                <UTooltip text="删除">
-                  <UButton color="red" variant="ghost" size="2xs" icon="i-weui-delete-outlined" @click="confirmDelete(memo)" />
-                </UTooltip>
-              </div>
+            <div class="flex items-center gap-2 mt-0.5 text-xs text-gray-400 dark:text-gray-500">
+              <span>#{{ memo.id }}</span>
+              <span>{{ $dayjs(memo.createdAt).format('YYYY-MM-DD HH:mm') }}</span>
             </div>
+          </div>
+          <div class="flex items-center gap-0.5 shrink-0 mt-0.5">
+            <UTooltip text="编辑动态">
+              <UButton color="primary" variant="ghost" size="xs" icon="i-weui-pencil-outlined" @click="openEditMemo(memo.id)" />
+            </UTooltip>
+            <UTooltip :text="memo.pinned ? '取消置顶' : '置顶'">
+              <UButton
+                color="amber"
+                variant="ghost"
+                size="xs"
+                :icon="memo.pinned ? 'i-heroicons-arrow-down' : 'i-heroicons-arrow-up'"
+                @click="togglePin(memo)"
+              />
+            </UTooltip>
+            <UTooltip text="删除动态">
+              <UButton color="red" variant="ghost" size="xs" icon="i-weui-delete-outlined" @click="confirmDelete(memo)" />
+            </UTooltip>
           </div>
         </div>
       </div>
-
-      <div v-if="loading && memos.length === 0" class="space-y-3">
-        <USkeleton v-for="i in 5" :key="i" class="h-28 w-full" />
-      </div>
-
-      <div v-if="!loading && memos.length === 0" class="py-16 text-center">
-        <UIcon name="i-solar-document-text-bold-duotone" class="w-12 h-12 mx-auto mb-3 text-gray-300 dark:text-gray-600" />
-        <p class="text-gray-500 dark:text-gray-400">{{ state.contentContains ? '未找到匹配的动态' : '暂无动态数据' }}</p>
-      </div>
     </div>
 
-    <!-- 加载更多 -->
-    <div v-if="hasNext && memos.length > 0" class="text-center py-4">
+    <div v-if="hasNext && memos.length > 0" class="text-center py-2">
       <UButton :loading="loadingMore" variant="ghost" size="sm" @click="loadMore">
         加载更多
       </UButton>
     </div>
-    <div v-else-if="!loading && memos.length > 0" class="text-center py-4 text-xs text-gray-400">
+    <div v-else-if="!loading && memos.length > 0" class="text-center py-2 text-xs text-gray-400">
       已经到底啦
     </div>
 
-    <!-- MemoEdit Slideover（新建/编辑） -->
     <USlideover
       v-model="showMemoEditSlideover"
       :ui="{
@@ -257,12 +130,11 @@
       </div>
     </USlideover>
 
-    <!-- 删除确认弹窗 -->
     <UModal v-model="showDeleteModal">
       <div class="p-6 sm:p-8">
         <div class="flex items-center space-x-4 pb-6 mb-6 border-b border-gray-100 dark:border-gray-800">
           <div class="w-12 h-12 rounded-full bg-red-50 dark:bg-red-900/20 flex items-center justify-center flex-shrink-0">
-            <UIcon name="i-heroicons-trash" class="w-6 h-6 text-red-500 dark:text-red-400" />
+            <UIcon name="i-weui-delete-outlined" class="w-6 h-6 text-red-500 dark:text-red-400" />
           </div>
           <div>
             <h3 class="text-lg font-semibold text-gray-900 dark:text-white">删除动态</h3>
@@ -312,32 +184,10 @@ import { useMyFetch, renderMarkdownInline } from '~/utils'
 import { toast } from 'vue-sonner'
 import MemoEdit from '~/components/MemoEdit.vue'
 
-definePageMeta({
-  layout: 'admin',
-})
-
 interface MemoListResponse {
   list: MemoVO[]
   total: number
   hasNext: boolean
-}
-
-const columns = [
-  { key: 'id', label: 'ID', class: 'w-16' },
-  { key: 'content', label: '标题', class: 'min-w-[200px]' },
-  { key: 'user', label: '发布者', class: 'w-32' },
-  { key: 'showType', label: '可见性', class: 'w-20' },
-  { key: 'createdAt', label: '时间', class: 'w-32' },
-  { key: 'actions', label: '操作', class: 'w-32 text-right' },
-]
-
-const tableUi = {
-  base: 'divide-y divide-gray-200 dark:divide-gray-700',
-  thead: 'bg-gray-50 dark:bg-gray-800/50',
-  tbody: 'divide-y divide-gray-200 dark:divide-gray-700',
-  tr: { base: 'hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors' },
-  th: { base: 'px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider' },
-  td: { base: 'px-4 py-3' },
 }
 
 const memos = ref<MemoVO[]>([])
@@ -345,8 +195,6 @@ const loading = ref(false)
 const loadingMore = ref(false)
 const hasNext = ref(false)
 const total = ref(0)
-const isMobile = ref(false)
-const viewMode = computed(() => isMobile.value ? 'card' : 'table')
 
 const showMemoEditSlideover = ref(false)
 const editingMemoId = ref<number | undefined>(undefined)
@@ -358,11 +206,18 @@ const state = reactive({
   page: 1,
   size: 15,
   contentContains: '',
+  showType: -1,
 })
 
-const checkMobile = () => {
-  isMobile.value = window.innerWidth < 768
-}
+const showTypeOptions = [
+  { label: '全部', value: -1 },
+  { label: '公开', value: 1 },
+  { label: '私密', value: 0 },
+]
+
+watch(() => state.showType, () => {
+  loadMemos()
+})
 
 // 生成动态标题，参考 feed 处理逻辑
 const getMemoTitle = (memo: MemoVO) => {
@@ -378,7 +233,6 @@ const getMemoTitle = (memo: MemoVO) => {
   } else {
     title = `Memo #${memo.id}`
   }
-  // 标签前缀
   if (memo.tags) {
     const tags = parseTagsDisplay(memo.tags)
     if (tags.length > 0) {
@@ -389,7 +243,6 @@ const getMemoTitle = (memo: MemoVO) => {
   return title
 }
 
-// 解析标签字符串用于显示
 const parseTagsDisplay = (tagsStr?: string) => {
   if (!tagsStr) return []
   const len = tagsStr.length
@@ -410,6 +263,9 @@ const loadMemos = async () => {
     if (state.contentContains) {
       params.contentContains = state.contentContains
     }
+    if (state.showType >= 0) {
+      params.showType = state.showType
+    }
 
     const res = await useMyFetch<MemoListResponse>('/memo/list', params)
     if (res) {
@@ -422,14 +278,6 @@ const loadMemos = async () => {
   }
 }
 
-const handleSearch = () => loadMemos()
-const debouncedSearch = useDebounceFn(handleSearch, 300)
-
-const clearSearch = () => {
-  state.contentContains = ''
-  loadMemos()
-}
-
 const loadMore = async () => {
   if (loadingMore.value) return
   loadingMore.value = true
@@ -440,6 +288,7 @@ const loadMore = async () => {
       size: state.size,
     }
     if (state.contentContains) params.contentContains = state.contentContains
+    if (state.showType >= 0) params.showType = state.showType
 
     const res = await useMyFetch<MemoListResponse>('/memo/list', params)
     if (res) {
@@ -451,25 +300,21 @@ const loadMore = async () => {
   }
 }
 
-// 新建动态
 const openCreateMemo = () => {
   editingMemoId.value = undefined
   showMemoEditSlideover.value = true
 }
 
-// 编辑动态
 const openEditMemo = (id: number) => {
   editingMemoId.value = id
   showMemoEditSlideover.value = true
 }
 
-// 编辑/新建成功回调
 const handleMemoEditSuccess = () => {
   showMemoEditSlideover.value = false
   loadMemos()
 }
 
-// 置顶/取消置顶
 const togglePin = async (memo: MemoVO) => {
   try {
     await useMyFetch(`/memo/setPinned?id=${memo.id}`, null, 'POST')
@@ -480,7 +325,6 @@ const togglePin = async (memo: MemoVO) => {
   }
 }
 
-// 删除动态
 const confirmDelete = (memo: MemoVO) => {
   deleteTarget.value = memo
   showDeleteModal.value = true
@@ -502,13 +346,7 @@ const doDelete = async () => {
 }
 
 onMounted(() => {
-  checkMobile()
-  window.addEventListener('resize', checkMobile)
   loadMemos()
-})
-
-onUnmounted(() => {
-  window.removeEventListener('resize', checkMobile)
 })
 </script>
 

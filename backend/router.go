@@ -19,6 +19,7 @@ func setupRouter(injector do.Injector) {
 	tagHandler := handler.NewTagHandler(injector)
 	feedHandler := handler.NewFeedHandler(injector)
 	messageHandler := handler.NewMessageHandler(injector)
+	pageHandler := handler.NewPageHandler(injector)
 	e := do.MustInvoke[*echo.Echo](injector)
 	cfg := do.MustInvoke[*vo.AppConfig](injector)
 
@@ -31,6 +32,7 @@ func setupRouter(injector do.Injector) {
 			return next(c)
 		}
 	})
+	apiGroup.Use(middleware.BodyLimit("200M"))
 
 	userGroup := apiGroup.Group("/user")
 	userGroup.POST("/login", userHandler.Login)
@@ -43,7 +45,6 @@ func setupRouter(injector do.Injector) {
 	userGroup.POST("/list", userHandler.UserList)
 	userGroup.POST("/loginLog/list", userHandler.LoginLogList)
 	userGroup.POST("/loginLog/clear", userHandler.ClearLoginLog)
-	userGroup.POST("/:id", userHandler.GetUser)
 	userGroup.POST("/update", userHandler.UpdateUser)
 	userGroup.POST("/:id", userHandler.DeleteUser)
 
@@ -62,6 +63,9 @@ func setupRouter(injector do.Injector) {
 	commentGroup.POST("/add", commentHandler.AddComment)
 	commentGroup.POST("/remove", commentHandler.RemoveComment)
 	commentGroup.POST("/list", commentHandler.ListComments)
+	commentGroup.POST("/pageList", commentHandler.ListPageComments)
+	commentGroup.POST("/feature", commentHandler.FeatureComment)
+	commentGroup.POST("/update", commentHandler.UpdateComment)
 
 	likeGroup := apiGroup.Group("/like")
 	likeGroup.POST("/add", likeHandler.AddLike)
@@ -76,6 +80,8 @@ func setupRouter(injector do.Injector) {
 
 	tagGroup := apiGroup.Group("/tag")
 	tagGroup.POST("/list", tagHandler.List)
+	tagGroup.POST("/rename", tagHandler.RenameTag)
+	tagGroup.POST("/delete", tagHandler.DeleteTag)
 
 	fileGroup := apiGroup.Group("/file")
 	fileGroup.POST("/exist", fileHandler.Exist)
@@ -117,6 +123,20 @@ func setupRouter(injector do.Injector) {
 	messageGroup.POST("/read-all", messageHandler.MarkAllMessagesAsRead)
 	messageGroup.DELETE("/delete", messageHandler.DeleteMessage)
 	messageGroup.DELETE("/delete-all", messageHandler.DeleteAllMessages)
+
+	pageGroup := apiGroup.Group("/page")
+	pageGroup.POST("/list", pageHandler.ListPublicPages)
+	pageGroup.POST("/adminList", pageHandler.ListPages)
+	pageGroup.POST("/get", pageHandler.GetPage)
+	pageGroup.POST("/getDetail", pageHandler.GetPageDetail)
+	pageGroup.POST("/save", pageHandler.SavePage)
+	pageGroup.POST("/delete", pageHandler.DeletePage)
+
+	projectHandler := handler.NewProjectHandler(injector)
+	projectGroup := apiGroup.Group("/project")
+	projectGroup.POST("/list", projectHandler.ListProjects)
+	projectGroup.POST("/save", projectHandler.SaveProject)
+	projectGroup.POST("/delete", projectHandler.DeleteProject)
 
 	if cfg.EnableSwagger {
 		e.GET("/swagger/*", echoSwagger.WrapHandler)

@@ -107,14 +107,7 @@ const location = computed(() =>
   (item.value.location || "").replaceAll(" ", " · ")
 );
 
-const extJSON = computed(() => {
-  try {
-    return JSON.parse(item.value.ext || "{}") as ExtDTO;
-  } catch (error) {
-    console.error("解析 ext 字段时出错:", error);
-    return {} as ExtDTO;
-  }
-});
+const extJSON = computed(() => parseExtJSON<ExtDTO>(item.value.ext));
 
 const content = computed(() => {
   if (item.value.content && item.value.content.length > 0) {

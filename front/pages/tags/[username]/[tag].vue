@@ -23,6 +23,15 @@ const route = useRoute()
 const username = route.params.username
 const tag = route.params.tag
 const user = ref<UserVO>()
+const tagPageUserId = useState<number>('tagPageUserId', () => 0)
+
+watch(user, (val) => {
+  tagPageUserId.value = val?.id || 0
+}, { immediate: true })
+
+onUnmounted(() => {
+  tagPageUserId.value = 0
+})
 
 onMounted(async ()=>{
   user.value = await useMyFetch<UserVO>('/user/profile/' + username)
@@ -67,11 +76,11 @@ const loadMore = async () => {
   hasNext.value = res.hasNext
 }
 
-memoReloadEvent.on(async () => {
+const offReload = memoReloadEvent.on(async () => {
   await reload()
 })
 
-memoChangedEvent.on(async (id: number) => {
+const offChanged = memoChangedEvent.on(async (id: number) => {
   const res = await useMyFetch<MemoVO>('/memo/get?latest=1&id=' + id)
   if (memos.value && memos.value.length > 0) {
     const index = memos.value.findIndex(r => r.id === id)
@@ -79,6 +88,11 @@ memoChangedEvent.on(async (id: number) => {
       memos.value[index] = res
     }
   }
+})
+
+onUnmounted(() => {
+  offReload()
+  offChanged()
 })
 </script>
 

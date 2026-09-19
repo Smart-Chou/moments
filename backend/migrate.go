@@ -60,6 +60,18 @@ func getMigrations(log zerolog.Logger) []*gormigrate.Migration {
 				return migrateInitStatFromMemo(tx, log)
 			},
 		},
+		{
+			ID: "20250707",
+			Migrate: func(tx *gorm.DB) error {
+				return migrateProjectsToOwnTable(tx, log)
+			},
+		},
+		{
+			ID: "20250715",
+			Migrate: func(tx *gorm.DB) error {
+				return migrateMessageFromEmail(tx, log)
+			},
+		},
 	}
 }
 
@@ -530,5 +542,107 @@ func migrateInitStatFromMemo(tx *gorm.DB, log zerolog.Logger) error {
 	}
 
 	log.Info().Msgf("迁移 Memo 表的 viewCount 到 Stat 表完成，成功迁移 %d 天的数据", successCount)
+	return nil
+}
+
+func migrateProjectsToOwnTable(tx *gorm.DB, log zerolog.Logger) error {
+	var count int64
+	tx.Model(&db.Project{}).Count(&count)
+	if count > 0 {
+		log.Info().Msg("Project 表已有数据，跳过项目迁移")
+		return nil
+	}
+
+	var pages []db.Page
+	if err := tx.Where("ext != ''").Find(&pages).Error; err != nil {
+		log.Error().Msgf("查询页面失败: %v", err)
+		return err
+	}
+
+	migrated := 0
+	for _, page := range pages {
+		if page.Ext == "" {
+			continue
+		}
+		var ext map[string]any
+		if err := json.Unmarshal([]byte(page.Ext), &ext); err != nil {
+			log.Warn().Msgf("页面 id:%d ext 不是标准 JSON: %s", page.Id, page.Ext)
+			continue
+		}
+		projects, ok := ext["projects"].([]any)
+		if !ok || len(projects) == 0 {
+			continue
+		}
+
+		for i, p := range projects {
+			projectMap, ok := p.(map[string]any)
+			if !ok {
+				continue
+			}
+			name, _ := projectMap["name"].(string)
+			if name == "" {
+				continue
+			}
+			url, _ := projectMap["url"].(string)
+			coverUrl, _ := projectMap["coverUrl"].(string)
+			description, _ := projectMap["description"].(string)
+			now := time.Now()
+			project := db.Project{
+				Name:        name,
+				Url:         url,
+				CoverUrl:    coverUrl,
+				Description: description,
+				SortOrder:   int32(i),
+				CreatedAt:   &now,
+				UpdatedAt:   &now,
+			}
+			if err := tx.Create(&project).Error; err != nil {
+				log.Error().Msgf("迁移项目失败: %v", err)
+				continue
+			}
+			migrated++
+		}
+
+		ext["projects"] = []any{}
+		newExt, _ := json.Marshal(ext)
+		page.Ext = string(newExt)
+		if err := tx.Save(&page).Error; err != nil {
+			log.Error().Msgf("清空页面 projects 失败: %v", err)
+		}
+	}
+
+	log.Info().Msgf("项目迁移完成，共迁移 %d 条", migrated)
+	return nil
+}
+
+func migrateMessageFromEmail(tx *gorm.DB, log zerolog.Logger) error {
+	// 添加 from_email 列（如果不存在）
+	if !tx.Migrator().HasColumn(&db.Message{}, "from_email") {
+		log.Info().Msg("开始为 Message 表添加 from_email 列...")
+		if err := tx.Migrator().AddColumn(&db.Message{}, "from_email"); err != nil {
+			log.Error().Msgf("添加 from_email 列失败: %v", err)
+			return err
+		}
+		log.Info().Msg("成功为 Message 表添加 from_email 列")
+	}
+
+	// 从已有的评论记录中回填访客邮箱
+	var messages []db.Message
+	if err := tx.Where("from_guest_id != '' AND (from_email IS NULL OR from_email = '')").Find(&messages).Error; err != nil {
+		log.Error().Msgf("查询需要回填邮箱的消息失败: %v", err)
+		return err
+	}
+
+	for _, msg := range messages {
+		var comment db.Comment
+		if err := tx.Where("guestId = ? AND email != ''", msg.FromGuestId).Order("createdAt DESC").First(&comment).Error; err != nil {
+			continue
+		}
+		if err := tx.Model(&db.Message{}).Where("id = ?", msg.Id).Update("from_email", comment.Email).Error; err != nil {
+			log.Error().Msgf("回填消息 %d 的邮箱失败: %v", msg.Id, err)
+		}
+	}
+
+	log.Info().Msg("消息邮箱回填完成")
 	return nil
 }

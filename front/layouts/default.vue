@@ -1,416 +1,477 @@
 <template>
-  <div class="relative">
-    <!-- PC端布局：主内容区 + 侧边栏 -->
-    <div class="hidden md:flex justify-center items-start min-h-screen">
-      <!-- 主内容区 -->
+  <div class="relative min-h-screen dark:bg-neutral-900">
+    <!-- 专注模式提示 -->
+    <Transition name="fade">
       <div
-        class="w-[567px] mx-auto h-full shadow-2xl dark:bg-neutral-900"
+        v-if="focusMode && showFocusTip"
+        class="fixed top-4 left-1/2 -translate-x-1/2 z-[100] px-4 py-2 rounded-full bg-gray-900/80 text-white text-sm backdrop-blur-sm shadow-lg"
       >
-        <slot />
-        <Footer />
+        您已进入专注模式，按ESC退出
       </div>
-      
-      <!-- 右侧导航栏 -->
-      <aside
-        v-if="!sysConfig?.enableHorizontalNav && !isMemoDetail"
-        class="hidden md:flex fixed right-3 top-1/2 -translate-y-1/2 flex-col items-center gap-1.5 py-3 px-1.5 rounded-full bg-white/80 dark:bg-neutral-800/90 backdrop-blur-xl border border-gray-200/60 dark:border-gray-700/60 shadow-xl shadow-gray-300/20 dark:shadow-black/30 transition-all duration-500 hover:shadow-2xl hover:shadow-gray-300/30 dark:hover:shadow-black/40 z-30"
+    </Transition>
+
+    <!-- 统一布局容器：PC 三栏 / 专注模式 / 移动端 -->
+    <div class="min-h-screen md:flex md:justify-center" :class="focusMode ? '' : 'md:pt-6'">
+      <div
+        class="w-full min-h-screen bg-white dark:bg-neutral-900 md:shrink-0 md:overflow-clip md:shadow-2xl dark:md:shadow-black/40"
+        :class="focusMode ? 'md:w-content-focus' : 'md:w-window md:rounded-t-md'"
       >
-        <!-- Navigation Items -->
-        <nav class="flex flex-col gap-1">
-          <!-- 动态 -->
-          <button
-            @click="handleHomeClick"
-            :class="[
-              'group relative w-9 h-9 flex items-center justify-center rounded-full transition-all duration-300',
-              isActive('/') ? 'bg-[#07C160]/10 dark:bg-[#07C160]/20' : 'hover:bg-gray-100 dark:hover:bg-gray-700/50'
-            ]"
-          >
-            <UIcon
-              :name="isActive('/') ? 'i-weui-home-filled' : 'i-weui-home-outlined'"
-              :class="[
-                'w-5 h-5 transition-all duration-300',
-                isActive('/') ? 'text-[#07C160] dark:text-[#07C160] scale-110' : 'text-gray-600 dark:text-gray-400 group-hover:text-gray-900 dark:group-hover:text-white'
-              ]"
-            />
-            <!-- Active indicator -->
-            <div
-              v-if="isActive('/')"
-              class="absolute -right-0.5 top-1/2 -translate-y-1/2 bg-[#07C160] rounded-full"
-            ></div>
-            <!-- Tooltip -->
-            <div class="absolute right-full mr-2.5 px-2 py-1 rounded-full bg-gray-900/90 dark:bg-gray-700/90 text-white text-xs whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none">
-              动态
-            </div>
-          </button>
-
-          <!-- 友链 -->
-          <NuxtLink
-            to="/friend"
-            :class="[
-              'group relative w-9 h-9 flex items-center justify-center rounded-full transition-all duration-300 block',
-              isActive('/friend') ? 'bg-[#07C160]/10 dark:bg-[#07C160]/20' : 'hover:bg-gray-100 dark:hover:bg-gray-700/50'
-            ]"
-          >
-            <UIcon
-              :name="isActive('/friend') ? 'i-weui-contacts-filled' : 'i-weui-contacts-outlined'"
-              :class="[
-                'w-5 h-5 transition-all duration-300',
-                isActive('/friend') ? 'text-[#07C160] dark:text-[#07C160] scale-110' : 'text-gray-600 dark:text-gray-400 group-hover:text-gray-900 dark:group-hover:text-white'
-              ]"
-            />
-            <div
-              v-if="isActive('/friend')"
-              class="absolute -right-0.5 top-1/2 -translate-y-1/2 bg-[#07C160] rounded-full"
-            ></div>
-            <div class="absolute right-full mr-2.5 px-2 py-1 rounded-full bg-gray-900/90 dark:bg-gray-700/90 text-white text-xs whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none">
-              友链
-            </div>
-          </NuxtLink>
-
-          <!-- 搜索 -->
-          <button
-            @click="openSearchDrawer"
-            class="group relative w-9 h-9 flex items-center justify-center rounded-full hover:bg-gray-100 dark:hover:bg-gray-700/50 transition-all duration-300"
-          >
-            <UIcon
-              name="i-heroicons-magnifying-glass"
-              class="w-5 h-5 text-gray-600 dark:text-gray-400 group-hover:text-gray-900 dark:group-hover:text-white transition-all duration-300"
-            />
-            <div class="absolute right-full mr-2.5 px-2 py-1 rounded-full bg-gray-900/90 dark:bg-gray-700/90 text-white text-xs whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none">
-              搜索
-            </div>
-          </button>
-
-          <!-- 我的 -->
-          <template v-if="global.userinfo.token">
-            <NuxtLink
-              to="/user/settings"
-              :class="[
-                'group relative w-9 h-9 flex items-center justify-center rounded-full transition-all duration-300 block',
-                isActive('/user/settings') ? 'bg-[#07C160]/10 dark:bg-[#07C160]/20' : 'hover:bg-gray-100 dark:hover:bg-gray-700/50'
-              ]"
-            >
-              <UIcon
-                :name="isActive('/user/settings') ? 'i-weui-me-filled' : 'i-weui-me-outlined'"
-                :class="[
-                  'w-5 h-5 transition-all duration-300',
-                  isActive('/user/settings') ? 'text-[#07C160] dark:text-[#07C160] scale-110' : 'text-gray-600 dark:text-gray-400 group-hover:text-gray-900 dark:group-hover:text-white'
-                ]"
-              />
-              <div
-                v-if="isActive('/user/settings')"
-                class="absolute -right-0.5 top-1/2 -translate-y-1/2 bg-[#07C160] rounded-full"
-              ></div>
-              <div class="absolute right-full mr-2.5 px-2 py-1 rounded-full bg-gray-900/90 dark:bg-gray-700/90 text-white text-xs whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none">
-                我的
-              </div>
-            </NuxtLink>
-          </template>
-          <template v-else>
+        <!-- 顶部标题栏：横跨三栏，仅 PC 非专注模式显示 -->
+        <div
+          v-show="!focusMode"
+          class="sticky top-0 z-10 h-8 bg-[#DBDBDB] dark:bg-neutral-800 backdrop-blur-md hidden md:flex items-center justify-end px-3 shrink-0"
+        >
+          <div class="flex items-center">
             <button
-              @click="handleUserClick"
-              class="group relative w-9 h-9 flex items-center justify-center rounded-full hover:bg-gray-100 dark:hover:bg-gray-700/50 transition-all duration-300"
+              v-if="showBackToTop"
+              @click="scrollToTop"
+              class="w-8 h-8 flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
+              title="返回顶部"
             >
-              <UIcon
-                name="i-weui-me-outlined"
-                class="w-5 h-5 text-gray-600 dark:text-gray-400 group-hover:text-gray-900 dark:group-hover:text-white transition-all duration-300"
-              />
-              <div class="absolute right-full mr-2.5 px-2 py-1 rounded-full bg-gray-900/90 dark:bg-gray-700/90 text-white text-xs whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none">
-                登录
-              </div>
+              <UIcon name="i-lets-icons-expand-top-stop" class="w-4 h-4 text-gray-700 dark:text-gray-300" />
             </button>
-          </template>
-        </nav>
-
-        <!-- Divider -->
-        <div class="w-5 h-px bg-gradient-to-r from-transparent via-gray-300 dark:via-gray-600 to-transparent my-0.5"></div>
-
-        <!-- Bottom Actions -->
-        <div class="flex flex-col gap-1">
-          <!-- 主题切换 -->
-          <button
-            @click="toggleMode"
-            class="group relative w-9 h-9 flex items-center justify-center rounded-full hover:bg-gray-100 dark:hover:bg-gray-700/50 transition-all duration-300"
-          >
-            <UIcon
-              v-if="mode.preference === 'light'"
-              name="i-carbon-sun"
-              class="w-5 h-5 text-gray-600 dark:text-gray-400 group-hover:text-gray-900 dark:group-hover:text-white transition-all duration-300"
-            />
-            <UIcon
-              v-else-if="mode.preference === 'dark'"
-              name="i-carbon-moon"
-              class="w-5 h-5 text-gray-600 dark:text-gray-400 group-hover:text-gray-900 dark:group-hover:text-white transition-all duration-300"
-            />
-            <UIcon
-              v-else
-              name="i-weui-display-outlined"
-              class="w-5 h-5 text-gray-600 dark:text-gray-400 group-hover:text-gray-900 dark:group-hover:text-white transition-all duration-300"
-            />
-            <div class="absolute right-full mr-2.5 px-2 py-1 rounded-full bg-gray-900/90 dark:bg-gray-700/90 text-white text-xs whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none">
-              {{ modeText }}
-            </div>
-          </button>
-
-          <!-- 返回顶部 -->
-          <button
-            v-if="showBackToTop"
-            @click="scrollToTop"
-            class="group relative w-9 h-9 flex items-center justify-center rounded-full hover:bg-gray-100 dark:hover:bg-gray-700/50 transition-all duration-300"
-          >
-            <UIcon
-              name="i-lets-icons-expand-top-stop"
-              class="w-5 h-5 text-gray-600 dark:text-gray-400 group-hover:text-gray-900 dark:group-hover:text-white transition-all duration-300"
-            />
-            <div class="absolute right-full mr-2.5 px-2 py-1 rounded-full bg-gray-900/90 dark:bg-gray-700/90 text-white text-xs whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none">
-              返回顶部
-            </div>
-          </button>
-        </div>
-      </aside>
-
-      <!-- 底部横向导航栏 -->
-      <aside
-        v-if="sysConfig?.enableHorizontalNav && !isMemoDetail"
-        class="hidden md:flex fixed bottom-6 left-1/2 -translate-x-1/2 flex-row items-center gap-1.5 py-2 px-3 rounded-full bg-white/80 dark:bg-neutral-800/90 backdrop-blur-xl border border-gray-200/60 dark:border-gray-700/60 shadow-xl shadow-gray-300/20 dark:shadow-black/30 transition-all duration-500 hover:shadow-2xl hover:shadow-gray-300/30 dark:hover:shadow-black/40 z-30"
-      >
-        <!-- Navigation Items -->
-        <nav class="flex flex-row gap-1">
-          <!-- 动态 -->
-          <button
-            @click="handleHomeClick"
-            :class="[
-              'group relative w-9 h-9 flex items-center justify-center rounded-full transition-all duration-300',
-              isActive('/') ? 'bg-[#07C160]/10 dark:bg-[#07C160]/20' : 'hover:bg-gray-100 dark:hover:bg-gray-700/50'
-            ]"
-          >
-            <UIcon
-              :name="isActive('/') ? 'i-weui-home-filled' : 'i-weui-home-outlined'"
-              :class="[
-                'w-5 h-5 transition-all duration-300',
-                isActive('/') ? 'text-[#07C160] dark:text-[#07C160] scale-110' : 'text-gray-600 dark:text-gray-400 group-hover:text-gray-900 dark:group-hover:text-white'
-              ]"
-            />
-            <!-- Active indicator -->
-            <div
-              v-if="isActive('/')"
-              class="absolute -top-0.5 left-1/2 -translate-x-1/2 bg-[#07C160] rounded-full"
-            ></div>
-            <!-- Tooltip -->
-            <div class="absolute bottom-full mb-2 left-1/2 -translate-x-1/2 px-2 py-1 rounded-full bg-gray-900/90 dark:bg-gray-700/90 text-white text-xs whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none">
-              动态
-            </div>
-          </button>
-
-          <!-- 友链 -->
-          <NuxtLink
-            to="/friend"
-            :class="[
-              'group relative w-9 h-9 flex items-center justify-center rounded-full transition-all duration-300 block',
-              isActive('/friend') ? 'bg-[#07C160]/10 dark:bg-[#07C160]/20' : 'hover:bg-gray-100 dark:hover:bg-gray-700/50'
-            ]"
-          >
-            <UIcon
-              :name="isActive('/friend') ? 'i-weui-contacts-filled' : 'i-weui-contacts-outlined'"
-              :class="[
-                'w-5 h-5 transition-all duration-300',
-                isActive('/friend') ? 'text-[#07C160] dark:text-[#07C160] scale-110' : 'text-gray-600 dark:text-gray-400 group-hover:text-gray-900 dark:group-hover:text-white'
-              ]"
-            />
-            <div
-              v-if="isActive('/friend')"
-              class="absolute -top-0.5 left-1/2 -translate-x-1/2 bg-[#07C160] rounded-full"
-            ></div>
-            <div class="absolute bottom-full mb-2 left-1/2 -translate-x-1/2 px-2 py-1 rounded-full bg-gray-900/90 dark:bg-gray-700/90 text-white text-xs whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none">
-              友链
-            </div>
-          </NuxtLink>
-
-          <!-- 搜索 -->
-          <button
-            @click="openSearchDrawer"
-            class="group relative w-9 h-9 flex items-center justify-center rounded-full hover:bg-gray-100 dark:hover:bg-gray-700/50 transition-all duration-300"
-          >
-            <UIcon
-              name="i-heroicons-magnifying-glass"
-              class="w-5 h-5 text-gray-600 dark:text-gray-400 group-hover:text-gray-900 dark:group-hover:text-white transition-all duration-300"
-            />
-            <div class="absolute bottom-full mb-2 left-1/2 -translate-x-1/2 px-2 py-1 rounded-full bg-gray-900/90 dark:bg-gray-700/90 text-white text-xs whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none">
-              搜索
-            </div>
-          </button>
-
-          <!-- 我的 -->
-          <template v-if="global.userinfo.token">
-            <NuxtLink
-              to="/user/settings"
-              :class="[
-                'group relative w-9 h-9 flex items-center justify-center rounded-full transition-all duration-300 block',
-                isActive('/user/settings') ? 'bg-[#07C160]/10 dark:bg-[#07C160]/20' : 'hover:bg-gray-100 dark:hover:bg-gray-700/50'
-              ]"
-            >
-              <UIcon
-                :name="isActive('/user/settings') ? 'i-weui-me-filled' : 'i-weui-me-outlined'"
-                :class="[
-                  'w-5 h-5 transition-all duration-300',
-                  isActive('/user/settings') ? 'text-[#07C160] dark:text-[#07C160] scale-110' : 'text-gray-600 dark:text-gray-400 group-hover:text-gray-900 dark:group-hover:text-white'
-                ]"
-              />
-              <div
-                v-if="isActive('/user/settings')"
-                class="absolute -top-0.5 left-1/2 -translate-x-1/2 bg-[#07C160] rounded-full"
-              ></div>
-              <div class="absolute bottom-full mb-2 left-1/2 -translate-x-1/2 px-2 py-1 rounded-full bg-gray-900/90 dark:bg-gray-700/90 text-white text-xs whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none">
-                我的
-              </div>
-            </NuxtLink>
-          </template>
-          <template v-else>
             <button
-              @click="handleUserClick"
-              class="group relative w-9 h-9 flex items-center justify-center rounded-full hover:bg-gray-100 dark:hover:bg-gray-700/50 transition-all duration-300"
+              @click="toggleFocus"
+              class="w-8 h-8 flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
+              title="专注模式"
             >
-              <UIcon
-                name="i-weui-me-outlined"
-                class="w-5 h-5 text-gray-600 dark:text-gray-400 group-hover:text-gray-900 dark:group-hover:text-white transition-all duration-300"
-              />
-              <div class="absolute bottom-full mb-2 left-1/2 -translate-x-1/2 px-2 py-1 rounded-full bg-gray-900/90 dark:bg-gray-700/90 text-white text-xs whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none">
-                登录
-              </div>
+              <UIcon name="i-carbon-screen" class="w-4 h-4 text-gray-700 dark:text-gray-300" />
             </button>
-          </template>
-        </nav>
-
-        <!-- Divider -->
-        <div class="w-px h-5 bg-gradient-to-b from-transparent via-gray-300 dark:via-gray-600 to-transparent mx-0.5"></div>
-
-        <!-- Bottom Actions -->
-        <div class="flex flex-row gap-1">
-          <!-- 主题切换 -->
-          <button
-            @click="toggleMode"
-            class="group relative w-9 h-9 flex items-center justify-center rounded-full hover:bg-gray-100 dark:hover:bg-gray-700/50 transition-all duration-300"
-          >
-            <UIcon
-              v-if="mode.preference === 'light'"
-              name="i-carbon-sun"
-              class="w-5 h-5 text-gray-600 dark:text-gray-400 group-hover:text-gray-900 dark:group-hover:text-white transition-all duration-300"
-            />
-            <UIcon
-              v-else-if="mode.preference === 'dark'"
-              name="i-carbon-moon"
-              class="w-5 h-5 text-gray-600 dark:text-gray-400 group-hover:text-gray-900 dark:group-hover:text-white transition-all duration-300"
-            />
-            <UIcon
-              v-else
-              name="i-weui-display-outlined"
-              class="w-5 h-5 text-gray-600 dark:text-gray-400 group-hover:text-gray-900 dark:group-hover:text-white transition-all duration-300"
-            />
-            <div class="absolute bottom-full mb-2 left-1/2 -translate-x-1/2 px-2 py-1 rounded-full bg-gray-900/90 dark:bg-gray-700/90 text-white text-xs whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none">
-              {{ modeText }}
-            </div>
-          </button>
-
-          <!-- 返回顶部 -->
-          <button
-            v-if="showBackToTop"
-            @click="scrollToTop"
-            class="group relative w-9 h-9 flex items-center justify-center rounded-full hover:bg-gray-100 dark:hover:bg-gray-700/50 transition-all duration-300"
-          >
-            <UIcon
-              name="i-lets-icons-expand-top-stop"
-              class="w-5 h-5 text-gray-600 dark:text-gray-400 group-hover:text-gray-900 dark:group-hover:text-white transition-all duration-300"
-            />
-            <div class="absolute bottom-full mb-2 left-1/2 -translate-x-1/2 px-2 py-1 rounded-full bg-gray-900/90 dark:bg-gray-700/90 text-white text-xs whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none">
-              返回顶部
-            </div>
-          </button>
+            <button
+              @click="goHome"
+              class="w-8 h-8 flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
+              title="返回首页"
+            >
+              <UIcon name="i-carbon-close" class="w-4 h-4 text-gray-700 dark:text-gray-300" />
+            </button>
+          </div>
         </div>
-      </aside>
+
+        <!-- 三栏 -->
+        <div class="flex items-start">
+          <!-- 左栏：图标导航 -->
+          <aside
+            v-show="!focusMode"
+            class="hidden md:block w-sidebar flex-shrink-0 self-start sticky top-8 h-[calc(100vh-2rem)] bg-[#DBDBDB] dark:bg-neutral-800 backdrop-blur-md z-20"
+          >
+            <div class="h-full flex flex-col items-center pt-5 pb-5">
+              <!-- 站长头像 -->
+              <button
+                @click="goHome"
+                class="w-10 h-10 rounded overflow-hidden mb-6 hover:opacity-90 transition-opacity focus:outline-none"
+                @mouseenter="showAvatarTip"
+                @mouseleave="hideTip"
+              >
+                <img
+                  :src="currentUser?.avatarUrl || '/avatar.webp'"
+                  class="w-full h-full object-cover"
+                  alt="avatar"
+                />
+              </button>
+
+              <!-- 主导航 -->
+              <nav class="flex flex-col gap-2 items-center flex-1 justify-start pt-2">
+                <button
+                  v-for="item in mainNav"
+                  :key="item.label"
+                  @click="item.onClick"
+                  @mouseenter="onNavTip($event, item.label)"
+                  @mouseleave="hideTip"
+                  :class="[
+                    'group relative w-10 h-10 flex items-center justify-center rounded-md transition-all duration-200',
+                    item.active ? '' : 'hover:bg-black/5 dark:hover:bg-white/10'
+                  ]"
+                >
+                  <UIcon
+                    :name="item.icon"
+                    :class="[
+                      'w-6 h-6 transition-colors',
+                      item.active ? 'text-[#07C160]' : 'text-gray-700 dark:text-gray-300'
+                    ]"
+                  />
+                  <div
+                    v-if="item.active"
+                    class="absolute -right-0.5 top-1/2 -translate-y-1/2 w-1 h-1 bg-[#07C160] rounded-full"
+                  ></div>
+                </button>
+              </nav>
+
+              <!-- 分隔线 -->
+              <div class="w-5 h-px bg-black/10 dark:bg-white/10 my-3"></div>
+
+              <!-- 底部功能 -->
+              <div class="flex flex-col gap-2 items-center pb-2">
+                <button
+                  v-for="item in bottomNav"
+                  :key="item.label"
+                  @click="item.onClick"
+                  @mouseenter="onNavTip($event, item.label)"
+                  @mouseleave="hideTip"
+                  :class="[
+                    'group relative w-10 h-10 flex items-center justify-center rounded-md transition-all duration-200',
+                    item.active ? '' : 'hover:bg-black/5 dark:hover:bg-white/10'
+                  ]"
+                >
+                  <UIcon
+                    :name="item.icon"
+                    :class="[
+                      'w-6 h-6 transition-colors',
+                      item.active ? 'text-[#07C160]' : 'text-gray-700 dark:text-gray-300'
+                    ]"
+                  />
+                  <div
+                    v-if="item.active"
+                    class="absolute -right-0.5 top-1/2 -translate-y-1/2 w-1 h-1 bg-[#07C160] rounded-full"
+                  ></div>
+                </button>
+              </div>
+            </div>
+          </aside>
+
+          <!-- 中间栏：列表导航 -->
+          <aside
+            v-show="!focusMode"
+            class="hidden md:block w-list flex-shrink-0 self-start sticky top-8 h-[calc(100vh-2rem)] bg-[#F2F2F2] dark:bg-neutral-800/80 relative z-30"
+          >
+            <div class="h-full flex flex-col">
+              <!-- 顶部标题 -->
+              <div class="h-[60px] flex items-center px-5 shrink-0">
+                <h2 class="text-gray-900 dark:text-white">{{ pageTitle }}</h2>
+              </div>
+
+              <!-- 二级导航内容 -->
+              <div class="flex-1 overflow-y-auto space-y-2">
+                <!-- 后台管理 -->
+                <template v-if="isAdminRoute">
+                  <MenuItem
+                    v-for="item in adminMenu"
+                    :key="item.path"
+                    :label="item.label"
+                    :icon="item.icon"
+                    :active="isActiveAdmin(item.path)"
+                    @click="navigateTo(item.path)"
+                  />
+                  <MenuItem
+                    label="返回前台"
+                    icon="i-carbon-arrow-left"
+                    @click="goHome"
+                  />
+                </template>
+
+                <!-- 首页 -->
+                <template v-else-if="isHome">
+                  <MenuItem
+                    label="所有动态"
+                    icon="i-mingcute-moment-line"
+                    :active="true"
+                    @click="goHome"
+                  />
+
+                  <!-- 那年今日：与当前日期同月同日的历史动态 -->
+                  <OnThisDay />
+                </template>
+
+                <!-- 发现页 -->
+                <template v-else-if="isDiscover">
+                  <MenuItem
+                    v-for="tab in discoverTabs"
+                    :key="tab.key"
+                    :label="tab.label"
+                    :icon="tab.icon"
+                    :active="activeDiscoverTab === tab.key"
+                    @click="activeDiscoverTab = tab.key"
+                  />
+                </template>
+
+                <!-- 个人设置 -->
+                <template v-else-if="isSettings">
+                  <MenuItem
+                    label="个人资料"
+                    icon="i-weui-me-outlined"
+                    :active="true"
+                    @click="scrollToSection('settings-profile')"
+                  />
+                  <MenuItem
+                    v-if="isAdmin"
+                    label="后台管理"
+                    icon="i-carbon-settings"
+                    @click="navigateTo('/admin')"
+                  />
+                </template>
+
+                <!-- 用户空间 -->
+                <template v-else-if="isUserSpace">
+                  <MenuItem
+                    v-for="tab in userTabs"
+                    :key="tab.key"
+                    :label="tab.label"
+                    :icon="tab.icon"
+                    :active="activeUserTab === tab.key"
+                    @click="switchUserTab(tab.key)"
+                  />
+                </template>
+
+                <!-- 标签页 -->
+                <template v-else-if="isTagPage">
+                  <MenuItem
+                    :label="String(route.params.tag)"
+                    icon="i-carbon-tag"
+                    :active="true"
+                    @click="scrollToTop"
+                  />
+                  <MenuItem
+                    v-if="tagPageUserId"
+                    label="TA 的空间"
+                    icon="i-weui-me-outlined"
+                    @click="navigateTo(`/user/${tagPageUserId}`)"
+                  />
+                </template>
+
+                <!-- 详情页 -->
+                <template v-else-if="isDetail">
+                  <MenuItem
+                    label="查看评论"
+                    icon="i-weui-comment-outlined"
+                    @click="scrollToSection('comment-section')"
+                  />
+                </template>
+
+                <!-- 独立页面 -->
+                <template v-else-if="isSlugPage">
+                  <MenuItem
+                    :label="pageTitleState || '页面'"
+                    icon="i-carbon-document"
+                    :active="true"
+                    @click="scrollToTop"
+                  />
+                  <MenuItem
+                    v-if="pageCommentsEnabled"
+                    label="查看留言"
+                    icon="i-weui-comment-outlined"
+                    @click="scrollToSection('guestbook-section')"
+                  />
+                  <MenuItem
+                    label="返回上级"
+                    icon="i-carbon-arrow-left"
+                    @click="goBack(router)"
+                  />
+                </template>
+
+                <!-- 默认 -->
+                <template v-else>
+                  <div class="px-2 py-2 text-sm text-gray-500 dark:text-gray-400">{{ pageTitle }}</div>
+                </template>
+              </div>
+            </div>
+          </aside>
+
+          <!-- 右栏：管理态保持标准 596px 宽，管理页面自行适配 -->
+          <main
+            class="flex-1 min-w-0 flex flex-col bg-white dark:bg-neutral-900 relative"
+          >
+            <slot />
+            <Footer />
+          </main>
+        </div>
+      </div>
     </div>
 
-    <!-- 移动端布局 -->
-    <div class="md:hidden">
-      <div
-        class="w-full mx-auto h-full shadow-2xl dark:bg-neutral-900"
+    <!-- 专注模式右侧胶囊导航 -->
+    <div
+      v-show="focusMode"
+      class="fixed right-4 top-1/2 -translate-y-1/2 z-50 hidden md:flex flex-col items-center py-3 px-2 rounded-full bg-white/90 dark:bg-neutral-800/90 backdrop-blur-md shadow-xl border border-gray-200/60 dark:border-neutral-700/60"
+    >
+      <button
+        v-for="item in mainNav"
+        :key="item.label"
+        @click="item.onClick"
+        @mouseenter="onNavTip($event, item.label, 'left')"
+        @mouseleave="hideTip"
+        :class="[
+          'w-10 h-10 flex items-center justify-center rounded-full transition-colors',
+          item.active ? 'bg-[#07C160]/10' : 'hover:bg-black/5 dark:hover:bg-white/10'
+        ]"
       >
-        <slot />
-        <Footer />
-      </div>
+        <UIcon
+          :name="item.icon"
+          :class="[
+            'w-5 h-5 transition-colors',
+            item.active ? 'text-[#07C160]' : 'text-gray-600 dark:text-gray-300'
+          ]"
+        />
+      </button>
 
-      <!-- 底部导航栏 -->
-      <MobileNav />
-      <LoginReg v-model="loginReg" />
-      <Search />
+      <div class="w-5 h-px bg-black/10 dark:bg-white/10 my-1.5"></div>
+
+      <button
+        v-for="item in bottomNav"
+        :key="item.label"
+        @click="item.onClick"
+        @mouseenter="onNavTip($event, item.label, 'left')"
+        @mouseleave="hideTip"
+        class="w-10 h-10 flex items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
+      >
+        <UIcon
+          :name="item.icon"
+          class="w-5 h-5 text-gray-600 dark:text-gray-300"
+        />
+      </button>
+      <Transition name="fade">
+        <button
+          v-if="showBackToTop"
+          @click="scrollToTop"
+          @mouseenter="onNavTip($event, '返回顶部', 'left')"
+          @mouseleave="hideTip"
+          class="w-10 h-10 flex items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
+        >
+          <UIcon name="i-lets-icons-expand-top-stop" class="w-5 h-5 text-gray-600 dark:text-gray-300" />
+        </button>
+      </Transition>
     </div>
+
+    <MobileNav />
+
+    <LoginReg v-model="loginReg" />
+    <Search />
+
+    <!-- 左栏图标 tooltip：fixed 定位，避免被中间栏遮挡 -->
+    <Teleport to="body">
+      <Transition name="fade">
+        <div
+          v-if="tooltip.show"
+          class="fixed z-[100] px-2.5 py-1 rounded-md bg-gray-900/90 dark:bg-gray-700/90 text-white text-xs whitespace-nowrap pointer-events-none"
+          :style="tooltip.style"
+        >
+          {{ tooltip.text }}
+        </div>
+      </Transition>
+    </Teleport>
   </div>
 </template>
 
 <script lang="ts" setup>
-import type { SysConfigVO, UserVO } from "~/types";
-import { useGlobalState } from "~/store";
-import { useWindowScroll } from "@vueuse/core";
-import { memoReloadEvent } from "~/event";
-import { toast } from "vue-sonner";
+import type { SysConfigVO, UserVO } from '~/types';
+import { useGlobalState } from '~/store';
+import { useWindowScroll, useStorage } from '@vueuse/core';
+import { memoReloadEvent } from '~/event';
 
-const global = useGlobalState();
-const loginReg = useState<boolean>("loginReg", () => false);
-const currentUser = useState<UserVO>("userinfo");
-const sysConfig = useState<SysConfigVO>("sysConfig");
-const currentProfile = await useMyFetch<UserVO>("/user/profile");
-const sysConfigVO = await useMyFetch<SysConfigVO>("/sysConfig/get");
-if (currentProfile) {
-  currentUser.value = currentProfile;
-  sysConfig.value = sysConfigVO;
-}
-const { y } = useWindowScroll();
-const mode = useColorMode();
+const loginReg = useState<boolean>('loginReg', () => false);
+const currentUser = useState<UserVO>('userinfo', () => ({} as UserVO));
+const sysConfig = useState<SysConfigVO>('sysConfig', () => ({} as SysConfigVO));
+
+useMyFetch<UserVO>('/user/profile').then((res) => {
+  if (res) currentUser.value = res;
+});
+useMyFetch<SysConfigVO>('/sysConfig/get').then((res) => {
+  if (res) sysConfig.value = res;
+});
+
+const focusMode = useState<boolean>('focusMode', () => false);
+const showFocusTip = ref(false);
+let focusTipTimer: ReturnType<typeof setTimeout> | null = null;
+
+provide('focusMode', focusMode);
+
+watch(focusMode, (val) => {
+  if (val) {
+    showFocusTip.value = true;
+    if (focusTipTimer) clearTimeout(focusTipTimer);
+    focusTipTimer = setTimeout(() => {
+      showFocusTip.value = false;
+    }, 5000);
+  } else {
+    showFocusTip.value = false;
+    if (focusTipTimer) clearTimeout(focusTipTimer);
+  }
+});
+
+const onKeydown = (e: KeyboardEvent) => {
+  if (e.key === 'Escape' && focusMode.value) {
+    focusMode.value = false;
+  }
+};
+
+onMounted(() => {
+  window.addEventListener('keydown', onKeydown);
+});
+
+onUnmounted(() => {
+  window.removeEventListener('keydown', onKeydown);
+  if (focusTipTimer) clearTimeout(focusTipTimer);
+});
+
 const route = useRoute();
-const router = useRouter();
 
-const showBackToTop = computed(() => y.value > 300);
-const isMemoDetail = computed(() => route.path.startsWith('/memo/'));
+/* ===== 管理后台（/admin）集成 ===== */
+// 注意：必须先于 useHead 声明，useHead 的 getter 会被同步求值，后置声明会触发 TDZ 错误
+const isAdminRoute = computed(() => route.path.startsWith('/admin'));
+
+const isActiveAdmin = (path: string) => {
+  if (path === '/admin') return route.path === '/admin';
+  return route.path.startsWith(path);
+};
+
+const adminCurrentLabel = computed(() => {
+  return adminMenu.find((item) => isActiveAdmin(item.path))?.label || '后台管理';
+});
+
+useHead(() => ({
+  title: isAdminRoute.value
+    ? `${adminCurrentLabel.value} - ${sysConfig.value.title || '后台管理'}`
+    : sysConfig.value.title || '',
+  link: [
+    {
+      rel: 'shortcut icon',
+      type: 'image/png',
+      href: sysConfig.value.favicon || '/favicon.png',
+    },
+    {
+      rel: 'apple-touch-icon-precomposed',
+      href: sysConfig.value.favicon || '/favicon.png',
+    },
+    {
+      rel: 'alternate',
+      type: 'application/rss+xml',
+      title: '我的 RSS 订阅',
+      href: `/feed`,
+    },
+  ],
+  style: [
+    {
+      innerHTML: sysConfig.value.css || '',
+    },
+  ],
+  script: [
+    {
+      type: 'text/javascript',
+      innerHTML: sysConfig.value.js || '',
+    },
+    ...(sysConfig.value.enableGoogleRecaptcha
+      ? [
+          {
+            type: 'text/javascript',
+            src: `https://recaptcha.net/recaptcha/api.js?render=${sysConfig.value.googleSiteKey}`,
+          },
+        ]
+      : []),
+  ],
+}));
+
+/* ===== 顶部标题栏 ===== */
+const router = useRouter();
+const { y: windowY } = useWindowScroll();
+
+const showBackToTop = computed(() => windowY.value > 300);
 
 const scrollToTop = () => {
   window.scrollTo({ top: 0, behavior: 'smooth' });
 };
 
-const isActive = (path: string) => {
-  if (path === '/') {
-    return route.path === '/';
-  }
-  return route.path.startsWith(path);
+const toggleFocus = () => {
+  focusMode.value = !focusMode.value;
 };
 
-const modeText = computed(() => {
-  if (mode.preference === 'light') {
-    return '深色';
-  } else if (mode.preference === 'dark') {
-    return '浅色';
-  } else {
-    return '自动';
-  }
-});
-
-const toggleMode = () => {
-  if (mode.preference === "system") {
-    mode.preference = "dark";
-  } else if (mode.preference === "dark") {
-    mode.preference = "light";
-  } else {
-    mode.preference = "system";
-  }
-};
-
-const handleUserClick = async () => {
-  if (global.value.userinfo.token) {
-    await navigateTo("/user/settings");
-  } else {
-    loginReg.value = true;
-  }
-};
-
-const handleHomeClick = async () => {
+const goHome = async () => {
   if (route.path === '/') {
     window.scrollTo({ top: 0, behavior: 'smooth' });
     memoReloadEvent.emit('refresh');
@@ -419,69 +480,174 @@ const handleHomeClick = async () => {
   }
 };
 
+/* ===== 左栏图标导航 ===== */
+const global = useGlobalState();
+
+// 权限守卫（迁移自 layouts/admin.vue）：非管理员访问后台时跳回首页
+watch(isAdminRoute, (val) => {
+  if (!val) return;
+  if (!global.value.userinfo?.token || Number(global.value.userinfo?.id) !== 1) {
+    navigateTo('/');
+  }
+}, { immediate: true });
+
+const mode = useColorMode();
+
 const openSearchDrawer = () => {
   const showSearchDrawer = useState<boolean>('showSearchDrawer');
   showSearchDrawer.value = true;
 };
 
-useHead({
-  title: sysConfigVO.title,
-  link: [
-    {
-      rel: "shortcut icon",
-      type: "image/png",
-      href: sysConfigVO.favicon || "/favicon.png",
-    },
-    {
-      rel: "apple-touch-icon-precomposed",
-      href: sysConfigVO.favicon || "/favicon.png",
-    },
-    {
-      rel: "alternate",
-      type: "application/rss+xml",
-      title: "我的 RSS 订阅",
-      href: `/feed`,
-    },
-  ],
-  style: [
-    {
-      innerHTML: sysConfigVO.css || "",
-    },
-  ],
-  script: [
-    {
-      type: "text/javascript",
-      innerHTML: sysConfigVO.js || "",
-    },
-  ],
+const goMe = () => {
+  if (global.value.userinfo.token) {
+    navigateTo('/user/settings');
+  } else {
+    loginReg.value = true;
+  }
+};
+
+const toggleMode = () => {
+  if (mode.preference === 'system') {
+    mode.preference = 'dark';
+  } else if (mode.preference === 'dark') {
+    mode.preference = 'light';
+  } else {
+    mode.preference = 'system';
+  }
+};
+
+const isActive = (path: string) => {
+  if (path === '/') return route.path === '/';
+  return route.path.startsWith(path);
+};
+
+/* ===== 管理后台交互 ===== */
+
+const mainNav = computed(() => {
+  return [
+    { icon: isActive('/') ? 'i-mingcute-moment-fill' : 'i-mingcute-moment-line', label: '动态', active: isActive('/'), onClick: goHome },
+    { icon: 'i-heroicons-magnifying-glass', label: '搜索', active: false, onClick: openSearchDrawer },
+    { icon: isActive('/pages') ? 'i-weui-discover-filled' : 'i-weui-discover-outlined', label: '发现', active: isActive('/pages'), onClick: () => navigateTo('/pages') },
+    { icon: isActive('/user/settings') ? 'i-weui-me-filled' : 'i-weui-me-outlined', label: '我的', active: isActive('/user/settings'), onClick: goMe },
+  ];
 });
 
-if (sysConfigVO.enableGoogleRecaptcha) {
-  useHead({
-    script: [
-      {
-        type: "text/javascript",
-        src: `https://recaptcha.net/recaptcha/api.js?render=${sysConfigVO.googleSiteKey}`,
-      },
-    ],
-  });
-}
+const bottomNav = computed(() => [
+  {
+    icon: mode.preference === 'light' ? 'i-carbon-sun' : mode.preference === 'dark' ? 'i-carbon-moon' : 'i-weui-display-outlined',
+    label: mode.preference === 'light' ? '深色' : mode.preference === 'dark' ? '浅色' : '自动',
+    active: false,
+    onClick: toggleMode,
+  },
+]);
+
+/* 图标 tooltip（fixed 定位，根据按钮位置动态计算坐标） */
+const tooltip = reactive<{
+  show: boolean;
+  text: string;
+  style: Record<string, string>;
+}>({
+  show: false,
+  text: '',
+  style: {},
+});
+
+const showTip = (e: MouseEvent, text: string, position: 'left' | 'right' = 'right') => {
+  const rect = (e.currentTarget as HTMLElement)?.getBoundingClientRect();
+  if (!rect) return;
+  tooltip.text = text;
+  if (position === 'left') {
+    tooltip.style = {
+      right: `${window.innerWidth - rect.left + 8}px`,
+      left: 'auto',
+      top: `${rect.top + rect.height / 2 - 12}px`,
+    };
+  } else {
+    tooltip.style = {
+      left: `${rect.right + 8}px`,
+      right: 'auto',
+      top: `${rect.top + rect.height / 2 - 12}px`,
+    };
+  }
+  tooltip.show = true;
+};
+
+const onNavTip = (e: MouseEvent, label: string, position: 'left' | 'right' = 'right') => showTip(e, label, position);
+const showAvatarTip = (e: MouseEvent) => showTip(e, '首页');
+const hideTip = () => {
+  tooltip.show = false;
+};
+
+/* ===== 中间栏列表导航 ===== */
+const pageCommentsEnabled = useState<boolean>('pageCommentsEnabled', () => false);
+const pageTitleState = useState<string>('pageTitle', () => '');
+const tagPageUserId = useState<number>('tagPageUserId', () => 0);
+const activeDiscoverTab = useStorage<'pages' | 'projects' | 'friends'>('discover-tab', 'pages');
+
+
+const isHome = computed(() => route.path === '/');
+const isDiscover = computed(() => route.path === '/pages');
+const isSettings = computed(() => route.path === '/user/settings');
+const isUserSpace = computed(() => route.path.startsWith('/user/') && !isSettings.value);
+const isDetail = computed(() => route.path.startsWith('/memo/'));
+const isTagPage = computed(() => route.path.startsWith('/tags/'));
+const isSlugPage = computed(() => {
+  return /^\/[^/]+$/.test(route.path) && !['/', '/pages', '/new'].includes(route.path);
+});
+
+const pageTitle = computed(() => {
+  if (isAdminRoute.value) return '后台管理';
+  if (isHome.value) return '首页';
+  if (isDiscover.value) return '发现';
+  if (isSettings.value) return '设置';
+  if (isUserSpace.value) return '归档';
+  if (isDetail.value) return '详情';
+  if (route.path === '/new') return '发表';
+  if (route.path.startsWith('/edit/')) return '编辑';
+  if (route.path.startsWith('/tags/')) return '标签';
+  return '页面';
+});
+
+const isAdmin = computed(() => {
+  const id = Number(currentUser.value?.id || 0);
+  return id === 1;
+});
+
+const discoverTabs = [
+  { key: 'pages' as const, label: '页面', icon: 'i-heroicons-document-text' },
+  { key: 'projects' as const, label: '项目', icon: 'i-heroicons-rocket-launch' },
+  { key: 'friends' as const, label: '友链', icon: 'i-heroicons-users' },
+];
+
+const userTabs = [
+  { key: 'memos', label: '动态', icon: 'i-weui-text-outlined' },
+  { key: 'album', label: '相册', icon: 'i-weui-album-outlined' },
+];
+
+const activeUserTab = computed(() => {
+  return String(route.query.tab) === 'album' ? 'album' : 'memos';
+});
+
+const switchUserTab = (key: string) => {
+  navigateTo({ path: route.path, query: { ...route.query, tab: key } });
+};
+
+const scrollToSection = (id: string) => {
+  const el = document.getElementById(id);
+  if (el) {
+    const top = el.getBoundingClientRect().top + window.scrollY - 80;
+    window.scrollTo({ top, behavior: 'smooth' });
+  }
+};
 </script>
 
 <style scoped>
-/* Smooth tooltip animation */
-@keyframes tooltipFadeIn {
-  from {
-    opacity: 0;
-    transform: translateX(4px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.3s ease;
 }
-
-.group:hover .absolute.right-full {
-  animation: tooltipFadeIn 0.2s ease-out;
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
 }
 </style>

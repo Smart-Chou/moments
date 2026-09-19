@@ -18,6 +18,23 @@ export default defineNuxtConfig({
     },
     tailwindcss: {
         config: {
+            theme: {
+                extend: {
+                    width: {
+                        'sidebar': 'var(--m-sidebar-w)',
+                        'list': 'var(--m-list-w)',
+                        'content': 'var(--m-content-w)',
+                        'content-focus': 'var(--m-content-w-focus)',
+                        'window': 'var(--m-window-w)',
+                    },
+                    inset: {
+                        /* 普通模式：右栏左边缘 = 视口中心 - 窗口宽/2 + 左栏 + 中栏 */
+                        'm-content-half': 'calc(50% - (var(--m-window-w) / 2) + var(--m-sidebar-w) + var(--m-list-w))',
+                        /* 专注模式：容器宽即右栏宽，直接取半宽 */
+                        'm-content-half-focus': 'calc(50% - (var(--m-content-w-focus) / 2))',
+                    },
+                },
+            },
             safelist: [
                 'grid-cols-1',
                 'grid-cols-3',

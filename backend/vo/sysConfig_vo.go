@@ -28,7 +28,6 @@ type SysConfigVO struct {
 	CommentOrder           string `json:"commentOrder,omitempty"`     //评论展示的顺序,asc:顺序,desc:逆序
 	TimeFormat             string `json:"timeFormat,omitempty"`       //时间格式
 	EnableRegister         bool   `json:"enableRegister"`             //是否开启注册用户
-	EnableHorizontalNav    bool   `json:"enableHorizontalNav"`        //是否启用底部横向导航
 	AvatarSource           string `json:"avatarSource,omitempty"`     //头像源地址，为空则使用默认Gravatar源
 	UseCircleAvatar        bool   `json:"useCircleAvatar"`            //是否使用圆形头像
 	Version                string `json:"version,omitempty"`
@@ -57,7 +56,6 @@ type FullSysConfigVO struct {
 	CommentOrder           string `json:"commentOrder,omitempty"`     //评论展示的顺序,asc:顺序,desc:逆序
 	TimeFormat             string `json:"timeFormat,omitempty"`       //时间格式
 	EnableRegister         bool   `json:"enableRegister"`             //是否开启注册用户
-	EnableHorizontalNav    bool   `json:"enableHorizontalNav"`        //是否启用底部横向导航
 	AvatarSource           string `json:"avatarSource,omitempty"`     //头像源地址，为空则使用默认Gravatar源
 	UseCircleAvatar        bool   `json:"useCircleAvatar"`            //是否使用圆形头像
 	EnableEmail            bool   `json:"enableEmail,omitempty"`      //是否启用邮箱

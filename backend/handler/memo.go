@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net"
 	"net/http"
 	"net/url"
 	"path"
@@ -24,13 +25,11 @@ import (
 
 type MemoHandler struct {
 	base BaseHandler
-	hc   http.Client
 }
 
 func NewMemoHandler(injector do.Injector) *MemoHandler {
 	return &MemoHandler{
 		base: do.MustInvoke[BaseHandler](injector),
-		hc:   http.Client{},
 	}
 }
 
@@ -92,11 +91,9 @@ func (m MemoHandler) handleImgConfigs(sysConfigVO *vo.FullSysConfigVO, memo *db.
 //	@Router		/api/memo/list [post]
 func (m MemoHandler) ListMemos(c echo.Context) error {
 	var (
-		req         vo.ListMemoReq
-		list        []db.Memo
-		total       int64
-		sysConfig   db.SysConfig
-		sysConfigVO vo.FullSysConfigVO
+		req   vo.ListMemoReq
+		list  []db.Memo
+		total int64
 	)
 
 	ctx := c.(CustomContext)
@@ -113,8 +110,7 @@ func (m MemoHandler) ListMemos(c echo.Context) error {
 		req.Size = 10
 	}
 
-	m.base.db.First(&sysConfig)
-	_ = json.Unmarshal([]byte(sysConfig.Content), &sysConfigVO)
+	sysConfigVO := loadSysConfigVO(m.base.db)
 	offset := (req.Page - 1) * req.Size
 
 	tx := m.base.db.Model(&db.Memo{}).Preload("User", func(x *gorm.DB) *gorm.DB {
@@ -132,6 +128,9 @@ func (m MemoHandler) ListMemos(c echo.Context) error {
 	}
 	if req.ShowType != nil && *req.ShowType >= 0 {
 		tx = tx.Where("showType=?", req.ShowType)
+	}
+	if req.OnThisDay != nil && *req.OnThisDay {
+		tx = tx.Where("strftime('%m-%d', createdAt) = ?", time.Now().Format("01-02"))
 	}
 	if currentUser == nil {
 		tx = tx.Where("showType = 1")
@@ -173,6 +172,12 @@ func (m MemoHandler) ListMemos(c echo.Context) error {
 				comments[j].AvatarUrl = util.GetGravatarURL(comments[j].Email, 64, sysConfigVO.AvatarSource)
 			}
 		}
+		}
+		// 非管理员请求脱敏评论者邮箱（头像已填充完成）
+		if currentUser == nil || currentUser.Id != 1 {
+			for j := range comments {
+				comments[j].Email = ""
+			}
 		}
 		list[i].Comments = comments
 	}
@@ -298,7 +303,7 @@ func (m MemoHandler) SaveMemo(c echo.Context) error {
 			m.base.LogAction(c, currentUser, action, "MEMO", "更新备忘录失败: 不存在", "failed")
 			return FailResp(c, ParamError)
 		}
-		if memo.UserId != currentUser.Id {
+		if memo.UserId != currentUser.Id && currentUser.Id != 1 {
 			m.base.LogAction(c, currentUser, action, "MEMO", "更新备忘录失败: 无权限", "failed")
 			return FailResp(c, ParamError)
 		}
@@ -331,7 +336,13 @@ func (m MemoHandler) SaveMemo(c echo.Context) error {
 	memo.ExternalUrl = req.ExternalUrl
 	memo.ExternalTitle = req.ExternalTitle
 	memo.ExternalFavicon = req.ExternalFavicon
-	memo.Pinned = req.Pinned
+	// 置顶仅管理员可设置（或走 /memo/setPinned）；普通用户更新时保留数据库原值，创建时强制为 false
+	if currentUser.Id == 1 {
+		memo.Pinned = req.Pinned
+	} else if req.ID == 0 {
+		f := false
+		memo.Pinned = &f
+	}
 	memo.Ext = extJson
 	memo.ShowType = req.ShowType
 
@@ -357,15 +368,13 @@ func (m MemoHandler) SaveMemo(c echo.Context) error {
 //	@Router		/api/memo/get [post]
 func (m MemoHandler) GetMemo(c echo.Context) error {
 	var (
-		memo        db.Memo
-		sysConfig   db.SysConfig
-		sysConfigVO vo.FullSysConfigVO
+		memo db.Memo
 	)
 
 	ctx := c.(CustomContext)
 	currentUser := ctx.CurrentUser()
 
-	m.base.db.First(&sysConfig)
+	sysConfigVO := loadSysConfigVO(m.base.db)
 
 	id, err := strconv.Atoi(c.QueryParam("id"))
 	if err != nil {
@@ -391,46 +400,17 @@ func (m MemoHandler) GetMemo(c echo.Context) error {
 	}
 	tx.Find(&comments)
 
-	// 获取评论作者的头像
-	authorIDs := make([]int, 0)
-	for _, comment := range comments {
-		if comment.Author != "" {
-			authorID, _ := strconv.Atoi(comment.Author)
-			if authorID > 0 {
-				authorIDs = append(authorIDs, authorID)
-			}
-		}
-	}
+	// 填充评论作者头像
+	fillCommentAvatars(comments, m.base.db, &sysConfigVO, m.base.cfg.UploadDir)
 
-	// 查询用户信息获取头像
-	userMap := make(map[int]db.User)
-	if len(authorIDs) > 0 {
-		var users []db.User
-		if err := m.base.db.Where("id IN ?", authorIDs).Find(&users).Error; err == nil {
-			for _, user := range users {
-				userMap[int(user.Id)] = user
+		// 非管理员请求脱敏评论者邮箱（头像已填充完成）
+		if currentUser == nil || currentUser.Id != 1 {
+			for i := range comments {
+				comments[i].Email = ""
 			}
 		}
-	}
 
-	// 为评论添加头像字段
-	for i := range comments {
-		if comments[i].Author != "" {
-			authorID, _ := strconv.Atoi(comments[i].Author)
-			if user, ok := userMap[authorID]; ok {
-				comments[i].AvatarUrl = user.AvatarUrl
-			}
-		}
-		// 没有头像且邮箱不为空时，使用 Gravatar
-		if comments[i].AvatarUrl == "" && comments[i].Email != "" {
-			comments[i].AvatarUrl = util.CacheGravatar(comments[i].Email, 64, sysConfigVO.AvatarSource, m.base.cfg.UploadDir)
-			if comments[i].AvatarUrl == "" {
-				comments[i].AvatarUrl = util.GetGravatarURL(comments[i].Email, 64, sysConfigVO.AvatarSource)
-			}
-		}
-	}
-
-	memo.Comments = comments
+		memo.Comments = comments
 
 	m.handleImgConfigs(&sysConfigVO, &memo)
 
@@ -625,6 +605,48 @@ func (m MemoHandler) GetViewsTrend(c echo.Context) error {
 	})
 }
 
+// extLinkHTTPClient 抓取外部链接（favicon/标题）专用客户端：限时 + 重定向逐跳校验公网地址，防 SSRF
+var extLinkHTTPClient = &http.Client{
+	Timeout: 5 * time.Second,
+	CheckRedirect: func(req *http.Request, via []*http.Request) error {
+		if len(via) >= 3 {
+			return errors.New("重定向次数过多")
+		}
+		return validatePublicURL(req.URL)
+	},
+}
+
+// validatePublicURL 校验目标地址为公网 http(s)，拒绝内网/回环/链路本地地址
+func validatePublicURL(u *url.URL) error {
+	if u.Scheme != "http" && u.Scheme != "https" {
+		return errors.New("仅支持 http/https 协议")
+	}
+	host := u.Hostname()
+	if host == "" {
+		return errors.New("无效的主机名")
+	}
+	if ip := net.ParseIP(host); ip != nil {
+		return assertPublicIP(ip)
+	}
+	ips, err := net.LookupIP(host)
+	if err != nil {
+		return err
+	}
+	for _, ip := range ips {
+		if err := assertPublicIP(ip); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func assertPublicIP(ip net.IP) error {
+	if ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() || ip.IsUnspecified() {
+		return errors.New("不允许访问内网地址")
+	}
+	return nil
+}
+
 // getFaviconAndTitle tries to get the favicon URL and title from the given website URL.
 func getFaviconAndTitle(websiteURL string) (string, string, error) {
 	// Parse the provided URL to extract the domain
@@ -633,11 +655,16 @@ func getFaviconAndTitle(websiteURL string) (string, string, error) {
 		return "", "", err
 	}
 
+	// SSRF 防护：仅允许公网 http(s) 地址
+	if err := validatePublicURL(parsedURL); err != nil {
+		return "", "", err
+	}
+
 	// Construct the base URL
 	baseURL := fmt.Sprintf("%s://%s", parsedURL.Scheme, parsedURL.Host)
 
 	// Parse the HTML to find <link rel="icon"> or <link rel="shortcut icon"> and the <title>
-	resp, err := http.Get(websiteURL)
+	resp, err := extLinkHTTPClient.Get(websiteURL)
 	if err != nil {
 		return "", "", err
 	}
@@ -687,7 +714,7 @@ func getFaviconAndTitle(websiteURL string) (string, string, error) {
 	} else {
 		// Try to get the favicon from /favicon.ico
 		faviconURL := baseURL + "/favicon.ico"
-		resp, err := http.Get(faviconURL)
+		resp, err := extLinkHTTPClient.Get(faviconURL)
 		if err == nil && resp.StatusCode == http.StatusOK {
 			favicon = faviconURL
 			resp.Body.Close()
