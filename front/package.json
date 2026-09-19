@@ -26,8 +26,8 @@
     "@vueuse/integrations": "^10.11.1",
     "chart.js": "^4.5.1",
     "date-fns": "^3.6.0",
-    "markdown-it": "^14.1.1",
-    "nuxt": "^3.21.2",
+    "markdown-it": "^14.2.0",
+    "nuxt": "^3.21.11",
     "sortablejs": "^1.15.7",
     "v-calendar": "^3.1.2",
     "vue": "latest",
@@ -51,11 +51,20 @@
       "simple-git": "^3.36.0",
       "glob": "^10.5.0",
       "lodash": "^4.18.0",
-      "devalue": "^5.8.1",
+      "devalue": "^5.9.2",
       "node-forge": "^1.4.0",
       "defu": "^6.1.5",
-      "postcss": "^8.5.10",
-      "vite": "^7.3.2"
+      "postcss": "^8.5.23",
+      "vite": "^7.3.2",
+      "tar": "^7.5.21",
+      "brace-expansion": "^2.1.4",
+      "nanoid": "^3.3.18",
+      "svgo": "^4.1.0",
+      "browserslist": "^4.28.7",
+      "immutable": "^5.1.8",
+      "serialize-javascript": "^7.0.5",
+      "baseline-browser-mapping": "^2.11.0",
+      "@babel/core": "^7.29.6"
     }
   }
 }
