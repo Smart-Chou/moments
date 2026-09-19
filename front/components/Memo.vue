@@ -77,13 +77,8 @@
         <div class="flex flex-col gap-1" v-if="sysConfig.enableComment">
           <CommentBox :comment-id="0" :memo-id="item.id" :memo-user-id="item.user.id" />
           <div v-if="item.comments?.length > 0" class="space-y-1 py-2">
-            <div v-for="c in rootComments" :key="c.id" class="px-3 relative flex-col text-sm">
+            <div v-for="c in sortedComments" :key="c.id" class="px-3 relative flex-col text-sm">
               <Comment :comment="c" :memo-id="item.id" :memo-user-id="item.user.id" :is-detail-page="false" />
-            </div>
-            <div v-if="replyComments.length > 0" class="space-y-1">
-              <div v-for="c in replyComments" :key="c.id" class="px-3 relative flex-col text-sm">
-                <Comment :comment="c" :memo-id="item.id" :memo-user-id="item.user.id" :is-detail-page="false" />
-              </div>
             </div>
           </div>
         </div>
@@ -97,16 +92,15 @@ import type { ExtDTO, MemoVO, SysConfigVO } from "~/types"
 import { memoChangedEvent } from "~/event"
 import Comment from "~/components/Comment.vue"
 import { onClickOutside } from "@vueuse/core"
-import { formatLocation, parseTags, parseExtJSON, renderMarkdown, useLike } from "~/utils"
+import { formatLocation, parseTags, parseExtJSON, renderMarkdown, useLike, sortCommentsByFeatured } from "~/utils"
 
 const props = defineProps<{ memo: MemoVO }>()
 
 const item = computed(() => props.memo)
 const sysConfig = useState<SysConfigVO>("sysConfig")
 
-// 朋友圈风格：评论和回复分开展示，先显示所有评论，再显示所有回复
-const rootComments = computed(() => item.value.comments?.filter(c => !c.replyTo) || [])
-const replyComments = computed(() => item.value.comments?.filter(c => c.replyTo) || [])
+// 朋友圈风格评论流：精选置顶、时间正序，回复以「回复 XXX:」前缀内联穿插
+const sortedComments = computed(() => sortCommentsByFeatured(item.value.comments || []))
 
 const isExpanded = ref(false)
 const maxLen = computed(() => sysConfig.value.memoMaxLength || 200)

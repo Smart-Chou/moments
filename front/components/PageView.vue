@@ -23,8 +23,7 @@
             暂无评论，来说两句吧~
           </div>
           <div v-else class="space-y-4">
-            <!-- 评论 -->
-            <div v-for="comment in rootComments" :key="comment.id" class="flex gap-2.5 items-start">
+            <div v-for="comment in sortedComments" :key="comment.id" class="flex gap-2.5 items-start">
               <div class="flex-shrink-0 w-8">
                 <img v-if="comment.avatarUrl" :src="comment.avatarUrl" class="w-8 h-8 rounded object-cover" />
                 <div v-else-if="comment.username && comment.username !== '游客'" class="w-8 h-8 rounded flex items-center justify-center text-xs font-medium text-white" :style="{ backgroundColor: getAvatarColor(comment.username) }">{{ comment.username.charAt(0).toUpperCase() }}</div>
@@ -64,6 +63,9 @@
                   :class="{ 'cursor-pointer': !isSelfComment(comment) }"
                   @click="handleCommentClick(comment)"
                 >
+                  <template v-if="comment.replyTo">
+                    <span class="text-gray-500 dark:text-gray-400">回复 </span><span class="text-[#576b95]">{{ comment.replyTo }}</span><span class="text-gray-500 dark:text-gray-400">: </span>
+                  </template>
                   <span v-html="renderMarkdownInline(comment.content)" />
                 </div>
                 <CommentEditBox
@@ -76,64 +78,7 @@
                 />
               </div>
             </div>
-            <!-- 回复 -->
-            <div v-if="replyComments.length > 0" class="space-y-4">
-              <div v-for="comment in replyComments" :key="comment.id" class="flex gap-2.5 items-start">
-                <div class="flex-shrink-0 w-8">
-                  <img v-if="comment.avatarUrl" :src="comment.avatarUrl" class="w-8 h-8 rounded object-cover" />
-                  <div v-else-if="comment.username && comment.username !== '游客'" class="w-8 h-8 rounded flex items-center justify-center text-xs font-medium text-white" :style="{ backgroundColor: getAvatarColor(comment.username) }">{{ comment.username.charAt(0).toUpperCase() }}</div>
-                  <div v-else class="w-8 h-8 rounded bg-gray-200 dark:bg-neutral-600 flex items-center justify-center"><UIcon name="i-weui-me-outlined" class="w-4 h-4 text-gray-400" /></div>
-                </div>
-                <div class="flex-1 min-w-0">
-                  <div class="flex items-start justify-between gap-2">
-                    <div class="flex items-start gap-1.5 text-[13px] min-w-0 flex-wrap">
-                      <NuxtLink v-if="comment.author" :to="`/user/${comment.author}`" class="text-[#576b95] font-bold hover:underline truncate">{{ comment.username }}</NuxtLink>
-                      <a v-else-if="comment.website" :href="formatWebsite(comment.website)" target="_blank" class="text-[#576b95] font-bold hover:underline truncate">{{ comment.username }}</a>
-                      <span v-else class="text-[#576b95] font-bold truncate">{{ comment.username }}</span>
-                      <span class="text-gray-400 dark:text-gray-500 flex-shrink-0">{{ $dayjs(comment.createdAt).fromNow() }}</span>
-                    </div>
-                    <div class="flex items-start gap-0.5 flex-shrink-0">
-                      <UPopover v-if="hasCommentActions(comment)" :popper="{ placement: 'bottom-end' }" mode="click">
-                        <button class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors" title="更多">
-                          <UIcon name="i-weui-more-filled" class="w-4 h-4" />
-                        </button>
-                        <template #panel="{ close }">
-                          <div class="w-32 py-1">
-                            <button v-if="canEditComment(comment)" @click="startEdit(comment); close()" class="w-full flex items-center gap-2 px-3 py-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-neutral-700 transition-colors">
-                              <UIcon name="i-weui-pencil-outlined" class="w-4 h-4" />
-                              <span>编辑</span>
-                            </button>
-                            <button v-if="canDeleteComment(comment)" @click="confirmDeleteComment(comment.id); close()" class="w-full flex items-center gap-2 px-3 py-2 text-sm text-red-500 hover:bg-gray-50 dark:hover:bg-neutral-700 transition-colors">
-                              <UIcon name="i-weui-delete-outlined" class="w-4 h-4" />
-                              <span>删除</span>
-                            </button>
-                          </div>
-                        </template>
-                      </UPopover>
-                    </div>
-                  </div>
-                  <div
-                    v-if="editingCommentId !== comment.id"
-                    class="text-[15px] text-gray-900 dark:text-gray-100 leading-snug break-all comment-content border-b border-gray-100 dark:border-gray-600 pb-1"
-                    :class="{ 'cursor-pointer': !isSelfComment(comment) }"
-                    @click="handleCommentClick(comment)"
-                  >
-                    <template v-if="comment.replyTo">
-                      <span class="text-gray-500 dark:text-gray-400">回复 </span><span class="text-[#576b95]">{{ comment.replyTo }}</span><span class="text-gray-500 dark:text-gray-400">: </span>
-                    </template>
-                    <span v-html="renderMarkdownInline(comment.content)" />
-                  </div>
-                  <CommentEditBox
-                    v-else
-                    v-model:content="editContent"
-                    :saving="editSaving"
-                    :maxlength="sysConfig.maxCommentLength || 2000"
-                    @save="saveEdit"
-                    @cancel="cancelEdit"
-                  />
-                </div>
-              </div>
-            </div>
+
           </div>
         </div>
       </section>
@@ -193,7 +138,7 @@ import CommentEditBox from '~/components/CommentEditBox.vue'
 import { useGlobalState } from '~/store'
 import { toast } from 'vue-sonner'
 import { useWindowScroll } from '@vueuse/core'
-import { getAvatarColor, md, renderMarkdownInline, formatWebsite } from '~/utils'
+import { getAvatarColor, md, renderMarkdownInline, formatWebsite, sortCommentsByFeatured } from '~/utils'
 import { nextTick } from 'vue'
 
 const props = withDefaults(defineProps<{
@@ -250,17 +195,8 @@ onUnmounted(() => {
   pageTitleState.value = ''
 })
 
-// 朋友圈风格评论区：评论在前，回复在后；精选置顶
-const sortCommentsByFeatured = (comments: CommentVO[]) => {
-  return [...comments].sort((a, b) => {
-    if (a.featured === b.featured) {
-      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-    }
-    return a.featured ? -1 : 1
-  })
-}
-const rootComments = computed(() => sortCommentsByFeatured(comments.value.filter(c => !c.replyTo)))
-const replyComments = computed(() => sortCommentsByFeatured(comments.value.filter(c => c.replyTo)))
+// 朋友圈风格留言流：精选置顶、时间正序，回复以「回复 XXX:」前缀内联穿插
+const sortedComments = computed(() => sortCommentsByFeatured(comments.value))
 
 // 底部评论框随滚动方向自动隐藏/显示
 const showCommentBox = ref(true)
