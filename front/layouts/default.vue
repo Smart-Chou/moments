@@ -236,6 +236,21 @@
                   />
                 </template>
 
+                <!-- 发表/编辑 -->
+                <template v-else-if="isCompose">
+                  <MenuItem
+                    :label="route.path === '/new' ? '添加内容' : '编辑内容'"
+                    :icon="route.path === '/new' ? 'i-weui-add-outlined' : 'i-carbon-edit'"
+                    :active="true"
+                    @click="scrollToTop"
+                  />
+                  <MenuItem
+                    label="返回"
+                    icon="i-carbon-arrow-left"
+                    @click="goBack(router)"
+                  />
+                </template>
+
                 <!-- 独立页面 -->
                 <template v-else-if="isSlugPage">
                   <MenuItem
@@ -594,6 +609,7 @@ const isTagPage = computed(() => route.path.startsWith('/tags/'));
 const isSlugPage = computed(() => {
   return /^\/[^/]+$/.test(route.path) && !['/', '/pages', '/new'].includes(route.path);
 });
+const isCompose = computed(() => route.path === '/new' || route.path.startsWith('/edit/'));
 
 const pageTitle = computed(() => {
   if (isAdminRoute.value) return '后台管理';
