@@ -52,7 +52,7 @@
             :class="['avatar w-[70px] h-[70px]', avatarClass]"
           />
         </div>
-        <div class="slogon text-gray truncate w-full text-end text-xs mt-2">
+        <div class="slogon text-gray-500 dark:text-gray-400 truncate w-full text-end text-xs mt-2">
           {{ props.user.slogan }}
         </div>
       </div>

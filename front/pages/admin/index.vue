@@ -70,12 +70,12 @@
           to="/admin/comments"
           class="relative bg-white dark:bg-[#2A2A2A] rounded-xl shadow-sm p-3.5 overflow-hidden hover:bg-[#F0F0F0] dark:hover:bg-white/5 transition-colors"
         >
-          <div class="absolute top-2.5 right-2.5 w-9 h-9 rounded-lg bg-emerald-100 dark:bg-emerald-500/20 flex items-center justify-center">
-            <UIcon name="i-solar-chat-round-dots-bold-duotone" class="w-5 h-5 text-emerald-500" />
+          <div class="absolute top-2.5 right-2.5 w-9 h-9 rounded-lg bg-[#07C160]/10 dark:bg-[#07C160]/20 flex items-center justify-center">
+            <UIcon name="i-solar-chat-round-dots-bold-duotone" class="w-5 h-5 text-[#07C160]" />
           </div>
           <div class="text-sm text-gray-700 dark:text-gray-300">全部评论</div>
           <div class="text-xl font-bold text-gray-900 dark:text-white mt-1.5 leading-tight">{{ formatNumber(stats.comments) }}</div>
-          <div class="text-xs text-emerald-400 mt-0.5">条</div>
+          <div class="text-xs text-[#07C160] mt-0.5">条</div>
         </NuxtLink>
       </div>
     </div>

@@ -52,7 +52,7 @@
           <img class="w-3 h-3" :src="moreIconSvg" />
         </div>
 
-        <div v-if="showToolbar" ref="toolbarRef" class="absolute top-[-8px] right-[32px] bg-[#4c4c4c] rounded text-white p-2">
+        <div v-if="showToolbar" ref="toolbarRef" class="absolute top-[-8px] right-[32px] bg-[#4c4c4c] rounded text-white p-2 z-20">
           <div class="flex flex-row gap-2">
             <div class="flex flex-row gap-1 cursor-pointer items-center px-4" @click="handleLike">
               <UIcon v-if="liked" name="i-weui-like-filled" class="w-5 h-5 text-red-400" />
@@ -68,7 +68,7 @@
       </div>
 
       <div class="rounded bottom-shadow bg-[#f7f7f7] dark:bg-[#202020] flex flex-col gap-1">
-        <div v-if="likeInfo?.length > 0" class="flex flex-row py-2 px-3 gap-2 items-center text-sm" :class="[item.comments?.length > 0 ? 'border-b-[1px] border-neutral-[100] dark:border-neutral-800' : '']">
+        <div v-if="likeInfo?.length > 0" class="flex flex-row py-2 px-3 gap-2 items-center text-sm" :class="[item.comments?.length > 0 ? 'border-b border-neutral-200 dark:border-neutral-800' : '']">
           <div class="text-[#576b95] gap-1">
             <UIcon name="i-carbon-favorite" class="mr-1 relative top-[1px]" />
             {{ visibleLikeInfo.map(info => info.name).join(', ') }}<span v-if="likeNum > visibleLikeInfo.length">{{ visibleLikeInfo.length > 0 ? ', ' : '' }}{{ guestLikeNum }} 人觉得很赞</span>

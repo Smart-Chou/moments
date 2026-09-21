@@ -3,7 +3,7 @@
   <div class="flex flex-col divide-y divide-[#C0BEBF]/20 ">
     <Memo v-bind:memo="m" v-for="m in memos" :key="m.id" />
   </div>
-  <div ref="loadMoreEle" class="text-xs text-center text-gray-500 py-2 cursor-pointer" @click="loadMore" v-if="hasNext">点击加载更多</div>
+  <div ref="loadMoreEle" class="text-xs text-center text-gray-500 py-2" :class="loadingMore ? '' : 'cursor-pointer'" @click="loadMore" v-if="hasNext">{{ loadingMore ? '加载中...' : '点击加载更多' }}</div>
   <div class="text-xs text-center text-gray-500 py-2" v-else>已经到底啦</div>
 </template>
 
@@ -30,6 +30,7 @@ const state = reactive({
 })
 
 const memos = ref<Array<MemoVO>>([])
+const loadingMore = ref(false)
 onMounted(async () => {
   await reload()
 })
@@ -46,14 +47,20 @@ const reload = async () => {
 }
 
 const loadMore = async () => {
-  state.page = state.page + 1
-  const res = await useMyFetch<{
-    list: Array<MemoVO>,
-    total: number,
-    hasNext: boolean
-  }>('/memo/list', state)
-  memos.value = [...memos.value, ...res.list]
-  hasNext.value = res.hasNext
+  if (loadingMore.value) return
+  loadingMore.value = true
+  try {
+    state.page = state.page + 1
+    const res = await useMyFetch<{
+      list: Array<MemoVO>,
+      total: number,
+      hasNext: boolean
+    }>('/memo/list', state)
+    memos.value = [...memos.value, ...res.list]
+    hasNext.value = res.hasNext
+  } finally {
+    loadingMore.value = false
+  }
 }
 
 const offReload = memoReloadEvent.on(async () => {

@@ -280,9 +280,10 @@
             </div>
           </aside>
 
-          <!-- 右栏：管理态保持标准 596px 宽，管理页面自行适配 -->
+          <!-- 右栏：管理态保持标准 596px 宽，管理页面自行适配；移动端底部导航可见时预留其高度 + iOS 安全区 -->
           <main
             class="flex-1 min-w-0 flex flex-col bg-white dark:bg-neutral-900 relative"
+            :class="mobileNavVisible ? 'pb-[calc(3.5rem+env(safe-area-inset-bottom))] md:pb-0' : ''"
           >
             <slot />
             <Footer />
@@ -611,6 +612,9 @@ const isSlugPage = computed(() => {
 });
 const isCompose = computed(() => route.path === '/new' || route.path.startsWith('/edit/'));
 
+// 与 MobileNav 的 hiddenPaths 保持一致（新增隐藏路由需同步两处）
+const mobileNavVisible = computed(() => !['/new', '/edit', '/memo', '/admin'].some(p => route.path.startsWith(p)));
+
 const pageTitle = computed(() => {
   if (isAdminRoute.value) return '后台管理';
   if (isHome.value) return '首页';
@@ -648,10 +652,13 @@ const switchUserTab = (key: string) => {
   navigateTo({ path: route.path, query: { ...route.query, tab: key } });
 };
 
+// 吸顶预留偏移：PC 三栏顶栏 32px + 详情页吸顶头（p-4）约 48px；移动/专注模式吸顶头贴顶
+const SECTION_SCROLL_OFFSET = 80;
+
 const scrollToSection = (id: string) => {
   const el = document.getElementById(id);
   if (el) {
-    const top = el.getBoundingClientRect().top + window.scrollY - 80;
+    const top = el.getBoundingClientRect().top + window.scrollY - SECTION_SCROLL_OFFSET;
     window.scrollTo({ top, behavior: 'smooth' });
   }
 };

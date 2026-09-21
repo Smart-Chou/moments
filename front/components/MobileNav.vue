@@ -55,7 +55,7 @@ const handleMeClick = () => {
 };
 
 const showNav = computed(() => {
-  const hiddenPaths = ['/new', '/edit', '/memo'];
+  const hiddenPaths = ['/new', '/edit', '/memo', '/admin'];
   return !hiddenPaths.some(p => route.path.startsWith(p));
 });
 

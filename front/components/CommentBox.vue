@@ -5,7 +5,7 @@
   >
     <!-- 移动端单行 -->
     <div 
-      class="md:hidden border border-gray-200 dark:border-neutral-700 rounded-xl p-2 flex items-end gap-2 transition-colors duration-200 focus-within:border-emerald-500/80 dark:focus-within:border-emerald-400/80"
+      class="md:hidden border border-gray-200 dark:border-neutral-700 rounded-xl p-2 flex items-end gap-2 transition-colors duration-200 focus-within:border-[#07C160]/80 dark:focus-within:border-[#07C160]/60"
     >
       <div class="flex-1 min-w-0 self-stretch flex items-center">
         <UTextarea 
@@ -26,7 +26,7 @@
         <UPopover v-if="!global.userinfo.token" :popper="{ placement: 'top', strategy: 'fixed' }" mode="click" class="flex items-center">
           <template #default="{ open }">
             <UIcon 
-              class="text-gray-400 dark:text-gray-300 w-7 h-7 cursor-pointer hover:text-emerald-500 dark:hover:text-emerald-400 transition-colors block" 
+              class="text-gray-400 dark:text-gray-300 w-7 h-7 cursor-pointer hover:text-[#07C160] dark:hover:text-[#07C160] transition-colors block" 
               :name="open ? 'weui-keyboard-outlined' : 'ri:user-4-fill'" 
             />
           </template>
@@ -36,13 +36,13 @@
                 <div class="text-xs text-gray-500 dark:text-neutral-400">访客信息</div>
                 <div
                   v-if="state.username || state.website || state.email"
-                  class="flex items-center justify-center p-1 rounded-full cursor-pointer hover:bg-emerald-100 dark:hover:bg-emerald-900/30 transition-colors"
+                  class="flex items-center justify-center p-1 rounded-full cursor-pointer hover:bg-[#07C160]/10 dark:hover:bg-[#07C160]/20 transition-colors"
                   title="完成"
                   @click="completeGuestInfo(close)"
                 >
                   <UIcon 
                     name="i-weui-done-filled" 
-                    class="w-4 h-4 text-gray-400 dark:text-gray-500 hover:text-emerald-500 dark:hover:text-emerald-400 transition-colors"
+                    class="w-4 h-4 text-gray-400 dark:text-gray-500 hover:text-[#07C160] dark:hover:text-[#07C160] transition-colors"
                   />
                 </div>
               </div>
@@ -54,14 +54,14 @@
         </UPopover>
 
         <UIcon 
-          class="text-gray-400 dark:text-gray-300 w-7 h-7 cursor-pointer select-none hover:text-emerald-500 dark:hover:text-emerald-400 transition-colors block" 
+          class="text-gray-400 dark:text-gray-300 w-7 h-7 cursor-pointer select-none hover:text-[#07C160] dark:hover:text-[#07C160] transition-colors block" 
           :name="emojiShow ? 'weui-keyboard-outlined' : 'weui-sticker-outlined'" 
           @click="toggleEmoji"
         />
         <button
           class="text-xs font-medium rounded-lg px-3 py-1.5 transition-colors"
           :class="state.content.trim() 
-            ? 'bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer' 
+            ? 'bg-[#07C160] hover:bg-[#06AD56] text-white cursor-pointer' 
             : 'bg-gray-200 dark:bg-neutral-700 text-gray-400 dark:text-neutral-500 cursor-not-allowed'"
           :disabled="!state.content.trim()"
           @click="comment"
@@ -73,7 +73,7 @@
 
     <!-- PC 端多行 -->
     <div 
-      class="hidden md:flex border border-gray-200 dark:border-neutral-700 rounded-xl p-3 flex-col gap-2 transition-colors duration-200 focus-within:border-emerald-500/80 dark:focus-within:border-emerald-400/80"
+      class="hidden md:flex border border-gray-200 dark:border-neutral-700 rounded-xl p-3 flex-col gap-2 transition-colors duration-200 focus-within:border-[#07C160]/80 dark:focus-within:border-[#07C160]/60"
     >
       <div class="flex-1">
         <UTextarea 
@@ -96,7 +96,7 @@
           <UPopover v-if="!global.userinfo.token" :popper="{ placement: 'top-start', strategy: 'fixed' }" mode="click" class="flex items-center">
             <template #default="{ open }">
               <UIcon 
-                class="text-gray-400 dark:text-gray-300 w-7 h-7 cursor-pointer hover:text-emerald-500 dark:hover:text-emerald-400 transition-colors block" 
+                class="text-gray-400 dark:text-gray-300 w-7 h-7 cursor-pointer hover:text-[#07C160] dark:hover:text-[#07C160] transition-colors block" 
                 :name="open ? 'weui-keyboard-outlined' : 'ri:user-4-fill'" 
               />
             </template>
@@ -106,13 +106,13 @@
                   <div class="text-xs text-gray-500 dark:text-neutral-400">访客信息</div>
                   <div
                     v-if="state.username || state.website || state.email"
-                    class="flex items-center justify-center p-1 rounded-full cursor-pointer hover:bg-emerald-100 dark:hover:bg-emerald-900/30 transition-colors"
+                    class="flex items-center justify-center p-1 rounded-full cursor-pointer hover:bg-[#07C160]/10 dark:hover:bg-[#07C160]/20 transition-colors"
                     title="完成"
                     @click="completeGuestInfo(close)"
                   >
                     <UIcon 
                       name="i-weui-done-filled" 
-                      class="w-4 h-4 text-gray-400 dark:text-gray-500 hover:text-emerald-500 dark:hover:text-emerald-400 transition-colors"
+                      class="w-4 h-4 text-gray-400 dark:text-gray-500 hover:text-[#07C160] dark:hover:text-[#07C160] transition-colors"
                     />
                   </div>
                 </div>
@@ -124,7 +124,7 @@
           </UPopover>
 
           <UIcon 
-            class="text-gray-400 dark:text-gray-300 w-7 h-7 cursor-pointer select-none hover:text-emerald-500 dark:hover:text-emerald-400 transition-colors block" 
+            class="text-gray-400 dark:text-gray-300 w-7 h-7 cursor-pointer select-none hover:text-[#07C160] dark:hover:text-[#07C160] transition-colors block" 
             :name="emojiShow ? 'weui-keyboard-outlined' : 'weui-sticker-outlined'" 
             @click="toggleEmoji"
           />
@@ -132,7 +132,7 @@
         <button
           class="text-sm font-medium rounded-lg px-5 py-2 transition-colors"
           :class="state.content.trim() 
-            ? 'bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer' 
+            ? 'bg-[#07C160] hover:bg-[#06AD56] text-white cursor-pointer' 
             : 'bg-gray-200 dark:bg-neutral-700 text-gray-400 dark:text-neutral-500 cursor-not-allowed'"
           :disabled="!state.content.trim()"
           @click="comment"
