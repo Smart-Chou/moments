@@ -15,7 +15,6 @@ import (
 	"github.com/labstack/echo/v4"
 	"github.com/samber/do/v2"
 	"gorm.io/gorm"
-	"gorm.io/gorm/clause"
 )
 
 type LikeHandler struct {
@@ -86,39 +85,28 @@ func setGuestIdCookie(c echo.Context, guestId string) {
 // @Router /api/like/add [post]
 func (l LikeHandler) AddLike(c echo.Context) error {
 	var (
-		memo  db.Memo
-		like  db.Like
-		token string
+		memo db.Memo
+		like db.Like
 	)
 
-	var currentMemo db.Memo
-	memoId, paramErr := strconv.Atoi(c.QueryParam("id"))
-	if paramErr != nil {
-		return FailResp(c, ParamError)
-	}
-	if err := l.base.db.Clauses(clause.Locking{Strength: "UPDATE"}).First(&currentMemo, memoId).Error; err != nil {
-		l.base.log.Error().Err(err).Msg("获取memo记录失败")
-		return FailRespWithMsg(c, Fail, "系统繁忙，请稍后再试")
-	}
 	id, err := strconv.Atoi(c.QueryParam("id"))
 	if err != nil {
+		return FailResp(c, ParamError)
+	}
+	if err = l.base.db.First(&memo, id).Error; errors.Is(err, gorm.ErrRecordNotFound) {
 		return FailResp(c, ParamError)
 	}
 
 	sysConfigVO := loadSysConfigVO(l.base.db)
 
 	if sysConfigVO.EnableGoogleRecaptcha {
-		token = c.QueryParam("token")
+		token := c.QueryParam("token")
 		if token == "" {
 			return FailRespWithMsg(c, ParamError, "token不能为空")
 		}
 		if err := checkGoogleRecaptcha(l.base.log, sysConfigVO, token); err != nil {
 			return FailRespWithMsg(c, Fail, err.Error())
 		}
-	}
-
-	if err = l.base.db.First(&memo, id).Error; errors.Is(err, gorm.ErrRecordNotFound) {
-		return FailResp(c, ParamError)
 	}
 
 	ctx, ok := c.(CustomContext)
@@ -183,6 +171,18 @@ func (l LikeHandler) AddLike(c echo.Context) error {
 	if err = tx.Create(&like).Error; err != nil {
 		tx.Rollback()
 		return FailRespWithMsg(c, Fail, "点赞失败")
+	}
+
+	// 防并发重复点赞：插入后复查，同目标已存在多条则整体回滚
+	var cnt int64
+	if currentUser != nil {
+		tx.Model(&db.Like{}).Where("memoId = ? AND userId = ?", id, currentUser.Id).Count(&cnt)
+	} else {
+		tx.Model(&db.Like{}).Where("memoId = ? AND guestId = ?", id, guestID).Count(&cnt)
+	}
+	if cnt > 1 {
+		tx.Rollback()
+		return FailRespWithMsg(c, Fail, "您已经点赞过了")
 	}
 
 	if err = tx.Commit().Error; err != nil {
@@ -298,20 +298,8 @@ func (l LikeHandler) GetLike(c echo.Context) error {
 
 // @Router /api/like/remove [post]
 func (l LikeHandler) RemoveLike(c echo.Context) error {
-	var (
-		like  db.Like
-		token string
-	)
+	var like db.Like
 
-	var currentMemo db.Memo
-	memoId, paramErr := strconv.Atoi(c.QueryParam("id"))
-	if paramErr != nil {
-		return FailResp(c, ParamError)
-	}
-	if err := l.base.db.Clauses(clause.Locking{Strength: "UPDATE"}).First(&currentMemo, memoId).Error; err != nil {
-		l.base.log.Error().Err(err).Msg("获取memo记录失败")
-		return FailRespWithMsg(c, Fail, "系统繁忙，请稍后再试")
-	}
 	id, err := strconv.Atoi(c.QueryParam("id"))
 	if err != nil {
 		return FailResp(c, ParamError)
@@ -320,7 +308,7 @@ func (l LikeHandler) RemoveLike(c echo.Context) error {
 	sysConfigVO := loadSysConfigVO(l.base.db)
 
 	if sysConfigVO.EnableGoogleRecaptcha {
-		token = c.QueryParam("token")
+		token := c.QueryParam("token")
 		if token == "" {
 			return FailRespWithMsg(c, ParamError, "token不能为空")
 		}
@@ -341,10 +329,10 @@ func (l LikeHandler) RemoveLike(c echo.Context) error {
 			return FailRespWithMsg(c, Fail, "您还没有点赞过")
 		}
 	} else {
-		// 以 Cookie 中的 guestId 为准，防止参数伪造他人 guestId
+		// 以 Cookie 中的 guestId 为准，防止参数伪造他人 guestId 删赞
 		guestID := getGuestIdFromCookie(c)
 		if guestID == "" {
-			guestID = c.QueryParam("guestId")
+			return FailRespWithMsg(c, Fail, "您还没有点赞过")
 		}
 		if err = l.base.db.Where("memoId = ? AND guestId = ?", id, guestID).First(&like).Error; errors.Is(err, gorm.ErrRecordNotFound) {
 			return FailRespWithMsg(c, Fail, "您还没有点赞过")
@@ -391,42 +379,12 @@ func (l LikeHandler) RemoveLike(c echo.Context) error {
 
 // @Router /api/like/setGuestId [post]
 func (l LikeHandler) SetGuestId(c echo.Context) error {
-	cookie, err := c.Cookie("guestInfo")
-	if err == nil {
-		decodedValue, err := url.QueryUnescape(cookie.Value)
-		if err == nil {
-			var data vo.GuestInfo
-			if err := json.Unmarshal([]byte(decodedValue), &data); err == nil {
-				if time.Now().Unix()-data.TimeStamp < 7*24*60*60 {
-					return SuccessResp(c, data.GuestId)
-				}
-			}
-		}
+	if guestID := getGuestIdFromCookie(c); guestID != "" {
+		return SuccessResp(c, guestID)
 	}
 
 	newGuestId := util.GenerateGuestID()
-	data := vo.GuestInfo{
-		GuestId:   newGuestId,
-		TimeStamp: time.Now().Unix(),
-	}
-
-	// 将数据编码为 JSON 字符串，并将其转义以安全存储在 Cookie 中
-	cookieData, err := json.Marshal(data)
-	if err != nil {
-		l.base.log.Error().Msgf("Failed to marshal guest data: %v", err)
-	}
-
-	encodedValue := url.QueryEscape(string(cookieData))
-	secure := c.Scheme() == "https"
-	c.SetCookie(&http.Cookie{
-		Name:     "guestInfo",
-		Value:    encodedValue,
-		Path:     "/",
-		Expires:  time.Now().Add(7 * 24 * time.Hour),
-		Secure:   secure,
-		HttpOnly: true,
-		SameSite: http.SameSiteLaxMode,
-	})
+	setGuestIdCookie(c, newGuestId)
 
 	return SuccessResp(c, newGuestId)
 }

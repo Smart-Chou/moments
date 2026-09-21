@@ -53,10 +53,10 @@ func CompressImage(log zerolog.Logger, originImagePath string, thumbImagePath st
 	}
 	defer thumbImageFile.Close()
 
-	// 按 EXIF 方向校正后等比缩放到宽 600，编码为 JPEG（默认质量 95 与原实现一致）
+	// 按 EXIF 方向校正后等比缩放到宽 600，编码为 JPEG
 	oriented := applyExifOrientation(data, originImage)
 	compressedImage := resizeToWidth(oriented, 600)
-	if err = jpeg.Encode(thumbImageFile, compressedImage, &jpeg.Options{Quality: 95}); err != nil {
+	if err = jpeg.Encode(thumbImageFile, compressedImage, &jpeg.Options{Quality: quality}); err != nil {
 		log.Error().Msgf("failed to save image: %v", err)
 		os.Remove(thumbImagePath)
 		return err

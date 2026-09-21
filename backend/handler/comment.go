@@ -376,6 +376,20 @@ func (c CommentHandler) AddComment(ctx echo.Context) error {
 		return FailRespWithMsg(ctx, ParamError, "评论目标不明确")
 	}
 
+	// 评论内容校验
+	comment.Content = strings.TrimSpace(req.Content)
+	if comment.Content == "" {
+		return FailRespWithMsg(ctx, ParamError, "评论内容不能为空")
+	}
+	if len(req.Content) > sysConfigCommentMaxLen {
+		return FailRespWithMsg(ctx, ParamError, "评论内容过长")
+	}
+
+	var currentUser *db.User
+	if context, ok := ctx.(CustomContext); ok {
+		currentUser = context.CurrentUser()
+	}
+
 	if req.PageID > 0 {
 		var page db.Page
 		if err := c.base.db.First(&page, req.PageID).Error; err != nil {
@@ -384,9 +398,17 @@ func (c CommentHandler) AddComment(ctx echo.Context) error {
 		if !page.EnableComment {
 			return FailRespWithMsg(ctx, Fail, "该页面未开启评论")
 		}
+	} else {
+		var memo db.Memo
+		if err := c.base.db.First(&memo, req.MemoID).Error; err != nil {
+			return FailRespWithMsg(ctx, Fail, "动态不存在")
+		}
+		// 私密动态仅作者本人或管理员可评论
+		if *memo.ShowType != 1 && (currentUser == nil || currentUser.Id != memo.UserId) {
+			return FailRespWithMsg(ctx, Fail, "暂无权限评论")
+		}
 	}
 
-	comment.Content = req.Content
 	comment.CreatedAt = &now
 	comment.UpdatedAt = &now
 	comment.ReplyTo = req.ReplyTo
