@@ -4,8 +4,8 @@
     <div class="flex justify-between items-center pt-4 text-gray-600">
       <div class="flex items-center" title="返回">
         <UIcon @click="goBack" name="i-carbon-chevron-left" class="w-5 h-5 cursor-pointer mr-4"/>
-        <span v-if="props.inDrawer || $route.path==='/new'">添加内容</span>
-        <span v-else>编辑内容</span>
+        <span v-if="props.inDrawer || $route.path==='/new'" :class="titleClass">添加内容</span>
+        <span v-else :class="titleClass">编辑内容</span>
       </div>
       <UButton @click="saveMemo" :disabled="!hasContent">发表</UButton>
     </div>
@@ -429,6 +429,9 @@ import { useUpload } from "~/utils";
 
 const props = defineProps<{ id?: number, inDrawer?: boolean }>()
 const emit = defineEmits(['success', 'close'])
+
+const focusMode = inject<Ref<boolean>>('focusMode', ref(false))
+const titleClass = computed(() => (props.inDrawer || focusMode.value) ? '' : 'md:hidden')
 const defaultState = {
   id: props.id || 0,
   createdAt: '' as string,

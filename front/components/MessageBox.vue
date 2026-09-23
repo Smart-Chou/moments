@@ -208,7 +208,7 @@
           </div>
 
           <!-- 清空消息弹框 -->
-          <div v-if="showDeleteConfirm" class="absolute inset-0 z-50 flex justify-center items-center bg-black/30 rounded-lg">
+          <div v-if="showDeleteConfirm" class="absolute inset-0 z-[170] flex justify-center items-center bg-black/30 rounded-lg">
             <div class="bg-white dark:bg-gray-800 rounded-lg shadow-xl py-4 max-w-sm w-full mx-8">
               <h3 class="font-medium text-center py-6">清空所有消息</h3>
               <div class="flex justify-center pb-6 space-x-6">

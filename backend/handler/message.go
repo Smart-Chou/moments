@@ -19,6 +19,74 @@ func NewMessageHandler(injector do.Injector) *MessageHandler {
 	return &MessageHandler{do.MustInvoke[BaseHandler](injector)}
 }
 
+// filterAndConvertMessages 过滤指向已删除 memo 的消息（顺带清理脏数据），批量填充发送者头像后转为 VO
+func (m MessageHandler) filterAndConvertMessages(messages []db.Message, sysConfigVO vo.FullSysConfigVO) []vo.MessageVO {
+	// 批量查询仍存在的 memoId
+	memoIds := make([]int32, 0)
+	for _, msg := range messages {
+		if msg.MemoId > 0 {
+			memoIds = append(memoIds, msg.MemoId)
+		}
+	}
+	existingMemo := make(map[int32]bool)
+	if len(memoIds) > 0 {
+		var ids []int32
+		m.base.db.Model(&db.Memo{}).Where("id IN ?", memoIds).Pluck("id", &ids)
+		for _, id := range ids {
+			existingMemo[id] = true
+		}
+	}
+
+	// 过滤脏数据并收集发送者ID
+	filteredMessages := make([]db.Message, 0, len(messages))
+	fromUserIds := make([]int32, 0)
+	for _, msg := range messages {
+		if msg.MemoId > 0 && !existingMemo[msg.MemoId] {
+			_ = m.base.db.Where("id = ?", msg.Id).Delete(&db.Message{}).Error
+			continue
+		}
+		if msg.FromUserId > 0 {
+			fromUserIds = append(fromUserIds, msg.FromUserId)
+		}
+		filteredMessages = append(filteredMessages, msg)
+	}
+
+	// 批量查询发送者头像
+	fromUserAvatars := make(map[int32]string)
+	if len(fromUserIds) > 0 {
+		var fromUsers []db.User
+		m.base.db.Select("id", "avatarUrl").Where("id IN ?", fromUserIds).Find(&fromUsers)
+		for _, u := range fromUsers {
+			fromUserAvatars[u.Id] = u.AvatarUrl
+		}
+	}
+
+	messageVOs := make([]vo.MessageVO, 0, len(filteredMessages))
+	for _, msg := range filteredMessages {
+		avatar := msg.FromUserAvatar
+		if msg.FromUserId > 0 {
+			avatar = fromUserAvatars[msg.FromUserId]
+		}
+		if avatar == "" && msg.FromEmail != "" {
+			avatar = util.GetGravatarURL(msg.FromEmail, 64, sysConfigVO.AvatarSource)
+		}
+		messageVOs = append(messageVOs, vo.MessageVO{
+			Id:             msg.Id,
+			Type:           msg.Type,
+			Content:        msg.Content,
+			RelatedId:      msg.RelatedId,
+			MemoId:         msg.MemoId,
+			IsRead:         msg.IsRead,
+			CreatedAt:      msg.CreatedAt,
+			FromUserId:     msg.FromUserId,
+			FromName:       msg.FromName,
+			FromUserAvatar: avatar,
+			ReplyTo:        msg.ReplyTo,
+		})
+	}
+	return messageVOs
+}
+
 // GetUnreadMessages 获取用户未读消息
 // @Tags Message
 // @Summary 获取用户未读消息
@@ -46,45 +114,7 @@ func (m MessageHandler) GetUnreadMessages(ctx echo.Context) error {
 		return FailRespWithMsg(ctx, Fail, "获取未读消息失败")
 	}
 
-	var messageVOs []vo.MessageVO
-	// 过滤掉关联的 memo 已被删除的消息，并顺带清理历史脏数据
-	filteredMessages := make([]db.Message, 0, len(messages))
-	for _, msg := range messages {
-		if msg.MemoId > 0 {
-			var cnt int64
-			m.base.db.Model(&db.Memo{}).Where("id = ?", msg.MemoId).Count(&cnt)
-			if cnt == 0 {
-				// 清理历史脏数据：删除指向不存在 memo 的消息
-				_ = m.base.db.Where("id = ?", msg.Id).Delete(&db.Message{}).Error
-				continue
-			}
-		}
-		filteredMessages = append(filteredMessages, msg)
-	}
-	for _, msg := range filteredMessages {
-		if msg.FromUserId > 0 {
-			var fromUser db.User
-			m.base.db.Where("id = ?", msg.FromUserId).First(&fromUser)
-			msg.FromUserAvatar = fromUser.AvatarUrl
-		}
-		if msg.FromUserAvatar == "" && msg.FromEmail != "" {
-			msg.FromUserAvatar = util.GetGravatarURL(msg.FromEmail, 64, sysConfigVO.AvatarSource)
-		}
-
-		messageVOs = append(messageVOs, vo.MessageVO{
-			Id:             msg.Id,
-			Type:           msg.Type,
-			Content:        msg.Content,
-			RelatedId:      msg.RelatedId,
-			MemoId:         msg.MemoId,
-			IsRead:         msg.IsRead,
-			CreatedAt:      msg.CreatedAt,
-			FromUserId:     msg.FromUserId,
-			FromName:       msg.FromName,
-			FromUserAvatar: msg.FromUserAvatar,
-			ReplyTo:        msg.ReplyTo,
-		})
-	}
+	messageVOs := m.filterAndConvertMessages(messages, sysConfigVO)
 
 	return SuccessResp(ctx, vo.MessageListResp{
 		Total: len(messageVOs),
@@ -187,45 +217,7 @@ func (m MessageHandler) GetAllMessages(ctx echo.Context) error {
 		return FailRespWithMsg(ctx, Fail, "获取所有消息失败")
 	}
 
-	var messageVOs []vo.MessageVO
-	// 过滤掉关联的 memo 已被删除的消息，并顺带清理历史脏数据
-	filteredMessages := make([]db.Message, 0, len(messages))
-	for _, msg := range messages {
-		if msg.MemoId > 0 {
-			var cnt int64
-			m.base.db.Model(&db.Memo{}).Where("id = ?", msg.MemoId).Count(&cnt)
-			if cnt == 0 {
-				// 清理历史脏数据：删除指向不存在 memo 的消息
-				_ = m.base.db.Where("id = ?", msg.Id).Delete(&db.Message{}).Error
-				continue
-			}
-		}
-		filteredMessages = append(filteredMessages, msg)
-	}
-	for _, msg := range filteredMessages {
-		if msg.FromUserId > 0 {
-			var fromUser db.User
-			m.base.db.Where("id = ?", msg.FromUserId).First(&fromUser)
-			msg.FromUserAvatar = fromUser.AvatarUrl
-		}
-		if msg.FromUserAvatar == "" && msg.FromEmail != "" {
-			msg.FromUserAvatar = util.GetGravatarURL(msg.FromEmail, 64, sysConfigVO.AvatarSource)
-		}
-
-		messageVOs = append(messageVOs, vo.MessageVO{
-			Id:             msg.Id,
-			Type:           msg.Type,
-			Content:        msg.Content,
-			RelatedId:      msg.RelatedId,
-			MemoId:         msg.MemoId,
-			IsRead:         msg.IsRead,
-			CreatedAt:      msg.CreatedAt,
-			FromUserId:     msg.FromUserId,
-			FromName:       msg.FromName,
-			FromUserAvatar: msg.FromUserAvatar,
-			ReplyTo:        msg.ReplyTo,
-		})
-	}
+	messageVOs := m.filterAndConvertMessages(messages, sysConfigVO)
 
 	return SuccessResp(ctx, vo.MessageListResp{
 		Total: len(messageVOs),

@@ -1,5 +1,5 @@
 <template>
-  <div class="min-h-screen bg-gradient-to-br from-green-50 to-emerald-100 dark:from-gray-900 dark:to-gray-800 flex items-center justify-center">
+  <div class="min-h-screen bg-gradient-to-br from-green-50 to-green-100 dark:from-gray-900 dark:to-gray-800 flex items-center justify-center">
     <div class="max-w-lg mx-auto px-4 py-16 sm:py-24 text-center">
       <!-- 404 主视觉 -->
       <div class="relative mb-10">
@@ -33,7 +33,7 @@
 
       <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
         <NuxtLink to="/"
-          class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 bg-gradient-to-r from-green-500 to-emerald-500 text-white font-medium rounded-xl shadow-lg shadow-green-500/20 hover:shadow-xl hover:shadow-green-500/30 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-300">
+          class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 bg-[#07C160] hover:bg-[#06AD56] text-white font-medium rounded-xl shadow-lg shadow-[#07C160]/20 hover:shadow-xl hover:shadow-[#07C160]/30 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-300">
           <UIcon name="i-carbon-home" class="w-5 h-5" />
           返回首页
         </NuxtLink>

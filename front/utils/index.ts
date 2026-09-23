@@ -1,4 +1,4 @@
-import type { ResultVO, SysConfigVO } from "~/types"
+import type { ResultVO, SysConfigVO, CommentVO } from "~/types"
 import { toast } from "vue-sonner"
 import { useGlobalState } from "~/store"
 import markdownit from "markdown-it"
@@ -363,6 +363,16 @@ export const formatViewCount = (count: number) => {
     return (count / 1000).toFixed(1).replace(/\.0$/, '') + 'k'
   }
   return count.toString()
+}
+
+// 朋友圈风格评论区：精选置顶，其余按时间正序；回复以「回复 XXX:」前缀内联展示
+export const sortCommentsByFeatured = (comments: CommentVO[]) => {
+  return [...comments].sort((a, b) => {
+    if (a.featured === b.featured) {
+      return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+    }
+    return a.featured ? -1 : 1
+  })
 }
 
 export const getAvatarColor = (username: string) => {

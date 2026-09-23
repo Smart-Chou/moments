@@ -2,7 +2,6 @@ package handler
 
 import (
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -131,7 +130,7 @@ func (f FileHandler) Upload(c echo.Context) error {
 		if SupportCompress(filename) {
 			thumb_filename := fmt.Sprintf("%s_thumb%s", sha256, ext)
 			thumb_filepath := path.Join(f.base.cfg.UploadDir, thumb_filename)
-			if err := CompressImage(f.base.log, filePath, thumb_filepath, 30); err != nil {
+			if err := CompressImage(f.base.log, filePath, thumb_filepath, 95); err != nil {
 				f.base.log.Error().Msgf("压缩文件异常: %v", err)
 			}
 		}
@@ -161,27 +160,8 @@ func (f FileHandler) Exist(c echo.Context) error {
 //	@Produce	json
 //	@Success	200
 //	@Router		/api/file/clean [post]
-func (f FileHandler) loadSysConfig() (vo.FullSysConfigVO, error) {
-	var sysConfig db.SysConfig
-	if err := f.base.db.First(&sysConfig).Error; err != nil {
-		return vo.FullSysConfigVO{}, err
-	}
-	var sysConfigVo vo.FullSysConfigVO
-	if err := json.Unmarshal([]byte(sysConfig.Content), &sysConfigVo); err != nil {
-		f.base.log.Error().Msgf("无法反序列化系统配置, %s", err)
-		return vo.FullSysConfigVO{}, err
-	}
-	return sysConfigVo, nil
-}
-
 func (f FileHandler) Clean(c echo.Context) error {
-	sysConfigVo, err := f.loadSysConfig()
-	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return FailResp(c, Fail)
-		}
-		return FailRespWithMsg(c, Fail, err.Error())
-	}
+	sysConfigVo := loadSysConfigVO(f.base.db)
 
 	context := c.(CustomContext)
 	currentUser := context.CurrentUser()
@@ -379,13 +359,7 @@ type memoFileExt struct {
 //	@Success	200			{object}	vo.FileListResp
 //	@Router		/api/file/list [post]
 func (f FileHandler) List(c echo.Context) error {
-	sysConfigVo, err := f.loadSysConfig()
-	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return FailResp(c, Fail)
-		}
-		return FailRespWithMsg(c, Fail, err.Error())
-	}
+	sysConfigVo := loadSysConfigVO(f.base.db)
 
 	context := c.(CustomContext)
 	currentUser := context.CurrentUser()
@@ -627,13 +601,7 @@ func (f FileHandler) S3PreSigned(c echo.Context) error {
 		return FailResp(c, ParamError)
 	}
 
-	sysConfigVo, err := f.loadSysConfig()
-	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return FailResp(c, Fail)
-		}
-		return FailRespWithMsg(c, Fail, err.Error())
-	}
+	sysConfigVo := loadSysConfigVO(f.base.db)
 
 	cfg, err := config.LoadDefaultConfig(
 		c.Request().Context(),
@@ -726,6 +694,9 @@ func (f FileHandler) Delete(c echo.Context) error {
 	}
 
 	filename := strings.TrimPrefix(req.Url, "/upload/")
+	if filename == "" || strings.Contains(filename, "..") || strings.HasPrefix(filename, "/") || strings.Contains(filename, "\\") {
+		return FailRespWithMsg(c, Fail, "文件名包含非法字符")
+	}
 	srcPath := filepath.Join(uploadDir, filename)
 	dstPath := filepath.Join(removedDir, filename)
 

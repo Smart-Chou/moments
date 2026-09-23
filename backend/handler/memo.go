@@ -14,7 +14,6 @@ import (
 	"time"
 
 	"github.com/kingwrcy/moments/db"
-	"github.com/kingwrcy/moments/pkg/util"
 	fs_util "github.com/kingwrcy/moments/util"
 	"github.com/kingwrcy/moments/vo"
 	"github.com/labstack/echo/v4"
@@ -165,14 +164,7 @@ func (m MemoHandler) ListMemos(c echo.Context) error {
 	for i, memo := range list {
 		var comments []db.Comment
 		m.base.db.Where("memoId = ?", memo.Id).Order(fmt.Sprintf("createdAt %s", sysConfigVO.CommentOrder)).Limit(5).Find(&comments)
-		for j := range comments {
-		if comments[j].AvatarUrl == "" && comments[j].Email != "" {
-			comments[j].AvatarUrl = util.CacheGravatar(comments[j].Email, 64, sysConfigVO.AvatarSource, m.base.cfg.UploadDir)
-			if comments[j].AvatarUrl == "" {
-				comments[j].AvatarUrl = util.GetGravatarURL(comments[j].Email, 64, sysConfigVO.AvatarSource)
-			}
-		}
-		}
+		fillCommentAvatars(comments, m.base.db, &sysConfigVO, m.base.cfg.UploadDir)
 		// 非管理员请求脱敏评论者邮箱（头像已填充完成）
 		if currentUser == nil || currentUser.Id != 1 {
 			for j := range comments {
@@ -311,7 +303,6 @@ func (m MemoHandler) SaveMemo(c echo.Context) error {
 	} else {
 		memo.CreatedAt = &now
 		memo.UserId = currentUser.Id
-		memo.CommentCount = 0
 	}
 
 	//content, tags := FindAndReplaceTags(req.Content)
@@ -566,19 +557,12 @@ func (m MemoHandler) GetViewsTrend(c echo.Context) error {
 	sevenDaysAgo := now.AddDate(0, 0, -6)
 	sevenDaysStr := sevenDaysAgo.Format("2006-01-02")
 
-	m.base.log.Info().Msgf("查询访问趋势: now=%s, sevenDaysAgo=%s, queryDate>=%s", now.Format("2006-01-02"), sevenDaysAgo.Format("2006-01-02"), sevenDaysStr)
-
 	if err := m.base.db.Model(&db.Stat{}).
 		Where("date >= ?", sevenDaysStr).
 		Order("date ASC").
 		Find(&stats).Error; err != nil {
 		m.base.log.Error().Msgf("查询访问趋势失败: %s", err)
 		return FailRespWithMsg(c, Fail, "获取访问趋势失败")
-	}
-
-	m.base.log.Info().Msgf("查询到的记录数: %d", len(stats))
-	for _, s := range stats {
-		m.base.log.Info().Msgf("  - date=%s, viewCount=%d", s.Date, s.ViewCount)
 	}
 
 	dateMap := make(map[string]int64)
@@ -725,5 +709,3 @@ func getFaviconAndTitle(websiteURL string) (string, string, error) {
 
 	return favicon, title, nil
 }
-
-// downloadImage downloads an image from the given URL and saves it to the local upload directory.
