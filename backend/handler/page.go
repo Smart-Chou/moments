@@ -170,6 +170,7 @@ func (h PageHandler) SavePage(c echo.Context) error {
 		existing.Title = page.Title
 		existing.Slug = page.Slug
 		existing.Content = page.Content
+		existing.CoverUrl = page.CoverUrl
 		existing.Description = page.Description
 		existing.Status = page.Status
 		existing.SortOrder = page.SortOrder
