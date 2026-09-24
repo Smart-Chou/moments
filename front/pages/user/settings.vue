@@ -243,8 +243,10 @@ onMounted(async () => {
   if (props.isAdminMode && props.targetUser) {
     Object.assign(state, props.targetUser)
     state.password = ""
-  } else {
+  } else if (currentUser.value?.id) {
     Object.assign(state, currentUser.value)
+  } else {
+    await reload()
   }
 })
 
