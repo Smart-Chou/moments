@@ -2,52 +2,33 @@
   <div v-if="item" class="min-h-screen bg-gray-100 dark:bg-neutral-900 md:bg-white md:dark:bg-neutral-900 flex flex-col">
     <div class="w-full mx-auto bg-white dark:bg-neutral-800 flex-1 flex flex-col">
       <div
-        class="sticky top-0 z-20 bg-[#F9F9F9] dark:bg-[#202020] flex items-center justify-between p-4"
+        class="sticky top-0 z-20 bg-[#F2F2F2] dark:bg-neutral-800/80 flex items-center justify-between px-4 h-12"
         :class="focusMode ? 'md:top-0' : 'md:top-8'"
       >
-        <div class="flex items-center gap-3">
-          <UIcon @click="goBack" name="i-carbon-chevron-left" class="w-5 h-5 cursor-pointer" />
+        <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
           <span class="text-base font-medium">详情</span>
         </div>
+        <button class="w-8 h-8 -ml-1 flex items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/10 shrink-0" @click="goBack">
+          <UIcon name="i-carbon-chevron-left" class="w-5 h-5 cursor-pointer" />
+        </button>
 
-        <div v-if="global.userinfo.id === 1 || global.userinfo.id === item.userId" class="relative">
+        <div v-if="global.userinfo.id === 1 || global.userinfo.id === item.userId" class="relative flex items-center">
           <UIcon name="i-weui-more-filled" class="w-5 h-5 cursor-pointer text-gray-800 dark:text-gray-100"
             @click="moreToolbar = !moreToolbar" />
 
-          <div v-if="moreToolbar" class="absolute top-full right-0 mt-2 w-56 bg-white dark:bg-neutral-800 rounded-xl shadow-xl z-[160] overflow-hidden border border-gray-100 dark:border-neutral-700">
-
-          <div class="p-2 space-y-1">
-            <div v-if="global.userinfo.id === 1" class="flex items-center gap-4 p-3 rounded-lg hover:bg-gray-50 dark:hover:bg-neutral-700 cursor-pointer transition-colors" @click="setPinned(item.id)">
-              <div class="w-10 h-10 rounded-full bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center flex-shrink-0">
-                <UIcon class="w-5 h-5 text-blue-600 dark:text-blue-400" name="i-carbon-pin" />
-              </div>
-              <div class="flex-1">
-                <div class="text-base text-gray-800 dark:text-gray-200">{{ item.pinned ? '取消置顶' : '置顶' }}</div>
-                <div class="text-xs text-gray-500 dark:text-gray-400">{{ item.pinned ? '取消此置顶' : '置顶到顶部' }}</div>
-              </div>
-              <UIcon class="w-5 h-5 text-gray-400" name="i-carbon-chevron-right" />
-            </div>
-            <div v-if="global.userinfo.id === item.userId" class="flex items-center gap-4 p-3 rounded-lg hover:bg-gray-50 dark:hover:bg-neutral-700 cursor-pointer transition-colors" @click="go2Edit(item.id)">
-              <div class="w-10 h-10 rounded-full bg-green-100 dark:bg-green-900/30 flex items-center justify-center flex-shrink-0">
-                <UIcon class="w-5 h-5 text-green-600 dark:text-green-400" name="i-weui-pencil-outlined" />
-              </div>
-              <div class="flex-1">
-                <div class="text-base text-gray-800 dark:text-gray-200">编辑</div>
-                <div class="text-xs text-gray-500 dark:text-gray-400">修改此内容</div>
-              </div>
-              <UIcon class="w-5 h-5 text-gray-400" name="i-carbon-chevron-right" />
-            </div>
-            <div v-if="global.userinfo.id === 1 || global.userinfo.id === item.userId" class="flex items-center gap-4 p-3 rounded-lg hover:bg-gray-50 dark:hover:bg-neutral-700 cursor-pointer transition-colors" @click="confirmDelete">
-              <div class="w-10 h-10 rounded-full bg-red-100 dark:bg-red-900/30 flex items-center justify-center flex-shrink-0">
-                <UIcon class="w-5 h-5 text-red-600 dark:text-red-400" name="i-weui-delete-outlined" />
-              </div>
-              <div class="flex-1">
-                <div class="text-base text-gray-800 dark:text-gray-200">删除</div>
-                <div class="text-xs text-gray-500 dark:text-gray-400">此操作不可逆</div>
-              </div>
-              <UIcon class="w-5 h-5 text-gray-400" name="i-carbon-chevron-right" />
-            </div>
-          </div>
+          <div v-if="moreToolbar" class="absolute top-full right-0 mt-2 w-52 bg-white dark:bg-neutral-800 rounded-xl shadow-xl z-[160] p-2 space-y-1 border border-black/5 dark:border-white/10">
+            <button v-if="global.userinfo.id === 1" class="w-full px-4 py-2.5 rounded-lg text-left text-[15px] text-gray-800 dark:text-gray-200 hover:bg-[#F0F0F0] dark:hover:bg-white/5 transition-colors flex items-center gap-2.5" @click="setPinned(item.id); moreToolbar = false">
+              <UIcon :name="item.pinned ? 'i-carbon-pin-filled' : 'i-carbon-pin'" class="w-4 h-4 shrink-0" />
+              {{ item.pinned ? '取消置顶' : '置顶动态' }}
+            </button>
+            <button v-if="global.userinfo.id === item.userId" class="w-full px-4 py-2.5 rounded-lg text-left text-[15px] text-gray-800 dark:text-gray-200 hover:bg-[#F0F0F0] dark:hover:bg-white/5 transition-colors flex items-center gap-2.5" @click="go2Edit(item.id); moreToolbar = false">
+              <UIcon name="i-carbon-edit" class="w-4 h-4 shrink-0" />
+              编辑
+            </button>
+            <button v-if="global.userinfo.id === 1 || global.userinfo.id === item.userId" class="w-full px-4 py-2.5 rounded-lg text-left text-[15px] text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors flex items-center gap-2.5" @click="confirmDelete; moreToolbar = false">
+              <UIcon name="i-carbon-trash-can" class="w-4 h-4 shrink-0" />
+              删除
+            </button>
           </div>
         </div>
       </div>
