@@ -71,6 +71,7 @@ export type UserVO = {
     nickname: string
     avatarUrl: string
     slogan: string
+    location?: string
     coverUrl: string
     email: string
     createdAt: string

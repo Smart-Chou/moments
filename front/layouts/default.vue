@@ -52,22 +52,85 @@
           <!-- 左栏：图标导航 -->
           <aside
             v-show="!focusMode"
-            class="hidden md:block w-sidebar flex-shrink-0 self-start sticky top-8 h-[calc(100vh-2rem)] bg-[#DBDBDB] dark:bg-neutral-800 backdrop-blur-md z-20"
+            class="hidden md:block w-sidebar flex-shrink-0 self-start sticky top-8 h-[calc(100vh-2rem)] bg-[#DBDBDB] dark:bg-neutral-800 backdrop-blur-md z-40"
           >
-            <div class="h-full flex flex-col items-center pt-5 pb-5">
-              <!-- 站长头像 -->
-              <button
-                @click="goHome"
-                class="w-10 h-10 rounded overflow-hidden mb-6 hover:opacity-90 transition-opacity focus:outline-none"
-                @mouseenter="showAvatarTip"
-                @mouseleave="hideTip"
-              >
-                <img
-                  :src="currentUser?.avatarUrl || '/avatar.webp'"
-                  class="w-full h-full object-cover"
-                  alt="avatar"
-                />
-              </button>
+            <div class="h-full flex flex-col items-center pt-2.5 pb-5">
+              <!-- 站长头像：点击弹出资料卡 -->
+              <div ref="profileCardRef" class="relative mb-6">
+                <button
+                  @click="toggleProfileCard"
+                  class="block w-9 h-9 rounded-lg overflow-hidden hover:opacity-90 transition-opacity focus:outline-none"
+                  @mouseenter="showAvatarTip"
+                  @mouseleave="hideTip"
+                >
+                  <img
+                    :src="currentUser?.avatarUrl || '/avatar.webp'"
+                    class="w-full h-full object-cover"
+                    alt="avatar"
+                  />
+                </button>
+
+                <!-- 资料卡面板 -->
+                <Transition name="fade">
+                  <div
+                    v-if="showProfileCard"
+                    ref="profilePanelRef"
+                    class="absolute left-8 top-0 ml-3 w-[280px] bg-white dark:bg-neutral-800 rounded-lg shadow-xl ring-1 ring-black/5 dark:ring-white/10 overflow-hidden"
+                  >
+                    <div>
+                      <!-- 基本信息 -->
+                      <div class="p-5 flex items-start gap-4">
+                        <div class="relative shrink-0">
+                          <img :src="currentUser?.avatarUrl || '/avatar.webp'" class="w-16 h-16 rounded-lg object-cover" alt="avatar"/>
+                        </div>
+                        <div class="flex-1 min-w-0">
+                          <div class="flex items-center gap-1.5">
+                            <span class="font-medium text-gray-900 dark:text-gray-100 truncate">{{ currentUser?.nickname || currentUser?.username }}</span>
+                            <UIcon name="i-weui-me-filled" class="w-4 h-4 text-[#576b95] shrink-0"/>
+                          </div>
+                          <p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400 truncate">{{ currentUser?.slogan || '这个人很懒，什么都没留下' }}</p>
+                          <p class="mt-1 text-xs text-gray-500 dark:text-gray-400 truncate">地区：{{ currentUser?.location || '贵州 黔西南' }}</p>
+                        </div>
+                      </div>
+                      <div class="mx-5 h-px bg-gray-100 dark:bg-neutral-700"></div>
+
+                      <div class="pl-5 pr-4 py-4 flex items-center">
+                        <span class="w-20 shrink-0 text-[15px] text-gray-800 dark:text-gray-200">动态</span>
+                        <div class="w-[164px] flex items-center justify-between rounded-lg p-1 hover:bg-[#F0F0F0] dark:hover:bg-white/5 transition-colors group" @click="goProfileSpace">
+                          <div class="w-[140px] flex items-center gap-1">
+                            <template v-if="profileMomentThumbs.length">
+                              <img v-for="(src, i) in profileMomentThumbs" :key="i" :src="src" class="w-8 h-8 rounded object-cover shrink-0" alt=""/>
+                            </template>
+                            <span v-else class="px-1 text-sm text-gray-400 dark:text-gray-500">暂无动态</span>
+                          </div>
+                          <UIcon name="i-weui-arrow-outlined" class="w-3.5 h-3.5 text-gray-400 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity"/>
+                        </div>
+                      </div>
+                      <div class="mx-5 h-px bg-gray-100 dark:bg-neutral-700"></div>
+
+                      <div class="pl-5 pr-4 py-4 flex items-start">
+                        <span class="w-20 shrink-0 text-[15px] text-gray-800 dark:text-gray-200">相册</span>
+                        <div class="relative w-[164px] flex flex-col rounded-lg p-1 hover:bg-[#F0F0F0] dark:hover:bg-white/5 transition-colors group" @click="goProfileAlbum">
+                          <p class="px-1 pt-0.5 text-[15px] text-gray-900 dark:text-gray-100">共 {{ profilePhotoCount }} 张照片</p>
+                          <div v-if="profileAlbumThumbs.length" class="mt-1 w-[140px] flex items-center gap-1">
+                            <img v-for="(src, i) in profileAlbumThumbs" :key="i" :src="src" class="w-8 h-8 rounded object-cover shrink-0" alt=""/>
+                          </div>
+                          <UIcon name="i-weui-arrow-outlined" class="absolute right-1 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity"/>
+                        </div>
+                      </div>
+                      <div class="mx-5 h-px bg-gray-100 dark:bg-neutral-700"></div>
+
+                      <!-- 发动态：仅登录用户可见 -->
+                      <div v-if="global.userinfo.token" class="py-4 flex justify-center">
+                        <button class="flex flex-col items-center gap-1 text-[#576b95] hover:opacity-80 transition-opacity" @click="goNewMemo">
+                          <UIcon name="i-carbon-edit" class="w-5 h-5"/>
+                          <span class="text-sm">发动态</span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </Transition>
+              </div>
 
               <!-- 主导航 -->
               <nav class="flex flex-col gap-2 items-center flex-1 justify-start pt-2">
@@ -366,9 +429,9 @@
 </template>
 
 <script lang="ts" setup>
-import type { SysConfigVO, UserVO } from '~/types';
+import type { MemoVO, SysConfigVO, UserVO } from '~/types';
 import { useGlobalState } from '~/store';
-import { useWindowScroll, useStorage } from '@vueuse/core';
+import { onClickOutside, useWindowScroll, useStorage } from '@vueuse/core';
 import { memoReloadEvent } from '~/event';
 
 const loginReg = useState<boolean>('loginReg', () => false);
@@ -589,10 +652,85 @@ const showTip = (e: MouseEvent, text: string, position: 'left' | 'right' = 'righ
 };
 
 const onNavTip = (e: MouseEvent, label: string, position: 'left' | 'right' = 'right') => showTip(e, label, position);
-const showAvatarTip = (e: MouseEvent) => showTip(e, '首页');
+const showAvatarTip = (e: MouseEvent) => showTip(e, '个人名片');
 const hideTip = () => {
   tooltip.show = false;
 };
+
+/* ===== 左栏头像资料卡（微信风，相对头像 absolute 定位） ===== */
+const profileCardRef = ref<HTMLElement | null>(null);
+const profilePanelRef = ref<HTMLElement | null>(null);
+const showProfileCard = ref(false);
+const cardLoaded = ref(false);
+const cardMemos = ref<MemoVO[]>([]);
+
+const toggleProfileCard = () => {
+  showProfileCard.value = !showProfileCard.value;
+  if (showProfileCard.value && !cardLoaded.value) loadProfileCardData();
+};
+
+const loadProfileCardData = async () => {
+  const uid = currentUser.value?.id;
+  if (!uid) return;
+  cardLoaded.value = true;
+  try {
+    // 拉最近 50 条，保证 4 个图位能凑满（窗口太小会只取到少量图片）
+    const res = await useMyFetch<{ list: MemoVO[] }>('/memo/list', { page: 1, size: 50, userId: uid });
+    cardMemos.value = res?.list || [];
+  } catch {
+    cardMemos.value = [];
+  }
+};
+
+// 动态缩略图：每条动态取第一张图
+const profileMomentThumbs = computed(() =>
+  cardMemos.value
+    .map(m => m.imgConfigs?.[0]?.thumbUrl || m.imgConfigs?.[0]?.url || '')
+    .filter(Boolean)
+    .slice(0, 4)
+);
+
+// 相册：所有动态图片平铺总数 + 前 4 张缩略
+const profileAlbumThumbs = computed(() =>
+  cardMemos.value
+    .flatMap(m => (m.imgs ? m.imgs.split(',') : []))
+    .filter(Boolean)
+    .slice(0, 4)
+);
+
+const profilePhotoCount = computed(() =>
+  cardMemos.value.reduce((n, m) => n + (m.imgs ? m.imgs.split(',').filter(Boolean).length : 0), 0)
+);
+
+const closeProfileCard = () => {
+  showProfileCard.value = false;
+};
+
+const goProfileSpace = () => {
+  closeProfileCard();
+  if (currentUser.value?.id) navigateTo(`/user/${currentUser.value.id}`);
+};
+
+const goProfileAlbum = () => {
+  closeProfileCard();
+  if (currentUser.value?.id) navigateTo(`/user/${currentUser.value.id}?tab=album`);
+};
+
+const goNewMemo = () => {
+  closeProfileCard();
+  if (global.value.userinfo.token) {
+    navigateTo('/new');
+  } else {
+    loginReg.value = true;
+  }
+};
+
+// 点击面板外关闭（点击头像本身由 toggle 处理，避免重复触发）
+onClickOutside(profilePanelRef, (event) => {
+  const target = event.target as Node | null;
+  if (target && profileCardRef.value?.contains(target)) return;
+  showProfileCard.value = false;
+});
 
 /* ===== 中间栏列表导航 ===== */
 const pageCommentsEnabled = useState<boolean>('pageCommentsEnabled', () => false);
