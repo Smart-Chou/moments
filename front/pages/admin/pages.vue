@@ -54,7 +54,13 @@
         :key="page.id"
         class="flex items-center gap-3 px-4 py-2.5 hover:bg-[#F0F0F0] dark:hover:bg-white/5 transition-colors"
       >
-        <div class="w-9 h-9 rounded-lg bg-[#07C160]/10 flex items-center justify-center shrink-0">
+        <img
+          v-if="page.coverUrl"
+          :src="page.coverUrl"
+          :alt="page.title"
+          class="w-9 h-9 rounded-lg object-cover shrink-0 bg-gray-100 dark:bg-white/5"
+        />
+        <div v-else class="w-9 h-9 rounded-lg bg-[#07C160]/10 flex items-center justify-center shrink-0">
           <UIcon name="i-carbon-document" class="w-4 h-4 text-[#07C160]" />
         </div>
 
@@ -265,6 +271,48 @@
             <div v-else class="h-96 overflow-y-auto p-4 bg-transparent markdown-content" v-html="renderedPreview"></div>
           </div>
           <input ref="imageFileInput" type="file" accept="image/*" class="hidden" @change="handleImageUpload" />
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">封面</label>
+          <div class="flex items-start gap-4">
+            <div class="relative shrink-0">
+              <img
+                v-if="formState.coverUrl"
+                :src="formState.coverUrl"
+                class="w-24 h-[72px] rounded-lg object-cover bg-gray-100 dark:bg-white/5 ring-1 ring-black/5 dark:ring-white/10"
+              />
+              <div
+                v-else
+                class="w-24 h-[72px] rounded-lg bg-gray-100 dark:bg-white/5 ring-1 ring-black/5 dark:ring-white/10 flex items-center justify-center"
+              >
+                <UIcon name="i-carbon-image" class="w-6 h-6 text-gray-400" />
+              </div>
+              <button
+                type="button"
+                @click="pageCoverInput?.click()"
+                class="absolute -bottom-1.5 -right-1.5 w-7 h-7 rounded-full bg-white dark:bg-[#2A2A2A] border border-black/5 dark:border-white/10 flex items-center justify-center text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 shadow-sm transition-colors"
+              >
+                <UIcon name="i-carbon-camera" class="w-3.5 h-3.5" />
+              </button>
+            </div>
+            <div class="flex-1 min-w-0">
+              <input
+                ref="pageCoverInput"
+                type="file"
+                accept="image/*"
+                class="hidden"
+                @change="handlePageCoverUpload"
+              />
+              <UInput
+                v-model="formState.coverUrl"
+                placeholder="输入封面地址，或点击上传"
+                size="md"
+                class="w-full max-w-full"
+              />
+              <p class="mt-2 text-xs text-gray-400 dark:text-gray-500">展示在发现页入口卡片，建议 4:3</p>
+            </div>
+          </div>
         </div>
 
         <div>
@@ -554,11 +602,14 @@ const formState = reactive({
   title: '',
   slug: '',
   content: '',
+  coverUrl: '',
   description: '',
   status: 1,
   sortOrder: 0,
   enableComment: false,
 })
+
+const pageCoverInput = ref<HTMLInputElement | null>(null)
 
 const renderedPreview = computed(() => {
   return renderMarkdown(formState.content)
@@ -589,6 +640,7 @@ const openCreateModal = () => {
     title: '',
     slug: '',
     content: '',
+    coverUrl: '',
     description: '',
     status: 1,
     sortOrder: 0,
@@ -605,6 +657,7 @@ const editPage = (page: PageVO) => {
     title: page.title,
     slug: page.slug,
     content: page.content,
+    coverUrl: page.coverUrl || '',
     description: page.description,
     status: page.status,
     sortOrder: page.sortOrder,
@@ -630,6 +683,7 @@ const savePage = async () => {
       title: formState.title,
       slug: formState.slug,
       content: formState.content,
+      coverUrl: formState.coverUrl,
       description: formState.description,
       status: formState.status,
       sortOrder: formState.sortOrder,
@@ -862,6 +916,32 @@ const saveFriend = async () => {
     await loadFriends()
   } catch (e: any) {
     toast.error(e.message || '保存失败')
+  }
+}
+
+const handlePageCoverUpload = async (e: Event) => {
+  const target = e.target as HTMLInputElement
+  const files = target.files
+  if (!files || files.length === 0) return
+
+  for (let i = 0; i < files.length; i++) {
+    if (files[i].type.indexOf('image') < 0) {
+      toast.error('只能上传图片')
+      target.value = ''
+      return
+    }
+  }
+
+  try {
+    const result = await useUpload(files)
+    if (result && result.length > 0) {
+      formState.coverUrl = result[0]
+      toast.success('封面上传成功')
+    }
+  } catch (e: any) {
+    toast.error(e.message || '上传失败')
+  } finally {
+    target.value = ''
   }
 }
 

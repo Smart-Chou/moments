@@ -135,8 +135,8 @@
           >
             <div class="h-full flex flex-col">
               <!-- 顶部标题 -->
-              <div class="h-[60px] flex items-center px-5 shrink-0">
-                <h2 class="text-gray-900 dark:text-white">{{ pageTitle }}</h2>
+              <div class="flex items-center px-4 h-12 shrink-0">
+                <h2 class="text-gray-900 dark:text-white leading-5">{{ pageTitle }}</h2>
               </div>
 
               <!-- 二级导航内容 -->
