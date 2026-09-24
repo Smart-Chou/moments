@@ -1,0 +1,522 @@
+<template>
+  <!-- 抽屉模式：填满 USlideover 面板（移动端全屏/PC 右侧滑出）；面板模式：PC 下拉卡片 -->
+  <div
+    :class="drawer
+      ? 'h-full flex flex-col bg-white dark:bg-gray-900 overflow-hidden'
+      : 'w-[360px] max-w-[90vw] rounded-lg bg-white dark:bg-gray-800 shadow-lg pb-2 relative border border-gray-100 dark:border-gray-700 z-[160]'"
+  >
+    <!-- 头部 -->
+    <div
+      :class="drawer
+        ? 'relative h-12 flex items-center px-2 shrink-0 border-b border-gray-100 dark:border-neutral-800'
+        : 'flex justify-between items-center p-3 pb-0 relative border-b border-gray-100 dark:border-gray-700'"
+    >
+      <button
+        v-if="drawer"
+        class="w-8 h-8 flex items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/10 shrink-0"
+        @click="closeDrawer"
+      >
+        <UIcon name="i-carbon-chevron-left" class="w-5 h-5 text-gray-700 dark:text-gray-300" />
+      </button>
+      <h3
+        :class="drawer
+          ? 'absolute inset-0 flex items-center justify-center pointer-events-none font-medium text-gray-900 dark:text-white'
+          : 'flex flex-1 font-medium pb-3 text-gray-900 dark:text-white'"
+      >
+        {{ drawer ? '全部互动消息' : '互动消息' }}
+      </h3>
+      <div
+        v-if="messages.length > 0"
+        class="text-sm text-red-500 cursor-pointer"
+        :class="drawer ? 'ml-auto px-2 py-1' : 'absolute top-3 right-3'"
+        @click="handleDeleteAllMessages()"
+      >
+        <span>清空</span>
+      </div>
+    </div>
+
+    <!-- 消息列表（min-h-0 允许 flex 收缩，内容不溢出时不出滚动条） -->
+    <div :class="drawer ? 'flex-1 min-h-0 overflow-y-auto scrollbar' : 'max-h-96 min-h-64 overflow-y-auto scrollbar'">
+      <div
+        v-if="!messages || messages.length === 0"
+        class="py-10 text-center text-gray-500 dark:text-gray-400"
+      >
+        大家都很懒，暂无消息~
+      </div>
+
+      <template v-else>
+        <!-- 未读消息 -->
+        <div v-for="message in messages" :key="message.id">
+          <div v-if="!message.isRead">
+            <div
+              class="p-3 pb-0 hover:bg-gray-100 dark:hover:bg-neutral-700/80 cursor-pointer transition-colors duration-200"
+              @click="handleMessageClick(message)"
+            >
+              <div class="flex items-start">
+                <div class="flex-shrink-0 w-10 h-10 rounded bg-gray-200 dark:bg-neutral-600 flex items-center justify-center mr-3 relative">
+                  <img
+                    v-if="message.fromUserAvatar"
+                    :src="message.fromUserAvatar"
+                    alt="User avatar"
+                    class="w-full h-full rounded-lg object-cover"
+                  />
+                  <span v-else class="text-lg font-medium text-gray-600 dark:text-gray-300">
+                    {{ message.fromName.charAt(0) }}
+                  </span>
+                  <div v-if="!message.isRead" class="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-blue-500"></div>
+                </div>
+
+                <div class="flex-grow mr-3">
+                  <div class="flex flex-wrap items-center justify-between">
+                    <span class="text-sm font-medium text-[#576b95] dark:text-[#7d90a9]">
+                      {{ message.fromName }}
+                    </span>
+                    <span class="text-xs text-gray-500 dark:text-gray-400">
+                      {{ sysConfig.timeFormat === "timeAgo" ? $dayjs(message.createdAt).fromNow() : $dayjs(message.createdAt).format("YYYY-MM-DD HH:mm") }}
+                    </span>
+                  </div>
+                  <p class="text-sm text-gray-600 dark:text-gray-300 mt-1 line-clamp-1">
+                    <template v-if="message.replyTo">
+                      <span class="mr-1">回复</span>
+                      <span class="text-[#576b95] text-nowrap">{{ message.replyTo }}</span>
+                      <span class="mr-1">:</span>
+                      <span v-html="renderMarkdown(message.content)"></span>
+                    </template>
+                    <template v-else-if="message.type === 'like'">
+                      <UIcon name="i-carbon-favorite" class="text-red-500 w-4 h-4 inline-block" />
+                    </template>
+                    <template v-else>
+                      <span v-html="renderMarkdown(message.content)"></span>
+                    </template>
+                  </p>
+                </div>
+                <div
+                  v-if="(memoImages[message.memoId] && memoImages[message.memoId].length > 0) || hasMediaContent(message.memoId)"
+                  class="flex-shrink-0 w-10 h-10 overflow-hidden bg-gray-100 dark:bg-neutral-700 flex items-center justify-center relative group/preview"
+                >
+                  <img
+                    v-if="memoImages[message.memoId] && memoImages[message.memoId].length > 0"
+                    :src="memoImages[message.memoId][0]"
+                    alt="Message image"
+                    class="w-full h-full object-cover"
+                  />
+                  <template v-else-if="getOnlineVideoUrl(message.memoId)">
+                    <video
+                      :src="getOnlineVideoUrl(message.memoId) + '#t=0.1'"
+                      preload="metadata"
+                      muted
+                      class="w-full h-full object-cover"
+                    />
+                    <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
+                      <div class="w-5 h-5 rounded-full bg-black/50 flex items-center justify-center">
+                        <UIcon name="i-carbon-play" class="w-3 h-3 text-white ml-0.5" />
+                      </div>
+                    </div>
+                  </template>
+                  <div v-else-if="hasMediaContent(message.memoId)" class="w-full h-full bg-gradient-to-br from-blue-100 to-purple-100 dark:from-blue-900/30 dark:to-purple-900/30 rounded flex items-center justify-center border border-gray-100 dark:border-gray-700 relative overflow-hidden">
+                    <div class="absolute inset-0 bg-gradient-to-br from-white/20 to-transparent"></div>
+                    <div class="relative z-1">
+                      <div class="w-6 h-6 bg-white/90 dark:bg-gray-800/90 rounded-full flex items-center justify-center shadow-lg backdrop-blur-sm">
+                        <UIcon :name="getMediaIcon(message.memoId)" class="w-3 h-3 text-blue-600 dark:text-blue-400" />
+                      </div>
+                    </div>
+                    <div class="absolute top-1 right-1 w-1 h-1 bg-blue-400/60 rounded-full"></div>
+                    <div class="absolute bottom-1 left-1 w-1 h-1 bg-purple-400/60 rounded-full"></div>
+                  </div>
+                  <button
+                    @click.stop="deleteMessage(message.id)"
+                    class="absolute inset-0 flex items-center justify-center bg-black/50 opacity-0 group-hover/preview:opacity-100 transition-opacity duration-200"
+                  >
+                    <UIcon name="i-carbon-trash-can" class="w-5 h-5 text-white" />
+                  </button>
+                </div>
+              </div>
+              <div class="ml-[50px] border-b border-gray-100 dark:border-gray-700 mt-3"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 已读消息分割线 -->
+        <div
+          v-if="messages.some(msg => msg.isRead)"
+          class="px-4 py-6 text-center text-xs text-gray-400 dark:text-gray-500"
+        >
+          <span class="inline-block w-16 border-t border-gray-100 dark:border-gray-700 align-middle mx-2"></span>
+          以下为已读消息
+          <span class="inline-block w-16 border-t border-gray-100 dark:border-gray-700 align-middle mx-2"></span>
+        </div>
+
+        <!-- 已读消息 -->
+        <div v-for="message in messages" :key="message.id">
+          <div v-if="message.isRead">
+            <div
+              class="p-3 pb-0 hover:bg-gray-100 dark:hover:bg-neutral-700/80 cursor-pointer transition-colors duration-200"
+              @click="handleMessageClick(message)"
+            >
+              <div class="flex items-start">
+                <div class="flex-shrink-0 w-10 h-10 rounded bg-gray-200 dark:bg-neutral-600 flex items-center justify-center mr-3 relative">
+                  <img
+                    v-if="message.fromUserAvatar"
+                    :src="message.fromUserAvatar"
+                    alt="User avatar"
+                    class="w-full h-full rounded-lg object-cover"
+                  />
+                  <span v-else class="text-lg font-medium text-gray-600 dark:text-gray-300">
+                    {{ message.fromName.charAt(0) }}
+                  </span>
+                </div>
+                <div class="flex-grow mr-3">
+                  <div class="flex flex-wrap items-center justify-between">
+                    <span class="text-sm font-medium text-[#576b95] dark:text-[#7d90a9]">
+                      {{ message.fromName }}
+                    </span>
+                    <span class="text-xs text-gray-500 dark:text-gray-400">
+                      {{ sysConfig.timeFormat === "timeAgo" ? $dayjs(message.createdAt).fromNow() : $dayjs(message.createdAt).format("YYYY-MM-DD HH:mm") }}
+                    </span>
+                  </div>
+                  <p class="text-sm text-gray-600 dark:text-gray-300 mt-1 line-clamp-1">
+                    <template v-if="message.replyTo">
+                      <span class="mr-1">回复</span>
+                      <span class="text-[#576b95] text-nowrap">{{ message.replyTo }}</span>
+                      <span class="mr-1">:</span>
+                      <span v-html="renderMarkdown(message.content)"></span>
+                    </template>
+                    <template v-else-if="message.type === 'like'">
+                      <UIcon name="i-carbon-favorite" class="text-red-500 w-4 h-4 inline-block" />
+                    </template>
+                    <template v-else>
+                      <span v-html="renderMarkdown(message.content)"></span>
+                    </template>
+                  </p>
+                </div>
+                <div
+                  v-if="(memoImages[message.memoId] && memoImages[message.memoId].length > 0) || hasMediaContent(message.memoId)"
+                  class="flex-shrink-0 w-10 h-10 overflow-hidden bg-gray-100 dark:bg-neutral-700 flex items-center justify-center relative group/preview"
+                >
+                  <img
+                    v-if="memoImages[message.memoId] && memoImages[message.memoId].length > 0"
+                    :src="memoImages[message.memoId][0]"
+                    alt="Message image"
+                    class="w-full h-full object-cover"
+                  />
+                  <template v-else-if="getOnlineVideoUrl(message.memoId)">
+                    <video
+                      :src="getOnlineVideoUrl(message.memoId) + '#t=0.1'"
+                      preload="metadata"
+                      muted
+                      class="w-full h-full object-cover"
+                    />
+                    <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
+                      <div class="w-5 h-5 rounded-full bg-black/50 flex items-center justify-center">
+                        <UIcon name="i-carbon-play" class="w-3 h-3 text-white ml-0.5" />
+                      </div>
+                    </div>
+                  </template>
+                  <div v-else-if="hasMediaContent(message.memoId)" class="w-full h-full bg-gradient-to-br from-blue-100 to-purple-100 dark:from-blue-900/30 dark:to-purple-900/30 rounded flex items-center justify-center border border-gray-100 dark:border-gray-700 relative overflow-hidden">
+                    <div class="absolute inset-0 bg-gradient-to-br from-white/20 to-transparent"></div>
+                    <div class="relative z-1">
+                      <div class="w-6 h-6 bg-white/90 dark:bg-gray-800/90 rounded-full flex items-center justify-center shadow-lg backdrop-blur-sm">
+                        <UIcon :name="getMediaIcon(message.memoId)" class="w-3 h-3 text-blue-600 dark:text-blue-400" />
+                      </div>
+                    </div>
+                    <div class="absolute top-1 right-1 w-1 h-1 bg-blue-400/60 rounded-full"></div>
+                    <div class="absolute bottom-1 left-1 w-1 h-1 bg-purple-400/60 rounded-full"></div>
+                  </div>
+                  <button
+                    @click.stop="deleteMessage(message.id)"
+                    class="absolute inset-0 flex items-center justify-center bg-black/50 opacity-0 group-hover/preview:opacity-100 transition-opacity duration-200"
+                  >
+                    <UIcon name="i-carbon-trash-can" class="w-5 h-5 text-white" />
+                  </button>
+                </div>
+              </div>
+              <div class="ml-[50px] border-b border-gray-100 dark:border-gray-700 mt-3"></div>
+            </div>
+          </div>
+        </div>
+      </template>
+    </div>
+
+    <!-- 清空消息弹框 -->
+    <div v-if="showDeleteConfirm" class="fixed inset-0 z-[210] flex justify-center items-center bg-black/30">
+      <div class="bg-white dark:bg-gray-800 rounded-lg shadow-xl py-4 max-w-sm w-full mx-8">
+        <h3 class="font-medium text-center py-6 text-gray-900 dark:text-white">清空所有消息</h3>
+        <div class="flex justify-center pb-6 space-x-6">
+          <UButton
+            color="red"
+            variant="solid"
+            size="lg"
+            class="px-8 py-2 shadow-md hover:shadow-lg transition-shadow"
+            @click="confirmDeleteAllMessages"
+          >
+            清空
+          </UButton>
+          <UButton
+            color="gray"
+            variant="solid"
+            size="lg"
+            class="px-8 py-2 hover:shadow-lg transition-shadow"
+            @click="showDeleteConfirm = false"
+          >
+            取消
+          </UButton>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { useGlobalState } from "~/store";
+import type { SysConfigVO, ExtDTO } from "~/types";
+import { md } from "~/utils";
+import { messageChangedEvent } from "~/event";
+
+defineProps<{ drawer?: boolean }>();
+
+const global = useGlobalState();
+const sysConfig = useState<SysConfigVO>("sysConfig");
+const unreadState = useState<number>("messageUnreadCount", () => 0);
+const drawerOpenState = useState<boolean>("messageDrawerOpen", () => false);
+
+const closeDrawer = () => {
+  drawerOpenState.value = false;
+};
+
+// 同步未读数到全局状态（铃铛红点 / 未读胶囊共用）
+const syncUnread = () => {
+  unreadState.value = messages.value.filter((msg: any) => !msg.isRead).length;
+};
+
+const messages = ref<any[]>([]);
+const fetching = ref(false);
+const memoImages = ref<Record<number, string[]>>({});
+const memoExts = ref<Record<number, string>>({});
+const fetchingMemoImages = ref<Record<number, boolean>>({});
+const showMoreClicked = ref(false);
+
+// 渲染markdown内容
+const renderMarkdown = (content: string) => {
+  const safeContent = content || '';
+  if (safeContent.length > 20 && !showMoreClicked.value) {
+    const truncated = safeContent.substring(0, 20) + '...';
+    return md.renderInline(truncated);
+  }
+  return md.renderInline(safeContent);
+}
+
+// 获取动态图片和扩展信息
+const fetchMemoImages = () => {
+  if (!messages.value || messages.value.length === 0) return;
+
+  messages.value.forEach(async (message) => {
+    if (message.memoId && !fetchingMemoImages.value[message.memoId] && !memoImages.value[message.memoId]) {
+      fetchingMemoImages.value[message.memoId] = true;
+      try {
+        // 获取单个动态数据，将id作为查询参数传递
+        const memo = await useMyFetch<any>(`/memo/get?id=${message.memoId}`);
+
+        if (memo) {
+          // 存储memo扩展信息
+          memoExts.value[message.memoId] = memo.ext || '{}';
+
+          // 解析图片字符串为数组
+          if (memo.imgs) {
+            const imgs = memo.imgs.split(',').filter((img: string) => img.trim() !== '');
+            memoImages.value[message.memoId] = imgs;
+          }
+        }
+      } catch (error) {
+        console.error(`获取动态 ${message.memoId} 图片失败:`, error);
+        // 该 memo 可能已被删除，移除对应消息避免残留
+        messages.value = messages.value.filter((m: any) => m.id !== message.id);
+        syncUnread();
+        messageChangedEvent.emit(-1);
+      } finally {
+        fetchingMemoImages.value[message.memoId] = false;
+      }
+    }
+  });
+};
+
+// 获取memo的扩展JSON对象
+const getMemoExtJSON = (memoId: number): ExtDTO => {
+  try {
+    return JSON.parse(memoExts.value[memoId] || "{}") as ExtDTO;
+  } catch (error) {
+    console.error("解析 ext 字段时出错:", error);
+    return {} as ExtDTO;
+  }
+};
+
+// 检查是否有媒体内容
+const hasMediaContent = (memoId: number): boolean => {
+  const extJSON = getMemoExtJSON(memoId);
+  const memo = messages.value.find(m => m.memoId === memoId);
+
+  return (
+    (memo && memo.externalFavicon && memo.externalTitle && memo.externalUrl) ||
+    (extJSON.music && extJSON.music.id) ||
+    (extJSON.video &&
+      (extJSON.video.type === 'bilibili' || extJSON.video.type === 'online') &&
+      extJSON.video.value)
+  );
+};
+
+// 获取媒体类型图标
+const getMediaIcon = (memoId: number): string => {
+  const extJSON = getMemoExtJSON(memoId);
+  const memo = messages.value.find(m => m.memoId === memoId);
+
+  if (memo && memo.externalFavicon && memo.externalTitle && memo.externalUrl) {
+    return 'i-carbon-link';
+  }
+  if (extJSON.music && extJSON.music.id) {
+    return 'i-carbon-play-filled';
+  }
+  if (extJSON.video && extJSON.video.value) {
+    return 'i-carbon-play';
+  }
+  return 'i-carbon-media';
+};
+
+// 获取本地上传视频地址（用于缩略图显示视频帧）
+const getOnlineVideoUrl = (memoId: number): string => {
+  const extJSON = getMemoExtJSON(memoId);
+  const video = extJSON.video;
+  return video && video.type === 'online' && video.value ? video.value : '';
+};
+
+// 标记消息为已读
+const markAsRead = async (messageId: number) => {
+  if (!global.value.userinfo.token) return;
+
+  try {
+    await useMyFetch(`/message/read?id=${messageId}`, null, "POST")
+    if (messages.value && messages.value.length > 0) {
+      const index = messages.value.findIndex((msg) => msg.id === messageId);
+      if (index !== -1) {
+        messages.value[index].isRead = true;
+        syncUnread();
+        messageChangedEvent.emit(-1);
+      }
+    }
+  } catch (error) {
+    console.error("标记消息为已读失败:", error);
+  }
+};
+
+// 处理消息点击
+const handleMessageClick = async (message: any) => {
+  if (!message.isRead) {
+    await markAsRead(message.id);
+  }
+  closeDrawer();
+
+  // 根据消息类型跳转到相应页面
+  if (message.type === "comment" || message.type === "like") {
+    navigateTo(`/memo/${message.memoId}`);
+  }
+};
+
+const fetchAllMessages = async () => {
+  if (fetching.value || !global.value.userinfo.token) return;
+
+  fetching.value = true;
+  try {
+    const data = await useMyFetch<{ list: any[] }>("/message/all", null, "GET");
+    messages.value = data?.list || [];
+    // 过滤掉无效的 memo 关联消息（comment/like 但没有有效 memoId）
+    messages.value = (messages.value || []).filter((m: any) => {
+      return !(['comment', 'like'].includes(m.type)) || (m.memoId && Number(m.memoId) > 0);
+    });
+    syncUnread();
+    fetchMemoImages();
+  } catch (error) {
+    console.error("获取所有消息失败:", error);
+    messages.value = [];
+  } finally {
+    fetching.value = false;
+  }
+};
+
+const deleteMessage = async (messageId: number) => {
+  if (!global.value.userinfo.token) return;
+
+  try {
+    await useMyFetch(`/message/delete?id=${messageId}`, null, "DELETE");
+    messages.value = messages.value.filter(msg => msg.id !== messageId);
+    syncUnread();
+    messageChangedEvent.emit(-1);
+  } catch (error) {
+    console.error("删除消息失败:", error);
+  }
+};
+
+const showDeleteConfirm = ref(false);
+
+const handleDeleteAllMessages = () => {
+  if (messages.value.length === 0) return;
+  showDeleteConfirm.value = true;
+};
+
+// 确认删除所有消息
+const confirmDeleteAllMessages = async () => {
+  showDeleteConfirm.value = false;
+  if (!global.value.userinfo.token || messages.value.length === 0) return;
+
+  try {
+    await useMyFetch("/message/delete-all", null, "DELETE");
+    messages.value = [];
+    syncUnread();
+    messageChangedEvent.emit(-1);
+  } catch (error) {
+    console.error("删除所有消息失败:", error);
+  }
+};
+
+onMounted(() => {
+  if (global.value.userinfo.token) {
+    fetchAllMessages();
+  }
+
+  // 监听消息数量变化事件，刷新消息列表
+  const unsubscribe = messageChangedEvent.on(() => {
+    fetchAllMessages();
+  });
+
+  // 存储取消订阅函数，以便在组件卸载时调用
+  onUnmounted(() => {
+    unsubscribe();
+  });
+});
+</script>
+
+<style scoped>
+/* 自定义滚动条样式 */
+.scrollbar::-webkit-scrollbar {
+  width: 6px;
+}
+
+.scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.scrollbar::-webkit-scrollbar-thumb {
+  background-color: rgba(156, 163, 175, 0.5);
+  border-radius: 3px;
+}
+
+.scrollbar::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(156, 163, 175, 0.8);
+}
+
+/* 暗色模式下的滚动条样式 */
+.dark .scrollbar::-webkit-scrollbar-thumb {
+  background-color: rgba(75, 85, 99, 0.5);
+}
+
+.dark .scrollbar::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(75, 85, 99, 0.8);
+}
+</style>
