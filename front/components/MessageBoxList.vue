@@ -49,16 +49,16 @@
         <div v-for="message in messages" :key="message.id">
           <div v-if="!message.isRead">
             <div
-              class="p-3 pb-0 hover:bg-gray-100 dark:hover:bg-neutral-700/80 cursor-pointer transition-colors duration-200"
+              :class="[(drawer ? 'px-4 pt-3' : 'px-3 pt-3'), 'hover:bg-gray-100 dark:hover:bg-neutral-700/80 cursor-pointer transition-colors duration-200']"
               @click="handleMessageClick(message)"
             >
               <div class="flex items-start">
-                <div class="flex-shrink-0 w-10 h-10 rounded bg-gray-200 dark:bg-neutral-600 flex items-center justify-center mr-3 relative">
+                <div :class="drawer ? 'flex-shrink-0 w-11 h-11 rounded bg-gray-200 dark:bg-neutral-600 flex items-center justify-center mr-3 relative' : 'flex-shrink-0 w-10 h-10 rounded bg-gray-200 dark:bg-neutral-600 flex items-center justify-center mr-3 relative'">
                   <img
                     v-if="message.fromUserAvatar"
                     :src="message.fromUserAvatar"
                     alt="User avatar"
-                    class="w-full h-full rounded-lg object-cover"
+                    :class="drawer ? 'w-full h-full rounded object-cover' : 'w-full h-full rounded-lg object-cover'"
                   />
                   <span v-else class="text-lg font-medium text-gray-600 dark:text-gray-300">
                     {{ message.fromName.charAt(0) }}
@@ -66,16 +66,12 @@
                   <div v-if="!message.isRead" class="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-blue-500"></div>
                 </div>
 
-                <div class="flex-grow mr-3">
-                  <div class="flex flex-wrap items-center justify-between">
-                    <span class="text-sm font-medium text-[#576b95] dark:text-[#7d90a9]">
-                      {{ message.fromName }}
-                    </span>
-                    <span class="text-xs text-gray-500 dark:text-gray-400">
-                      {{ sysConfig.timeFormat === "timeAgo" ? $dayjs(message.createdAt).fromNow() : $dayjs(message.createdAt).format("YYYY-MM-DD HH:mm") }}
-                    </span>
+                <div class="flex-grow min-w-0 mr-3">
+                  <div :class="drawer ? '' : 'flex items-center justify-between'">
+                    <span :class="drawer ? 'text-sm text-gray-600 dark:text-gray-300 leading-snug' : 'text-sm font-medium text-[#576b95] dark:text-[#7d90a9]'">{{ message.fromName }}</span>
+                    <span v-if="!drawer" class="text-xs text-gray-500 dark:text-gray-400">{{ formatMessageTime(message) }}</span>
                   </div>
-                  <p class="text-sm text-gray-600 dark:text-gray-300 mt-1 line-clamp-1">
+                  <p :class="drawer ? 'text-sm text-gray-600 dark:text-gray-300 mt-0.5 leading-snug line-clamp-3' : 'text-sm text-gray-600 dark:text-gray-300 mt-1 line-clamp-1'">
                     <template v-if="message.replyTo">
                       <span class="mr-1">回复</span>
                       <span class="text-[#576b95] text-nowrap">{{ message.replyTo }}</span>
@@ -83,16 +79,21 @@
                       <span v-html="renderMarkdown(message.content)"></span>
                     </template>
                     <template v-else-if="message.type === 'like'">
-                      <UIcon name="i-carbon-favorite" class="text-red-500 w-4 h-4 inline-block" />
+                      <UIcon name="i-carbon-favorite" class="w-4 h-4 inline-block" :class="drawer ? 'text-gray-400 dark:text-gray-500' : 'text-[#576b95] dark:text-[#7d90a9]'" />
                     </template>
                     <template v-else>
                       <span v-html="renderMarkdown(message.content)"></span>
                     </template>
                   </p>
+                  <p v-if="drawer" class="text-xs text-gray-400 dark:text-gray-500 mt-1.5">{{ formatMessageTime(message) }}</p>
                 </div>
                 <div
-                  v-if="(memoImages[message.memoId] && memoImages[message.memoId].length > 0) || hasMediaContent(message.memoId)"
-                  class="flex-shrink-0 w-10 h-10 overflow-hidden bg-gray-100 dark:bg-neutral-700 flex items-center justify-center relative group/preview"
+                  v-if="!drawer || (memoImages[message.memoId] && memoImages[message.memoId].length > 0) || hasMediaContent(message.memoId)"
+                  class="flex-shrink-0 overflow-hidden flex items-center justify-center relative group/preview"
+                  :class="[
+                    drawer ? 'w-14 h-14 rounded' : 'w-10 h-10',
+                    (memoImages[message.memoId] && memoImages[message.memoId].length > 0) || hasMediaContent(message.memoId) ? 'bg-gray-100 dark:bg-neutral-700' : ''
+                  ]"
                 >
                   <img
                     v-if="memoImages[message.memoId] && memoImages[message.memoId].length > 0"
@@ -124,6 +125,7 @@
                     <div class="absolute bottom-1 left-1 w-1 h-1 bg-purple-400/60 rounded-full"></div>
                   </div>
                   <button
+                    v-if="(memoImages[message.memoId] && memoImages[message.memoId].length > 0) || hasMediaContent(message.memoId)"
                     @click.stop="deleteMessage(message.id)"
                     class="absolute inset-0 flex items-center justify-center bg-black/50 opacity-0 group-hover/preview:opacity-100 transition-opacity duration-200"
                   >
@@ -131,7 +133,7 @@
                   </button>
                 </div>
               </div>
-              <div class="ml-[50px] border-b border-gray-100 dark:border-gray-700 mt-3"></div>
+              <div class="border-b border-gray-100 dark:border-gray-700 mt-3" :class="drawer ? 'ml-[72px]' : 'ml-[50px]'"></div>
             </div>
           </div>
         </div>
@@ -150,31 +152,27 @@
         <div v-for="message in messages" :key="message.id">
           <div v-if="message.isRead">
             <div
-              class="p-3 pb-0 hover:bg-gray-100 dark:hover:bg-neutral-700/80 cursor-pointer transition-colors duration-200"
+              :class="[(drawer ? 'px-4 pt-3' : 'px-3 pt-3'), 'hover:bg-gray-100 dark:hover:bg-neutral-700/80 cursor-pointer transition-colors duration-200']"
               @click="handleMessageClick(message)"
             >
               <div class="flex items-start">
-                <div class="flex-shrink-0 w-10 h-10 rounded bg-gray-200 dark:bg-neutral-600 flex items-center justify-center mr-3 relative">
+                <div :class="drawer ? 'flex-shrink-0 w-11 h-11 rounded bg-gray-200 dark:bg-neutral-600 flex items-center justify-center mr-3 relative' : 'flex-shrink-0 w-10 h-10 rounded bg-gray-200 dark:bg-neutral-600 flex items-center justify-center mr-3 relative'">
                   <img
                     v-if="message.fromUserAvatar"
                     :src="message.fromUserAvatar"
                     alt="User avatar"
-                    class="w-full h-full rounded-lg object-cover"
+                    :class="drawer ? 'w-full h-full rounded object-cover' : 'w-full h-full rounded-lg object-cover'"
                   />
                   <span v-else class="text-lg font-medium text-gray-600 dark:text-gray-300">
                     {{ message.fromName.charAt(0) }}
                   </span>
                 </div>
-                <div class="flex-grow mr-3">
-                  <div class="flex flex-wrap items-center justify-between">
-                    <span class="text-sm font-medium text-[#576b95] dark:text-[#7d90a9]">
-                      {{ message.fromName }}
-                    </span>
-                    <span class="text-xs text-gray-500 dark:text-gray-400">
-                      {{ sysConfig.timeFormat === "timeAgo" ? $dayjs(message.createdAt).fromNow() : $dayjs(message.createdAt).format("YYYY-MM-DD HH:mm") }}
-                    </span>
+                <div class="flex-grow min-w-0 mr-3">
+                  <div :class="drawer ? '' : 'flex items-center justify-between'">
+                    <span :class="drawer ? 'text-sm text-gray-600 dark:text-gray-300 leading-snug' : 'text-sm font-medium text-[#576b95] dark:text-[#7d90a9]'">{{ message.fromName }}</span>
+                    <span v-if="!drawer" class="text-xs text-gray-500 dark:text-gray-400">{{ formatMessageTime(message) }}</span>
                   </div>
-                  <p class="text-sm text-gray-600 dark:text-gray-300 mt-1 line-clamp-1">
+                  <p :class="drawer ? 'text-sm text-gray-600 dark:text-gray-300 mt-0.5 leading-snug line-clamp-3' : 'text-sm text-gray-600 dark:text-gray-300 mt-1 line-clamp-1'">
                     <template v-if="message.replyTo">
                       <span class="mr-1">回复</span>
                       <span class="text-[#576b95] text-nowrap">{{ message.replyTo }}</span>
@@ -182,16 +180,21 @@
                       <span v-html="renderMarkdown(message.content)"></span>
                     </template>
                     <template v-else-if="message.type === 'like'">
-                      <UIcon name="i-carbon-favorite" class="text-red-500 w-4 h-4 inline-block" />
+                      <UIcon name="i-carbon-favorite" class="w-4 h-4 inline-block" :class="drawer ? 'text-gray-400 dark:text-gray-500' : 'text-[#576b95] dark:text-[#7d90a9]'" />
                     </template>
                     <template v-else>
                       <span v-html="renderMarkdown(message.content)"></span>
                     </template>
                   </p>
+                  <p v-if="drawer" class="text-xs text-gray-400 dark:text-gray-500 mt-1.5">{{ formatMessageTime(message) }}</p>
                 </div>
                 <div
-                  v-if="(memoImages[message.memoId] && memoImages[message.memoId].length > 0) || hasMediaContent(message.memoId)"
-                  class="flex-shrink-0 w-10 h-10 overflow-hidden bg-gray-100 dark:bg-neutral-700 flex items-center justify-center relative group/preview"
+                  v-if="!drawer || (memoImages[message.memoId] && memoImages[message.memoId].length > 0) || hasMediaContent(message.memoId)"
+                  class="flex-shrink-0 overflow-hidden flex items-center justify-center relative group/preview"
+                  :class="[
+                    drawer ? 'w-14 h-14 rounded' : 'w-10 h-10',
+                    (memoImages[message.memoId] && memoImages[message.memoId].length > 0) || hasMediaContent(message.memoId) ? 'bg-gray-100 dark:bg-neutral-700' : ''
+                  ]"
                 >
                   <img
                     v-if="memoImages[message.memoId] && memoImages[message.memoId].length > 0"
@@ -223,6 +226,7 @@
                     <div class="absolute bottom-1 left-1 w-1 h-1 bg-purple-400/60 rounded-full"></div>
                   </div>
                   <button
+                    v-if="(memoImages[message.memoId] && memoImages[message.memoId].length > 0) || hasMediaContent(message.memoId)"
                     @click.stop="deleteMessage(message.id)"
                     class="absolute inset-0 flex items-center justify-center bg-black/50 opacity-0 group-hover/preview:opacity-100 transition-opacity duration-200"
                   >
@@ -230,7 +234,7 @@
                   </button>
                 </div>
               </div>
-              <div class="ml-[50px] border-b border-gray-100 dark:border-gray-700 mt-3"></div>
+              <div class="border-b border-gray-100 dark:border-gray-700 mt-3" :class="drawer ? 'ml-[72px]' : 'ml-[50px]'"></div>
             </div>
           </div>
         </div>
@@ -283,8 +287,11 @@ const closeDrawer = () => {
   drawerOpenState.value = false;
 };
 
-// 同步未读数到全局状态（铃铛红点 / 未读胶囊共用）
+// 同步未读数到全局状态（铃铛红点 / 未读胶囊共用），并记录第一条未读消息头像（胶囊展示用）
+const unreadAvatarState = useState<string>("messageUnreadAvatar", () => "");
 const syncUnread = () => {
+  const firstUnread = messages.value.find((msg: any) => !msg.isRead);
+  unreadAvatarState.value = firstUnread?.fromUserAvatar || "";
   unreadState.value = messages.value.filter((msg: any) => !msg.isRead).length;
 };
 
@@ -293,17 +300,19 @@ const fetching = ref(false);
 const memoImages = ref<Record<number, string[]>>({});
 const memoExts = ref<Record<number, string>>({});
 const fetchingMemoImages = ref<Record<number, boolean>>({});
-const showMoreClicked = ref(false);
 
 // 渲染markdown内容
-const renderMarkdown = (content: string) => {
-  const safeContent = content || '';
-  if (safeContent.length > 20 && !showMoreClicked.value) {
-    const truncated = safeContent.substring(0, 20) + '...';
-    return md.renderInline(truncated);
-  }
-  return md.renderInline(safeContent);
-}
+const renderMarkdown = (content: string) => md.renderInline(content || "");
+
+// 消息时间：微信式智能格式（今天只显时分，今年显月日时分，往年显年月日）
+const formatMessageTime = (message: any) => {
+  const t = useDayjs()(message.createdAt);
+  if (sysConfig.value.timeFormat === "timeAgo") return t.fromNow();
+  const now = useDayjs()();
+  if (t.isSame(now, "day")) return t.format("HH:mm");
+  if (t.isSame(now, "year")) return t.format("M月D日 HH:mm");
+  return t.format("YYYY-MM-DD");
+};
 
 // 获取动态图片和扩展信息
 const fetchMemoImages = () => {
