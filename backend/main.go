@@ -14,6 +14,7 @@ import (
 	"github.com/kingwrcy/moments/handler"
 	"github.com/kingwrcy/moments/log"
 	myMiddleware "github.com/kingwrcy/moments/middleware"
+	"github.com/kingwrcy/moments/pkg/vericode"
 	"github.com/kingwrcy/moments/vo"
 	"github.com/labstack/echo/v4"
 	"github.com/labstack/echo/v4/middleware"
@@ -70,6 +71,9 @@ func main() {
 	do.Provide(injector, db.NewDB)
 	do.Provide(injector, newEchoEngine)
 	do.Provide(injector, handler.NewBaseHandler)
+	do.Provide(injector, func(_ do.Injector) (*vericode.Store, error) {
+		return vericode.NewStore(), nil
+	})
 
 	tx := do.MustInvoke[*gorm.DB](injector)
 

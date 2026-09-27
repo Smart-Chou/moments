@@ -1,19 +1,30 @@
 package handler
 
 import (
+	"fmt"
+	netmail "net/mail"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/kingwrcy/moments/db"
+	"github.com/kingwrcy/moments/pkg/mail"
+	"github.com/kingwrcy/moments/pkg/vericode"
 	"github.com/kingwrcy/moments/vo"
 	"github.com/labstack/echo/v4"
 	"github.com/samber/do/v2"
 	"golang.org/x/crypto/bcrypt"
 )
 
+const (
+	veriSceneRegister = "register" // 注册验证码场景
+	veriSceneReset    = "reset"    // 找回密码验证码场景
+)
+
 type UserHandler struct {
-	base BaseHandler
+	base      BaseHandler
+	vericodes *vericode.Store
 }
 
 type loginSuccessDTO struct {
@@ -40,7 +51,10 @@ type updateUserReq struct {
 }
 
 func NewUserHandler(injector do.Injector) *UserHandler {
-	return &UserHandler{do.MustInvoke[BaseHandler](injector)}
+	return &UserHandler{
+		base:      do.MustInvoke[BaseHandler](injector),
+		vericodes: do.MustInvoke[*vericode.Store](injector),
+	}
 }
 
 // Login godoc
@@ -136,7 +150,22 @@ func (u UserHandler) Reg(c echo.Context) error {
 		u.base.LogAction(c, nil, "REGISTER", "USER", "注册失败: 用户名已存在", "failed")
 		return FailRespWithMsg(c, Fail, "用户名已存在")
 	}
+	req.Email = strings.TrimSpace(req.Email)
+	if _, err := netmail.ParseAddress(req.Email); err != nil {
+		u.base.LogAction(c, nil, "REGISTER", "USER", "注册失败: 邮箱格式不正确", "failed")
+		return FailRespWithMsg(c, Fail, "邮箱格式不正确")
+	}
+	u.base.db.Table("User").Where("email = ?", req.Email).Count(&count)
+	if count > 0 {
+		u.base.LogAction(c, nil, "REGISTER", "USER", "注册失败: 邮箱已被注册", "failed")
+		return FailRespWithMsg(c, Fail, "该邮箱已被注册")
+	}
+	if err := u.vericodes.Verify(req.Email, veriSceneRegister, req.Code); err != nil {
+		u.base.LogAction(c, nil, "REGISTER", "USER", "注册失败: "+err.Error(), "failed")
+		return FailRespWithMsg(c, Fail, err.Error())
+	}
 	user.Username = req.Username
+	user.Email = req.Email
 	pwd, err := bcrypt.GenerateFromPassword([]byte(req.Password), 10)
 	if err != nil {
 		u.base.log.Error().Msgf("密码加密异常:%s", err)
@@ -157,6 +186,187 @@ func (u UserHandler) Reg(c echo.Context) error {
 	}
 
 	u.base.LogAction(c, &user, "REGISTER", "USER", "注册成功", "success")
+	return SuccessResp(c, h{})
+}
+
+// sendVerifyCodeEmail 发送邮箱验证码（注册/找回密码共用），发送失败时删除已生成的码以便立即重发
+func (u UserHandler) sendVerifyCodeEmail(email, scene string) error {
+	sysConfigVO := loadSysConfigVO(u.base.db)
+	if !sysConfigVO.EnableEmail || sysConfigVO.SmtpHost == "" || sysConfigVO.SmtpUsername == "" {
+		return fmt.Errorf("管理员未开启邮箱服务")
+	}
+	if err := u.vericodes.CanSend(email, scene); err != nil {
+		return err
+	}
+
+	code := u.vericodes.Set(email, scene)
+
+	client, err := mail.GetSMTPClient(sysConfigVO.SmtpHost, sysConfigVO.SmtpPort, sysConfigVO.SmtpUsername, sysConfigVO.SmtpPassword)
+	if err != nil {
+		u.vericodes.Remove(email, scene)
+		return err
+	}
+	defer client.Close()
+	u.base.log.Info().Msgf("成功连接到SMTP服务器")
+
+	title := sysConfigVO.Title
+	if title == "" {
+		title = "极简朋友圈"
+	}
+	emailbody, err := mail.GenerateVerificationCodeEmail(mail.VerificationCodeEmailData{
+		Title: title,
+		Code:  code,
+	})
+	if err != nil {
+		u.vericodes.Remove(email, scene)
+		return err
+	}
+
+	from := sysConfigVO.SmtpUsername
+	to := []string{email}
+	domain := from[strings.LastIndex(from, "@")+1:]
+	subject := fmt.Sprintf("%s - 邮箱验证码", title)
+	emailData := fmt.Sprintf(
+		"From: %s\r\n"+
+			"To: %s\r\n"+
+			"Subject: %s\r\n"+
+			"Date: "+time.Now().Format(time.RFC1123Z)+"\r\n"+
+			"Message-ID: <"+time.Now().Format("20060102150405")+"@%s>\r\n"+
+			"MIME-Version: 1.0\r\n"+
+			"Content-Type: text/html; charset=utf-8\r\n"+
+			"\r\n"+
+			"%s",
+		from, strings.Join(to, ", "), subject, domain, emailbody)
+
+	if err := client.SendMail(from, to, strings.NewReader(emailData)); err != nil {
+		u.vericodes.Remove(email, scene)
+		return err
+	}
+	u.base.log.Info().Msgf("验证码邮件发送成功, scene=%s", scene)
+	return nil
+}
+
+// SendRegCode godoc
+//
+//	@Tags		User
+//	@Summary	发送注册邮箱验证码
+//	@Accept		json
+//	@Produce	json
+//	@Param		object	body		vo.SendCodeReq	true	"发送注册验证码"
+//	@Success	200
+//	@Router		/api/user/sendRegCode [post]
+func (u UserHandler) SendRegCode(c echo.Context) error {
+	var req vo.SendCodeReq
+	if err := c.Bind(&req); err != nil {
+		return FailResp(c, ParamError)
+	}
+
+	sysConfigVO := loadSysConfigVO(u.base.db)
+	if !sysConfigVO.EnableRegister {
+		return FailRespWithMsg(c, Fail, "当前未开启注册用户")
+	}
+
+	req.Email = strings.TrimSpace(req.Email)
+	if _, err := netmail.ParseAddress(req.Email); err != nil {
+		return FailRespWithMsg(c, Fail, "邮箱格式不正确")
+	}
+
+	var count int64
+	u.base.db.Table("User").Where("email = ?", req.Email).Count(&count)
+	if count > 0 {
+		u.base.LogAction(c, nil, "SEND_CODE", "USER", "注册验证码发送失败: 邮箱已被注册", "failed")
+		return FailRespWithMsg(c, Fail, "该邮箱已被注册")
+	}
+
+	if err := u.sendVerifyCodeEmail(req.Email, veriSceneRegister); err != nil {
+		u.base.LogAction(c, nil, "SEND_CODE", "USER", "注册验证码发送失败: "+err.Error(), "failed")
+		return FailRespWithMsg(c, Fail, err.Error())
+	}
+	u.base.LogAction(c, nil, "SEND_CODE", "USER", "注册验证码发送成功", "success")
+	return SuccessResp(c, h{})
+}
+
+// SendResetCode godoc
+//
+//	@Tags		User
+//	@Summary	发送找回密码邮箱验证码
+//	@Accept		json
+//	@Produce	json
+//	@Param		object	body		vo.SendCodeReq	true	"发送找回密码验证码"
+//	@Success	200
+//	@Router		/api/user/sendResetCode [post]
+func (u UserHandler) SendResetCode(c echo.Context) error {
+	var req vo.SendCodeReq
+	if err := c.Bind(&req); err != nil {
+		return FailResp(c, ParamError)
+	}
+
+	req.Email = strings.TrimSpace(req.Email)
+	if _, err := netmail.ParseAddress(req.Email); err != nil {
+		return FailRespWithMsg(c, Fail, "邮箱格式不正确")
+	}
+
+	var count int64
+	u.base.db.Table("User").Where("email = ?", req.Email).Count(&count)
+	if count == 0 {
+		u.base.LogAction(c, nil, "SEND_CODE", "USER", "找回密码验证码发送失败: 邮箱未注册", "failed")
+		return FailRespWithMsg(c, Fail, "该邮箱未注册")
+	}
+
+	if err := u.sendVerifyCodeEmail(req.Email, veriSceneReset); err != nil {
+		u.base.LogAction(c, nil, "SEND_CODE", "USER", "找回密码验证码发送失败: "+err.Error(), "failed")
+		return FailRespWithMsg(c, Fail, err.Error())
+	}
+	u.base.LogAction(c, nil, "SEND_CODE", "USER", "找回密码验证码发送成功", "success")
+	return SuccessResp(c, h{})
+}
+
+// ResetPassword godoc
+//
+//	@Tags		User
+//	@Summary	通过邮箱验证码重置密码（忘记密码）
+//	@Accept		json
+//	@Produce	json
+//	@Param		object	body		vo.ResetPasswordReq	true	"重置密码"
+//	@Success	200
+//	@Router		/api/user/resetPassword [post]
+func (u UserHandler) ResetPassword(c echo.Context) error {
+	var req vo.ResetPasswordReq
+	if err := c.Bind(&req); err != nil {
+		return FailResp(c, ParamError)
+	}
+
+	if req.Password == "" || req.Password != req.RepeatPassword {
+		u.base.LogAction(c, nil, "RESET_PASSWORD", "USER", "重置密码失败: 两次密码不一致", "failed")
+		return FailRespWithMsg(c, Fail, "两次密码不一致")
+	}
+
+	req.Email = strings.TrimSpace(req.Email)
+	var user db.User
+	if err := u.base.db.Where("email = ?", req.Email).First(&user).Error; err != nil {
+		u.base.LogAction(c, nil, "RESET_PASSWORD", "USER", "重置密码失败: 邮箱未注册", "failed")
+		return FailRespWithMsg(c, Fail, "该邮箱未注册")
+	}
+	if err := u.vericodes.Verify(req.Email, veriSceneReset, req.Code); err != nil {
+		u.base.LogAction(c, &user, "RESET_PASSWORD", "USER", "重置密码失败: "+err.Error(), "failed")
+		return FailRespWithMsg(c, Fail, err.Error())
+	}
+
+	pwd, err := bcrypt.GenerateFromPassword([]byte(req.Password), 10)
+	if err != nil {
+		u.base.log.Error().Msgf("密码加密异常:%s", err)
+		return FailRespWithMsg(c, Fail, "密码加密异常")
+	}
+	user.Password = string(pwd)
+	now := time.Now()
+	user.UpdatedAt = &now
+	if err := u.base.db.Save(&user).Error; err != nil {
+		u.base.log.Error().Msgf("重置密码异常:%s", err)
+		u.base.LogAction(c, &user, "RESET_PASSWORD", "USER", "重置密码失败: 保存异常", "failed")
+		return FailRespWithMsg(c, Fail, "重置密码异常")
+	}
+
+	u.base.LogAction(c, &user, "RESET_PASSWORD", "USER", "重置密码成功", "success")
 	return SuccessResp(c, h{})
 }
 

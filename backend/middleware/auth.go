@@ -20,6 +20,9 @@ func Auth(injector do.Injector) echo.MiddlewareFunc {
 	ignores := []string{
 		"/api/user/reg",
 		"/api/user/login",
+		"/api/user/sendRegCode",
+		"/api/user/sendResetCode",
+		"/api/user/resetPassword",
 		"/api/memo/list",
 		"/api/user/profile",
 		"/api/user/profileById/",
