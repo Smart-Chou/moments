@@ -74,3 +74,47 @@ func GenerateCommentNotificationEmail(data CommentNotificationEmailData) (string
 
 	return emailBody, nil
 }
+
+// VerificationCodeEmailData 验证码邮件数据
+type VerificationCodeEmailData struct {
+	Title string // 站点名称
+	Code  string // 验证码
+}
+
+// GenerateVerificationCodeEmail 生成验证码邮件 HTML（注册/找回密码共用）
+func GenerateVerificationCodeEmail(data VerificationCodeEmailData) (string, error) {
+	h := hermes.Hermes{
+		Product: hermes.Product{
+			Name:        data.Title,
+			TroubleText: "如果看不到验证码，请稍后重新获取。",
+		},
+	}
+
+	email := hermes.Email{
+		Body: hermes.Body{
+			Greeting: "您好，",
+			Intros: []string{
+				"您正在进行邮箱验证操作，本次验证码为：",
+			},
+			Actions: []hermes.Action{
+				{
+					Instructions: "请将以下验证码填写到页面中：",
+					Button: hermes.Button{
+						Color: "#07C160",
+						Text:  data.Code,
+					},
+				},
+			},
+			Outros: []string{
+				"验证码 5 分钟内有效，请勿泄露给他人。若非本人操作，请忽略此邮件。",
+			},
+			Signature: "祝好",
+		},
+	}
+
+	emailBody, err := h.GenerateHTML(email)
+	if err != nil {
+		return "", err
+	}
+	return emailBody, nil
+}

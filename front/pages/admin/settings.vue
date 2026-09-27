@@ -170,6 +170,10 @@
           <span class="text-sm text-gray-700 dark:text-gray-300 min-w-0">开放注册</span>
           <UToggle v-model="state.enableRegister" color="primary" class="shrink-0" />
         </div>
+        <div v-if="state.enableRegister && (!state.enableEmail || !state.smtpHost || !state.smtpUsername)" class="px-4 py-2.5 bg-orange-50/70 dark:bg-orange-500/10 border-t border-orange-100 dark:border-orange-500/20 flex items-start gap-2">
+          <UIcon name="i-heroicons-exclamation-triangle" class="w-4 h-4 mt-0.5 shrink-0 text-orange-500" />
+          <span class="text-xs text-orange-600 dark:text-orange-400 leading-5">注册需邮箱验证码，请先在「通知设置」中开启邮件通知并配置 SMTP，否则新用户无法注册</span>
+        </div>
       </div>
     </section>
 
