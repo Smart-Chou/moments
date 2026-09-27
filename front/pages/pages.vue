@@ -36,27 +36,31 @@
               v-for="page in pages"
               :key="page.id"
               :to="`/${page.slug}`"
-              class="group relative flex items-center gap-5 rounded-2xl border border-gray-100 dark:border-neutral-800 bg-gray-50 dark:bg-neutral-900 p-6 pr-7 overflow-hidden hover:shadow-xl hover:shadow-gray-200/60 dark:hover:shadow-black/30 hover:border-gray-200 dark:hover:border-neutral-700 hover:-translate-y-0.5 transition-all duration-300"
+              class="group flex items-center gap-4 rounded-xl border border-gray-100 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-3 pr-4 overflow-hidden hover:shadow-lg hover:shadow-gray-200/50 dark:hover:shadow-black/20 hover:border-gray-200 dark:hover:border-neutral-700 transition-all duration-300"
             >
+              <div class="relative w-24 h-[72px] rounded-lg overflow-hidden bg-gray-50 dark:bg-neutral-800 shrink-0">
+                <img
+                  v-if="page.coverUrl"
+                  :src="page.coverUrl"
+                  :alt="page.title"
+                  class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                />
+                <div v-else class="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-[#07C160]/10 to-[#07C160]/5 dark:from-[#07C160]/15 dark:to-[#07C160]/5">
+                  <UIcon name="i-heroicons-document-text" class="w-6 h-6 text-[#07C160]/60" />
+                </div>
+              </div>
               <div class="flex-1 min-w-0">
-                <h3 class="text-lg font-semibold text-gray-900 dark:text-white group-hover:text-[#07C160] transition-colors duration-300">
+                <h3 class="text-[15px] font-semibold text-gray-900 dark:text-white truncate group-hover:text-[#07C160] transition-colors duration-300">
                   {{ page.title }}
                 </h3>
-                <p v-if="page.description" class="text-sm text-gray-500 dark:text-gray-400 mt-1.5 line-clamp-1">
+                <p v-if="page.description" class="text-xs text-gray-500 dark:text-gray-400 mt-1 line-clamp-1">
                   {{ page.description }}
                 </p>
-                <p v-else class="text-sm text-gray-400 dark:text-gray-500 mt-1.5">
+                <p v-else class="text-xs text-gray-400 dark:text-gray-500 mt-1">
                   点击进入页面
                 </p>
               </div>
-              <div class="flex items-center gap-2 shrink-0">
-                <span class="text-sm font-medium text-gray-400 dark:text-gray-500 opacity-0 group-hover:opacity-100 transition-all duration-300 -translate-x-2 group-hover:translate-x-0">
-                  进入
-                </span>
-                <div class="w-10 h-10 rounded-full bg-gray-100 dark:bg-neutral-800 flex items-center justify-center group-hover:bg-[#07C160] transition-colors duration-300">
-                  <UIcon name="i-heroicons-arrow-right" class="w-5 h-5 text-gray-400 dark:text-gray-500 group-hover:text-white transition-colors duration-300" />
-                </div>
-              </div>
+              <UIcon name="i-heroicons-chevron-right" class="w-4 h-4 text-gray-300 dark:text-gray-600 group-hover:text-[#07C160] group-hover:translate-x-0.5 transition-all duration-300 shrink-0" />
             </NuxtLink>
           </div>
         </section>

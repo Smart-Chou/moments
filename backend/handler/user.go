@@ -172,7 +172,7 @@ func (u UserHandler) Reg(c echo.Context) error {
 func (u UserHandler) ProfileForUser(c echo.Context) error {
 	username := c.Param("username")
 	var user db.User
-	u.base.db.Select("username", "nickname", "slogan", "id", "avatarUrl", "coverUrl", "email").Find(&user, "username = ?", username)
+	u.base.db.Select("username", "nickname", "slogan", "id", "avatarUrl", "location", "coverUrl", "email").Find(&user, "username = ?", username)
 	return SuccessResp(c, user)
 }
 
@@ -191,7 +191,7 @@ func (u UserHandler) ProfileById(c echo.Context) error {
 		return FailResp(c, ParamError)
 	}
 	var user db.User
-	if err := u.base.db.Select("username", "nickname", "slogan", "id", "avatarUrl", "coverUrl", "email").First(&user, int32(id)).Error; err != nil {
+	if err := u.base.db.Select("username", "nickname", "slogan", "id", "avatarUrl", "location", "coverUrl", "email").First(&user, int32(id)).Error; err != nil {
 		return FailRespWithMsg(c, NotFound, "用户不存在")
 	}
 	return SuccessResp(c, user)
@@ -211,11 +211,11 @@ func (u UserHandler) Profile(c echo.Context) error {
 	context := c.(CustomContext)
 	currentUser := context.CurrentUser()
 	if currentUser == nil {
-		u.base.db.Select("username", "nickname", "slogan", "id", "avatarUrl", "coverUrl", "email", "createdAt").First(&currentUser)
+		u.base.db.Select("username", "nickname", "slogan", "id", "avatarUrl", "location", "coverUrl", "email", "createdAt").First(&currentUser)
 	} else {
 		// 登录态下 context 中的用户对象未 select createdAt，需要重新查询补全
 		var fullUser db.User
-		u.base.db.Select("username", "nickname", "slogan", "id", "avatarUrl", "coverUrl", "email", "createdAt").First(&fullUser, currentUser.Id)
+		u.base.db.Select("username", "nickname", "slogan", "id", "avatarUrl", "location", "coverUrl", "email", "createdAt").First(&fullUser, currentUser.Id)
 		currentUser = &fullUser
 	}
 
@@ -258,6 +258,7 @@ func (u UserHandler) SaveProfile(c echo.Context) error {
 	user.Nickname = req.Nickname
 	user.AvatarUrl = req.AvatarUrl
 	user.Slogan = req.Slogan
+	user.Location = req.Location
 	user.CoverUrl = req.CoverUrl
 	user.Email = req.Email
 

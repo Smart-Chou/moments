@@ -62,6 +62,17 @@
           <UInput v-model="state.slogan" placeholder="请输入个性签名" size="md"/>
         </div>
 
+        <div class="px-4 py-3 flex items-center justify-between hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors cursor-pointer" @click="showLocation = !showLocation">
+          <span class="text-gray-700 dark:text-gray-300">地区</span>
+          <div class="flex items-center space-x-2">
+            <span class="text-gray-500 dark:text-gray-400 text-sm">{{ state.location || "未设置" }}</span>
+            <UIcon name="i-heroicons-chevron-right" class="w-4 h-4 text-gray-400"/>
+          </div>
+        </div>
+        <div v-show="showLocation" class="px-4 py-3 bg-gray-50 dark:bg-gray-700/30 border-t border-gray-100 dark:border-gray-600">
+          <UInput v-model="state.location" placeholder="如：贵州 黔西南" size="md"/>
+        </div>
+
         <div class="px-4 py-3 flex items-center justify-between hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors cursor-pointer" @click="showCover = !showCover">
           <span class="text-gray-700 dark:text-gray-300">封面</span>
           <div class="flex items-center space-x-2">
@@ -147,6 +158,7 @@ const state = reactive({
   username: "",
   nickname: "",
   slogan: "",
+  location: "",
   avatarUrl: "",
   coverUrl: "",
   email: "",
@@ -162,6 +174,7 @@ const showAvatar = ref(false)
 const showCover = ref(false)
 const showNickname = ref(false)
 const showSlogan = ref(false)
+const showLocation = ref(false)
 const showPassword = ref(false)
 const showEmail = ref(false)
 
@@ -243,8 +256,10 @@ onMounted(async () => {
   if (props.isAdminMode && props.targetUser) {
     Object.assign(state, props.targetUser)
     state.password = ""
-  } else {
+  } else if (currentUser.value?.id) {
     Object.assign(state, currentUser.value)
+  } else {
+    await reload()
   }
 })
 

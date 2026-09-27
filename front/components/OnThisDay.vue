@@ -19,12 +19,12 @@
       />
     </div>
 
-    <!-- 条目列表：微信会话列表式布局，悬停高亮通栏满宽，分隔线只画在文字区（不含缩略图） -->
+    <!-- 条目列表 -->
     <div class="pb-1">
       <div
         v-for="memo in visibleList"
         :key="memo.id"
-        class="group flex items-start gap-2.5 px-3 py-2 cursor-pointer hover:bg-[#DBDBDB] dark:hover:bg-neutral-800"
+        class="group flex items-start gap-2.5 px-3 pt-2 cursor-pointer hover:bg-[#DBDBDB] dark:hover:bg-neutral-800"
         @click="navigateTo('/memo/' + memo.id)"
       >
         <img

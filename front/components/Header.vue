@@ -10,14 +10,15 @@
 
     <div
       v-if="props.centerTitle"
-      class="absolute inset-0 flex flex-col items-center justify-center px-6 text-center z-10 pt-8"
+      class="absolute inset-0 flex flex-col items-center justify-center px-6 text-center pt-8"
     >
-      <h1 class="text-2xl md:text-4xl font-semibold text-white tracking-wide drop-shadow-lg">
+      <h1 class="text-xl md:text-3xl font-medium text-white tracking-wider drop-shadow-md">
         {{ props.centerTitle }}
       </h1>
+      <span class="mt-3 w-8 h-px bg-white/60 rounded-full"></span>
       <p
         v-if="props.centerDescription"
-        class="mt-2 text-sm md:text-base text-white/80 text-center max-w-2xl leading-relaxed drop-shadow-md"
+        class="mt-3 text-xs md:text-sm text-white/80 text-center max-w-2xl leading-relaxed drop-shadow-md"
       >
         {{ props.centerDescription }}
       </p>
@@ -90,23 +91,35 @@
     <div
       v-if="$route.path === '/'"
       :class="[
-        y > 100 ? 'bg-[#F9F9F9]/95 dark:bg-[#202020]/95 backdrop-blur-md' : 'text-[#F5F5F5]',
-        focusMode ? 'md:left-1/2 md:-translate-x-1/2 md:w-content-focus' : 'md:absolute md:w-content',
+        y > 100 ? 'bg-[#F2F2F2] dark:bg-neutral-800/80' : 'text-[#F5F5F5]',
+        focusMode
+          ? 'md:right-0 md:mx-auto md:w-content-focus'
+          : y > 24
+            ? 'md:top-8 md:left-m-content-half md:w-content'
+            : 'md:absolute md:w-content',
       ]"
-      class="flex md:justify-end justify-between items-center px-4 py-3 w-full fixed top-0 left-0 z-10">
-      <div class="flex-1 flex justify-center">
-        <h1 v-show="y > 100">{{ props.user.nickname }}</h1>
+      class="flex md:justify-end justify-between items-center px-4 h-12 w-full fixed top-0 left-0 z-10">
+      <div v-show="y > 100" class="absolute inset-0 flex items-center justify-center pointer-events-none">
+        <h1>{{ props.user.nickname }}</h1>
       </div>
-      <UTooltip v-if="global.userinfo.token" text="发表">
-        <UIcon 
-          :name="y > 100 ? 'i-weui-camera-outlined' : 'i-weui-camera-filled'" 
-          class="w-5 h-5 cursor-pointer hover:opacity-80 transition-opacity" 
-          @click="openMemoDrawer"
-        />
-      </UTooltip>
+      <UIcon
+        name="i-carbon-chevron-left"
+        title="刷新"
+        class="mr-auto w-5 h-5 cursor-pointer hover:opacity-80 transition-opacity"
+        :class="focusMode ? '' : 'md:hidden'"
+        @click="refreshMoments"
+      />
+      <div class="flex items-center gap-5 leading-none">
+        <MessageBox v-if="global.userinfo.token" :stuck="y > 100" />
+        <UTooltip v-if="global.userinfo.token" text="发表">
+          <UIcon
+            :name="y > 100 ? 'i-weui-camera-outlined' : 'i-weui-camera-filled'"
+            class="w-5 h-5 cursor-pointer hover:opacity-80 transition-opacity"
+            @click="openMemoDrawer"
+          />
+        </UTooltip>
+      </div>
     </div>
-
-    <MessageBox v-if="$route.path === '/' && global.userinfo.token" />
 
     <USlideover
       v-model="showMemoDrawer"
@@ -176,6 +189,11 @@ const openMemoDrawer = () => {
     return;
   }
   showMemoDrawer.value = true;
+};
+
+const refreshMoments = () => {
+  memoReloadEvent.emit('refresh');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 };
 
 const closeMemoDrawer = () => {
