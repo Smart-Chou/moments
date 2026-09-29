@@ -123,7 +123,7 @@ func (m MemoHandler) ListMemos(c echo.Context) error {
 		tx = tx.Where("createdAt <= ?", req.End)
 	}
 	if req.ContentContains != "" {
-		tx = tx.Where("content like ?", "%"+req.ContentContains+"%")
+		tx = tx.Where("title like ? OR content like ?", "%"+req.ContentContains+"%", "%"+req.ContentContains+"%")
 	}
 	if req.ShowType != nil && *req.ShowType >= 0 {
 		tx = tx.Where("showType=?", req.ShowType)
