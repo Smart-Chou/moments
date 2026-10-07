@@ -7,7 +7,7 @@
     :class="focusMode ? '' : 'md:hidden'"
   >
     <button
-      class="flex items-center gap-2 px-2 py-1.5 bg-[#3B3B3B]/90 dark:bg-neutral-600/90 backdrop-blur-md rounded-md hover:bg-[#3B3B3B] dark:hover:bg-neutral-600 transition-colors"
+      class="flex items-center gap-3.5 pl-1.5 pr-4 py-1.5 bg-[#3B3B3B]/90 dark:bg-neutral-600/90 backdrop-blur-md rounded-md hover:bg-[#3B3B3B] dark:hover:bg-neutral-600 transition-colors"
       @click="messageDrawerOpen = true"
     >
       <img
@@ -19,7 +19,7 @@
       <span v-else class="w-6 h-6 rounded-full bg-[#07C160] flex items-center justify-center shrink-0">
         <UIcon name="i-weui-bellring-on-filled" class="w-3.5 h-3.5 text-white" />
       </span>
-      <span class="text-[13px] text-white/95">{{ unreadCount }} 条新消息</span>
+      <span class="text-[13px] text-white/95">{{ unreadCount }}条新消息</span>
     </button>
   </div>
   <div class="flex flex-col divide-y divide-[#C0BEBF]/20">
