@@ -105,8 +105,8 @@ func setupRouter(injector do.Injector) {
 	feedGroup := e.Group("/feed")
 	feedGroup.GET("", feedHandler.GetFeed)
 	feedGroup.GET("/", feedHandler.GetFeed)
-	// 伪静态地址，与 /feed 同一处理器
 	e.GET("/feed.html", feedHandler.GetFeed)
+	e.GET("/feed.xml", feedHandler.GetFeed)
 
 	commitHandler, err := handler.NewCommitHandler(injector)
 	if err == nil {
