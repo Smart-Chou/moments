@@ -50,6 +50,7 @@ defineProps<{ stuck?: boolean }>();
 const showMessageBox = ref(false);
 const showDrawer = useState<boolean>("messageDrawerOpen", () => false);
 const unreadState = useState<number>("messageUnreadCount", () => 0);
+const unreadAvatarState = useState<string>("messageUnreadAvatar", () => "");
 const totalCount = useState<number>("messageTotalCount", () => 0);
 const unreadCount = computed(() => unreadState.value);
 
@@ -71,8 +72,10 @@ const fetchUnreadCount = async () => {
   try {
     const data = await useMyFetch<{ list: any[] }>("/message/all", null, "GET");
     const list = data?.list || [];
-    unreadState.value = list.filter((m: any) => !m.isRead).length;
+    const unreadList = list.filter((m: any) => !m.isRead);
+    unreadState.value = unreadList.length;
     totalCount.value = list.length;
+    unreadAvatarState.value = unreadList[0]?.fromUserAvatar || "";
   } catch (error) {
     console.error("获取未读消息数失败:", error);
   }
