@@ -107,6 +107,8 @@ func setupRouter(injector do.Injector) {
 	feedGroup.GET("/", feedHandler.GetFeed)
 	e.GET("/feed.html", feedHandler.GetFeed)
 	e.GET("/feed.xml", feedHandler.GetFeed)
+	// RSS 可视化样式表（浏览器渲染 /feed 用，阅读器忽略）
+	e.GET("/feed.xsl", feedHandler.GetFeedXSL)
 
 	commitHandler, err := handler.NewCommitHandler(injector)
 	if err == nil {
