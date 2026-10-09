@@ -329,7 +329,7 @@ const goBack = () => {
 const go2Edit = (id: number) => navigateTo(`/edit/${id}`)
 
 const setPinned = async (id: number) => {
-  try { await useMyFetch(`/memo/setPinned?id=${id}`); toast.success('操作成功'); moreToolbar.value = false; memoReloadEvent.emit() }
+  try { await useMyFetch(`/memo/setPinned?id=${id}`); toast.success('操作成功'); moreToolbar.value = false; memoChangedEvent.emit(item.value.id); memoReloadEvent.emit() }
   catch (error) { toast.error('操作失败') }
 }
 
