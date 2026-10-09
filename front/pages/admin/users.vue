@@ -136,48 +136,13 @@
       </div>
     </USlideover>
 
-    <UModal v-model="showDeleteModal">
-      <div class="p-6">
-        <div class="flex items-center space-x-4 pb-6 mb-6 border-b border-black/5 dark:border-white/10">
-          <div class="w-12 h-12 rounded-full bg-red-50 dark:bg-red-900/20 flex items-center justify-center flex-shrink-0">
-            <UIcon name="i-weui-delete-outlined" class="w-6 h-6 text-red-500 dark:text-red-400" />
-          </div>
-          <div>
-            <h3 class="text-lg font-semibold text-gray-900 dark:text-white">删除用户</h3>
-            <p class="text-sm text-gray-500 dark:text-gray-400 mt-0.5">此操作不可逆</p>
-          </div>
-        </div>
-
-        <div class="mb-8">
-          <p class="text-base text-gray-700 dark:text-gray-300 leading-relaxed">
-            确定要删除用户 "{{ deleteTarget?.username }}" 吗？
-          </p>
-        </div>
-
-        <div class="flex justify-end space-x-3">
-          <UButton
-            color="gray"
-            variant="ghost"
-            size="md"
-            @click="showDeleteModal = false"
-            :disabled="deleting"
-            class="px-5"
-          >
-            取消
-          </UButton>
-          <UButton
-            :loading="deleting"
-            color="red"
-            variant="solid"
-            size="md"
-            @click="doDelete"
-            class="px-6 bg-red-600 hover:bg-red-700 text-white font-medium shadow-sm"
-          >
-            {{ deleting ? '删除中...' : '确认' }}
-          </UButton>
-        </div>
-      </div>
-    </UModal>
+    <Confirm
+      v-model="showDeleteModal"
+      title="删除用户"
+      :message='`确定要删除用户 "${deleteTarget?.username}" 吗？`'
+      :loading="deleting"
+      @confirm="doDelete"
+    />
   </div>
 </template>
 

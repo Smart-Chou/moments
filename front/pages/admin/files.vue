@@ -189,107 +189,31 @@
       </div>
     </UModal>
 
-    <UModal v-model="showCleanModal" class="max-w-md">
-      <div class="p-5">
-        <div class="flex items-center space-x-3 pb-4 mb-4 border-b border-black/5 dark:border-white/10">
-          <div class="w-10 h-10 rounded-full bg-red-50 dark:bg-red-900/20 flex items-center justify-center flex-shrink-0">
-            <UIcon name="i-weui-delete-outlined" class="w-5 h-5 text-red-500 dark:text-red-400" />
-          </div>
-          <div>
-            <h3 class="text-base font-semibold text-gray-900 dark:text-white">清理未使用文件</h3>
-            <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">此操作不可逆</p>
-          </div>
-        </div>
+    <Confirm
+      v-model="showCleanModal"
+      title="清理未使用文件"
+      confirm-text="清理"
+      :loading="cleaning"
+      @confirm="doCleanUnused"
+    >
+      <template #message>
+        确定要清理所有未使用的文件吗？文件将移动到
+        <code class="bg-gray-100 dark:bg-white/5 px-1.5 py-0.5 rounded text-xs">{uploadDir}/removed</code>
+        目录下。
+      </template>
+    </Confirm>
 
-        <div class="mb-6">
-          <p class="text-sm text-gray-700 dark:text-gray-300 leading-relaxed">
-            确定要清理所有未使用的文件吗？文件将移动到 <code class="bg-gray-100 dark:bg-white/5 px-1.5 py-0.5 rounded text-xs">{uploadDir}/removed</code> 目录下。
-          </p>
-        </div>
-
-        <div class="flex justify-end space-x-2">
-          <UButton
-            color="gray"
-            variant="ghost"
-            size="sm"
-            @click="showCleanModal = false"
-            :disabled="cleaning"
-            class="px-4"
-          >
-            取消
-          </UButton>
-          <UButton
-            :loading="cleaning"
-            color="red"
-            variant="solid"
-            size="sm"
-            @click="doCleanUnused"
-            class="px-5 bg-red-600 hover:bg-red-700 text-white font-medium shadow-sm"
-          >
-            {{ cleaning ? '清理中...' : '确认' }}
-          </UButton>
-        </div>
-      </div>
-    </UModal>
-
-    <UModal v-model="showDeleteModal" class="max-w-md">
-      <div class="p-5">
-        <div class="flex items-center space-x-3 pb-4 mb-4 border-b border-black/5 dark:border-white/10">
-          <div class="w-10 h-10 rounded-full bg-red-50 dark:bg-red-900/20 flex items-center justify-center flex-shrink-0">
-            <UIcon name="i-weui-delete-outlined" class="w-5 h-5 text-red-500 dark:text-red-400" />
-          </div>
-          <div>
-            <h3 class="text-base font-semibold text-gray-900 dark:text-white">删除文件</h3>
-            <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">此操作不可逆</p>
-          </div>
-        </div>
-
-        <div class="mb-6">
-          <p class="text-sm text-gray-700 dark:text-gray-300 leading-relaxed mb-3">
-            确定要删除文件吗？
-          </p>
-
-          <div class="bg-gray-50 dark:bg-white/5 rounded-lg p-2.5 mb-3">
-            <p class="text-xs font-medium text-gray-900 dark:text-white truncate" :title="deleteTarget?.name">
-              {{ deleteTarget?.name }}
-            </p>
-          </div>
-
-          <p v-if="deleteTarget?.isUsed" class="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/10 rounded-lg p-2.5 mb-3">
-            <strong class="font-medium">警告：</strong>
-            此文件正在被使用，删除可能会导致相关动态无法正常显示。
-          </p>
-
-          <p class="text-xs text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-white/5 rounded-lg p-2.5">
-            <UIcon name="i-carbon-information" class="w-3.5 h-3.5 inline mr-0.5" />
-            文件将移动到 <code class="bg-gray-200 dark:bg-white/10 px-1 py-0.5 rounded text-[10px]">{uploadDir}/removed</code> 目录下，可手动删除以释放磁盘空间。
-          </p>
-        </div>
-
-        <div class="flex justify-end space-x-2">
-          <UButton
-            color="gray"
-            variant="ghost"
-            size="sm"
-            @click="showDeleteModal = false"
-            :disabled="deleting"
-            class="px-4"
-          >
-            取消
-          </UButton>
-          <UButton
-            :loading="deleting"
-            color="red"
-            variant="solid"
-            size="sm"
-            @click="doDeleteFile"
-            class="px-5 bg-red-600 hover:bg-red-700 text-white font-medium shadow-sm"
-          >
-            {{ deleting ? '删除中...' : '确认' }}
-          </UButton>
-        </div>
-      </div>
-    </UModal>
+    <Confirm
+      v-model="showDeleteModal"
+      title="删除文件"
+      :loading="deleting"
+      @confirm="doDeleteFile"
+    >
+      <template #message>确定要删除这个文件吗？文件将移入 removed 目录，可手动删除以释放空间。</template>
+      <p v-if="deleteTarget?.isUsed" class="mt-2 text-xs text-red-500 dark:text-red-400">
+        警告：删除可能导致相关动态显示异常！
+      </p>
+    </Confirm>
   </div>
 </template>
 

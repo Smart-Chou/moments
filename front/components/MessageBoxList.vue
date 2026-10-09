@@ -242,31 +242,13 @@
     </div>
 
     <!-- 清空消息弹框 -->
-    <div v-if="showDeleteConfirm" class="fixed inset-0 z-[210] flex justify-center items-center bg-black/30">
-      <div class="bg-white dark:bg-gray-800 rounded-lg shadow-xl py-4 max-w-sm w-full mx-8">
-        <h3 class="font-medium text-center py-6 text-gray-900 dark:text-white">清空所有消息</h3>
-        <div class="flex justify-center pb-6 space-x-6">
-          <UButton
-            color="red"
-            variant="solid"
-            size="lg"
-            class="px-8 py-2 shadow-md hover:shadow-lg transition-shadow"
-            @click="confirmDeleteAllMessages"
-          >
-            清空
-          </UButton>
-          <UButton
-            color="gray"
-            variant="solid"
-            size="lg"
-            class="px-8 py-2 hover:shadow-lg transition-shadow"
-            @click="showDeleteConfirm = false"
-          >
-            取消
-          </UButton>
-        </div>
-      </div>
-    </div>
+    <Confirm
+      v-model="showDeleteConfirm"
+      title="清空所有消息"
+      message="确定要清空所有消息吗？该操作不可恢复。"
+      confirm-text="清空"
+      @confirm="confirmDeleteAllMessages"
+    />
   </div>
 </template>
 

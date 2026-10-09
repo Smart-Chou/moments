@@ -98,36 +98,13 @@
       @commented="onCommented"
     />
 
-    <UModal
+    <Confirm
       v-model="showDeleteModal"
-      :ui="{
-        container: 'flex justify-center items-center backdrop-blur-sm',
-        width: 'sm:max-w-md',
-        rounded: 'rounded-xl',
-        shadow: 'shadow-2xl'
-      }"
-    >
-      <div class="bg-white dark:bg-gray-800 rounded-xl overflow-hidden">
-        <div class="px-6 py-4 border-b border-gray-100 dark:border-gray-700">
-          <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-full bg-red-100 dark:bg-red-900/30 flex items-center justify-center flex-shrink-0">
-              <UIcon name="i-weui-delete-outlined" class="w-5 h-5 text-red-600 dark:text-red-400" />
-            </div>
-            <div>
-              <h3 class="text-base font-medium text-gray-900 dark:text-white">删除评论</h3>
-              <p class="text-xs text-gray-500 dark:text-gray-400">此操作不可逆</p>
-            </div>
-          </div>
-        </div>
-        <div class="p-6">
-          <p class="text-sm text-gray-600 dark:text-gray-400 mb-6">确定要删除这条评论吗？</p>
-          <div class="flex justify-end gap-3">
-            <UButton color="gray" variant="ghost" @click="showDeleteModal = false">取消</UButton>
-            <UButton :loading="deleting" color="red" @click="doDeleteComment">确认</UButton>
-          </div>
-        </div>
-      </div>
-    </UModal>
+      title="删除评论"
+      message="确定要删除这条评论吗？"
+      :loading="deleting"
+      @confirm="doDeleteComment"
+    />
   </div>
 </template>
 

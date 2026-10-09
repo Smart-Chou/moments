@@ -502,26 +502,13 @@
       </div>
     </USlideover>
 
-    <UModal v-model="showDeleteModal">
-      <div class="p-6">
-        <div class="flex items-center space-x-4 pb-6 mb-6 border-b border-black/5 dark:border-white/10">
-          <div class="w-12 h-12 rounded-full bg-red-50 dark:bg-red-900/20 flex items-center justify-center flex-shrink-0">
-            <UIcon name="i-carbon-warning" class="w-6 h-6 text-red-500 dark:text-red-400" />
-          </div>
-          <div>
-            <h3 class="text-lg font-semibold text-gray-900 dark:text-white">确认删除</h3>
-            <p class="text-sm text-gray-500 dark:text-gray-400 mt-0.5">此操作不可逆</p>
-          </div>
-        </div>
-        <p class="text-base text-gray-700 dark:text-gray-300 leading-relaxed mb-8">
-          确定要删除「{{ deletingPage?.title || deletingProject?.name || deletingFriend?.name }}」吗？
-        </p>
-        <div class="flex justify-end gap-2">
-          <UButton variant="ghost" size="sm" @click="closeDeleteModal" class="px-5">取消</UButton>
-          <UButton @click="doDelete" :loading="deleting || projectSaving" size="sm" color="red" class="px-6 bg-red-600 hover:bg-red-700 text-white font-medium shadow-sm">删除</UButton>
-        </div>
-      </div>
-    </UModal>
+    <Confirm
+      v-model="showDeleteModal"
+      :title="deletingPage ? '删除页面' : deletingProject ? '删除项目' : '删除友链'"
+      :message="`确定要删除「${deletingPage?.title || deletingProject?.name || deletingFriend?.name}」吗？`"
+      :loading="deleting || projectSaving"
+      @confirm="doDelete"
+    />
   </div>
 </template>
 

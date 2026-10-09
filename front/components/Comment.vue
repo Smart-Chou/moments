@@ -19,11 +19,16 @@
     <span class="mr-1">:</span>
     <span class="inline break-all" :class="{ 'cursor-pointer': !isSelfComment }" @click="toggle" v-html="renderedContent"></span>
     <span class="text-xs text-gray-400 ml-2 inline-flex" v-if="canDelete && props.isDetailPage">
-      <Confirm @ok="removeComment">
-        <UIcon name="i-carbon-trash-can" class="cursor-pointer text-red-400"/>
-      </Confirm>
+      <UIcon name="i-carbon-trash-can" class="cursor-pointer text-red-400" @click="showConfirm = true" />
     </span>
-    
+
+    <Confirm
+      v-if="canDelete && props.isDetailPage"
+      v-model="showConfirm"
+      title="删除评论"
+      message="确定要删除这条评论吗？"
+      @confirm="removeComment"
+    />
   </div>
   <CommentBox
       :memo-id="props.memoId"
@@ -87,6 +92,8 @@ const onNestedCommented = () => {
     memoChangedEvent.emit(props.memoId)
   }
 }
+
+const showConfirm = ref(false)
 
 const removeComment = async () => {
   await useMyFetch('/comment/remove?id=' + props.comment.id)
