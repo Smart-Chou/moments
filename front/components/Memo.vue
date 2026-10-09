@@ -46,7 +46,7 @@
       <div class="flex justify-between items-center relative">
         <div class="flex text-xs text-[#9DA4B0] items-center gap-2">
           <span>{{ formatTime(item.createdAt) }}{{ $dayjs(item.createdAt).isAfter($dayjs()) ? '，未到发布时间，仅自己可见' : '' }}</span>
-          <div v-if="location" class="text-[#576b95] font-medium dark:text-white text-xs select-none flex items-center gap-0.5"><span>{{ location }}</span></div>
+          <div v-if="location" class="text-[#576b95] dark:text-white text-xs select-none flex items-center gap-0.5"><span>{{ location }}</span></div>
         </div>
         <div @click="showToolbar = !showToolbar" class="toolbar-icon px-2 py-1 bg-[#f7f7f7] dark:bg-slate-700 hover:bg-[#dedede] cursor-pointer rounded flex items-center justify-center">
           <img class="w-3 h-3" :src="moreIconSvg" />

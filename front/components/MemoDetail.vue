@@ -63,7 +63,7 @@
             <div class="flex justify-between items-center mt-3 relative">
               <div class="flex text-xs text-[#9DA4B0] items-center gap-2">
                 <span>{{ formatTime(item.createdAt) }}</span>
-                <div v-if="item.location" class="flex items-center gap-0.5"><UIcon name="i-carbon-location" /><span>{{ formatLocation(item.location) }}</span></div>
+                <div v-if="item.location" class="flex items-center gap-0.5 text-[#576b95]"><span>{{ formatLocation(item.location) }}</span></div>
                 <UBadge v-if="item.pinned" size="xs" color="yellow" variant="soft" class="mr-1">
                   <UIcon name="i-carbon-pin-filled" class="w-3 h-3 mr-0.5" />置顶
                 </UBadge>

@@ -35,7 +35,7 @@
               class="w-8 h-8 flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
               title="专注模式"
             >
-              <UIcon name="i-carbon-screen" class="w-4 h-4 text-gray-700 dark:text-gray-300" />
+              <UIcon name="i-weui-pad-outlined" class="w-4 h-4 text-gray-700 dark:text-gray-300" />
             </button>
             <button
               @click="goHome"
