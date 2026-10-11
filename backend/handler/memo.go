@@ -129,7 +129,9 @@ func (m MemoHandler) ListMemos(c echo.Context) error {
 		tx = tx.Where("showType=?", req.ShowType)
 	}
 	if req.OnThisDay != nil && *req.OnThisDay {
-		tx = tx.Where("strftime('%m-%d', createdAt) = ?", time.Now().Format("01-02"))
+		// 统一按东八区日期比对：strftime 提取前 createdAt 会归一化为 UTC，
+		// 若不 +8h，北京 0~8 点创建的动态会跨天错位（如 11 号查出 12 号的内容）
+		tx = tx.Where("strftime('%m-%d', createdAt, '+8 hours') = ?", time.Now().UTC().Add(8*time.Hour).Format("01-02"))
 	}
 	if currentUser == nil {
 		tx = tx.Where("showType = 1")
