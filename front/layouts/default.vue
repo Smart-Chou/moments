@@ -297,6 +297,11 @@
                     icon="i-weui-comment-outlined"
                     @click="scrollToSection('comment-section')"
                   />
+                  <MenuItem
+                    label="返回"
+                    icon="i-carbon-arrow-left"
+                    @click="goBack(router)"
+                  />
                 </template>
 
                 <!-- 发表/编辑 -->
