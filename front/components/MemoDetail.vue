@@ -12,7 +12,7 @@
           <UIcon name="i-carbon-chevron-left" class="w-5 h-5 cursor-pointer" />
         </button>
 
-        <div v-if="global.userinfo.id === 1 || global.userinfo.id === item.userId" class="relative flex items-center">
+        <div v-if="global.userinfo.id === 1 || global.userinfo.id === item.userId" ref="moreMenuRef" class="relative flex items-center">
           <UIcon name="i-weui-more-filled" class="w-5 h-5 cursor-pointer text-gray-800 dark:text-gray-100"
             @click="moreToolbar = !moreToolbar" />
 
@@ -292,6 +292,8 @@ const handleCommentClick = (comment: CommentVO) => {
 
 // 删除相关状态
 const moreToolbar = ref(false)
+const moreMenuRef = ref<HTMLElement | null>(null)
+onClickOutside(moreMenuRef, () => { moreToolbar.value = false })
 const showDeleteModal = ref(false)
 const deleting = ref(false)
 const deleteType = ref<'memo' | 'comment'>('memo')
@@ -380,7 +382,7 @@ const doDelete = async () => {
 
 const renderedCommentContent = (content: string) => renderMarkdownInline(content)
 const formatTime = (time: string) => sysConfig.value.timeFormat === 'timeAgo' ? useDayjs()(time).fromNow() : useDayjs()(time).format('YYYY-MM-DD HH:mm')
-const formatFullTime = (time: string) => useDayjs()(time).format('YYYY年MM月DD日')
+const formatFullTime = (time: string) => useDayjs()(time).format('YYYY年MM月DD日 HH:mm')
 
 const sortedComments = computed(() => sortCommentsByFeatured(item.value.comments || []))
 
