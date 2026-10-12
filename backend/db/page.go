@@ -14,6 +14,7 @@ type Page struct {
 	Status        int32      `gorm:"column:status;default:1;NOT NULL" json:"status,omitempty"`
 	SortOrder     int32      `gorm:"column:sortOrder;default:0;NOT NULL" json:"sortOrder,omitempty"`
 	EnableComment bool       `gorm:"column:enableComment;default:false;NOT NULL" json:"enableComment,omitempty"`
+	Template      string     `gorm:"column:template;default:'';NOT NULL" json:"template,omitempty"`
 	Ext           string     `gorm:"column:ext;type:text" json:"ext,omitempty"`
 	CreatedAt     *time.Time `gorm:"column:createdAt;default:CURRENT_TIMESTAMP;NOT NULL" json:"createdAt,omitempty"`
 	UpdatedAt     *time.Time `gorm:"column:updatedAt;NOT NULL" json:"updatedAt,omitempty"`

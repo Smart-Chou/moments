@@ -6,81 +6,38 @@
       hide-user-info
       :center-title="pageData?.title || '页面'"
       cover-class="h-44 md:h-52"
-    />
+    >
+      <!-- 留言板模板：留言统计放封面标题下（替代原 Hero 卡，节省页面空间） -->
+      <template v-if="isGuestbook" #cover-extra>
+        <p class="mt-4 flex items-center gap-1.5 text-xs md:text-sm text-white/85 drop-shadow-md">
+          <span>已收到 <span class="font-semibold text-white">{{ total }}</span> 条留言</span>
+        </p>
+      </template>
+    </Header>
 
-    <main class="max-w-3xl mx-auto p-4 space-y-16 flex-1 flex flex-col w-full">
+    <main class="max-w-3xl mx-auto p-4 flex-1 flex flex-col w-full">
       <section class="flex-1">
         <div v-if="pageData?.content" class="markdown-content" v-html="renderedContent"></div>
-        <div v-else class="text-center py-16 text-gray-400 dark:text-gray-500 text-sm">
-          正在精心准备页面内容，敬请期待~
-        </div>
       </section>
 
       <section id="guestbook-section" v-if="showComments">
-        <div class="border-t border-gray-100 dark:border-gray-800 pt-8">
-          <h3 class="text-[15px] font-bold text-gray-900 dark:text-white mb-4">留言 {{ total }}</h3>
-          <div v-if="comments.length === 0" class="text-center py-8 text-gray-400 dark:text-gray-500 text-sm">
-            暂无评论，来说两句吧~
-          </div>
-          <div v-else class="space-y-4">
-            <div v-for="comment in sortedComments" :key="comment.id" class="flex gap-2.5 items-start">
-              <div class="flex-shrink-0 w-8">
-                <img v-if="comment.avatarUrl" :src="comment.avatarUrl" class="w-8 h-8 rounded object-cover" />
-                <div v-else-if="comment.username && comment.username !== '游客'" class="w-8 h-8 rounded flex items-center justify-center text-xs font-medium text-white" :style="{ backgroundColor: getAvatarColor(comment.username) }">{{ comment.username.charAt(0).toUpperCase() }}</div>
-                <div v-else class="w-8 h-8 rounded bg-gray-200 dark:bg-neutral-600 flex items-center justify-center"><UIcon name="i-weui-me-outlined" class="w-4 h-4 text-gray-400" /></div>
-              </div>
-              <div class="flex-1 min-w-0">
-                <div class="flex items-start justify-between gap-2">
-                  <div class="flex items-start gap-1.5 text-[13px] min-w-0 flex-wrap">
-                    <NuxtLink v-if="comment.author" :to="`/user/${comment.author}`" class="text-[#576b95] font-bold hover:underline truncate">{{ comment.username }}</NuxtLink>
-                    <a v-else-if="comment.website" :href="formatWebsite(comment.website)" target="_blank" class="text-[#576b95] font-bold hover:underline truncate">{{ comment.username }}</a>
-                    <span v-else class="text-[#576b95] font-bold truncate">{{ comment.username }}</span>
-                    <span class="text-gray-400 dark:text-gray-500 flex-shrink-0">{{ $dayjs(comment.createdAt).fromNow() }}</span>
-                  </div>
-                  <div class="flex items-start gap-0.5 flex-shrink-0">
-                    <UPopover v-if="hasCommentActions(comment)" :popper="{ placement: 'bottom-end' }" mode="click">
-                      <button class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors" title="更多">
-                        <UIcon name="i-weui-more-filled" class="w-4 h-4" />
-                      </button>
-                      <template #panel="{ close }">
-                        <div class="w-32 py-1">
-                          <button v-if="canEditComment(comment)" @click="startEdit(comment); close()" class="w-full flex items-center gap-2 px-3 py-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-neutral-700 transition-colors">
-                            <UIcon name="i-weui-pencil-outlined" class="w-4 h-4" />
-                            <span>编辑</span>
-                          </button>
-                          <button v-if="canDeleteComment(comment)" @click="confirmDeleteComment(comment.id); close()" class="w-full flex items-center gap-2 px-3 py-2 text-sm text-red-500 hover:bg-gray-50 dark:hover:bg-neutral-700 transition-colors">
-                            <UIcon name="i-weui-delete-outlined" class="w-4 h-4" />
-                            <span>删除</span>
-                          </button>
-                        </div>
-                      </template>
-                    </UPopover>
-                  </div>
-                </div>
-                <div
-                  v-if="editingCommentId !== comment.id"
-                  class="text-[15px] text-gray-900 dark:text-gray-100 leading-snug break-all comment-content border-b border-gray-100 dark:border-gray-600 pb-1"
-                  :class="{ 'cursor-pointer': !isSelfComment(comment) }"
-                  @click="handleCommentClick(comment)"
-                >
-                  <template v-if="comment.replyTo">
-                    <span class="text-gray-500 dark:text-gray-400">回复 </span><span class="text-[#576b95]">{{ comment.replyTo }}</span><span class="text-gray-500 dark:text-gray-400">: </span>
-                  </template>
-                  <span v-html="renderMarkdownInline(comment.content)" />
-                </div>
-                <CommentEditBox
-                  v-else
-                  v-model:content="editContent"
-                  :saving="editSaving"
-                  :maxlength="sysConfig.maxCommentLength || 2000"
-                  @save="saveEdit"
-                  @cancel="cancelEdit"
-                />
-              </div>
-            </div>
-
-          </div>
-        </div>
+        <!-- 页面模板：按 template key 渲染对应风格（components/page/），新增模板在此扩展分支 -->
+        <PageGuestbook
+          v-if="isGuestbook"
+          :comments="sortedComments"
+          :total="total"
+          @edit="startEdit"
+          @reply="handleCommentClick"
+          @remove="confirmDeleteComment"
+        />
+        <PageDefault
+          v-else
+          :comments="sortedComments"
+          :total="total"
+          @edit="startEdit"
+          @reply="handleCommentClick"
+          @remove="confirmDeleteComment"
+        />
       </section>
     </main>
 
@@ -111,11 +68,10 @@
 <script setup lang="ts">
 import type { CommentVO, PageVO, SysConfigVO, UserVO } from '~/types'
 import CommentBox from '~/components/CommentBox.vue'
-import CommentEditBox from '~/components/CommentEditBox.vue'
 import { useGlobalState } from '~/store'
 import { toast } from 'vue-sonner'
 import { useWindowScroll } from '@vueuse/core'
-import { getAvatarColor, md, renderMarkdownInline, formatWebsite, sortCommentsByFeatured } from '~/utils'
+import { md, sortCommentsByFeatured } from '~/utils'
 import { nextTick } from 'vue'
 
 const props = withDefaults(defineProps<{
@@ -154,6 +110,9 @@ const showComments = computed(() => {
   return pageData.value?.enableComment && sysConfig.value?.enableComment
 })
 
+// 页面模板
+const isGuestbook = computed(() => (pageData.value?.template || 'default') === 'guestbook')
+
 // 独立页面评论区开关：通过全局状态共享给布局层中间栏（provide/inject 无法向上传递到布局）
 const pageCommentsEnabled = useState<boolean>('pageCommentsEnabled', () => false)
 watch(showComments, (val) => {
@@ -188,57 +147,13 @@ watch(y, (newY) => {
   lastScrollY.value = newY
 })
 
-// 编辑评论
-const editingCommentId = ref<number | null>(null)
-const editingComment = ref<CommentVO | null>(null)
-const editContent = ref('')
-const editSaving = ref(false)
-
+// 编辑评论：复用底部 CommentBox（进入编辑态，保存走 /comment/update）
 const startEdit = (comment: CommentVO) => {
-  editingCommentId.value = comment.id
-  editingComment.value = comment
-  editContent.value = comment.content
-}
-
-const cancelEdit = () => {
-  editingCommentId.value = null
-  editingComment.value = null
-  editContent.value = ''
-}
-
-const saveEdit = async () => {
-  if (!editingComment.value) return
-  const content = editContent.value.trim()
-  if (!content) {
-    toast.warning('评论内容不能为空')
-    return
-  }
-  editSaving.value = true
-  try {
-    await useMyFetch('/comment/update', { id: editingComment.value.id, content })
-    editingComment.value.content = content
-    toast.success('评论已更新')
-    editingCommentId.value = null
-    editingComment.value = null
-    editContent.value = ''
-  } catch {
-    toast.error('编辑失败')
-  } finally {
-    editSaving.value = false
-  }
-}
-
-const canEditComment = (comment: CommentVO) => {
-  if (!global.value.userinfo.id || !comment.author) return false
-  return global.value.userinfo.id === Number(comment.author) || global.value.userinfo.id === 1
-}
-
-const canDeleteComment = (_comment: CommentVO) => {
-  return global.value.userinfo.id === 1
-}
-
-const hasCommentActions = (comment: CommentVO) => {
-  return canEditComment(comment) || canDeleteComment(comment)
+  showCommentBox.value = true
+  nextTick(() => {
+    commentBoxRef.value?.startEdit({ id: comment.id, content: comment.content })
+    commentBoxRef.value?.focusInput()
+  })
 }
 
 // 删除评论
@@ -289,13 +204,12 @@ const replyComment = (comment: CommentVO) => {
   showCommentBox.value = true
   nextTick(() => commentBoxRef.value?.focusInput())
 }
-const isSelfComment = (comment: CommentVO) => {
-  return global.value.userinfo.id && global.value.userinfo.id === Number(comment.author)
-}
 const handleCommentClick = (comment: CommentVO) => {
-  if (!isSelfComment(comment)) {
-    replyComment(comment)
+  // 自己的评论点击不触发回复（与模板组件内 isSelfComment 判断一致）
+  if (global.value.userinfo.id && global.value.userinfo.id === Number(comment.author)) {
+    return
   }
+  replyComment(comment)
 }
 
 const onCommented = async () => {

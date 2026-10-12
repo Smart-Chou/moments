@@ -40,6 +40,8 @@
           <span>RSS</span>
         </a>
       </div>
+      <!-- 封面标题下的扩展位（如留言板模板的留言统计），无内容时不占位 -->
+      <slot name="cover-extra" />
     </div>
 
     <div v-if="!props.hideUserInfo" class="absolute right-2 bottom-[-40px]">

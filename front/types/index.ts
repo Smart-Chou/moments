@@ -191,6 +191,7 @@ export type PageVO = {
     status: number
     sortOrder: number
     enableComment: boolean
+    template?: string
     ext?: string
     createdAt: string
     updatedAt: string
