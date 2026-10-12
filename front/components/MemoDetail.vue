@@ -91,8 +91,8 @@
           </div>
         </div>
 
-        <!-- 互动与评论区（朋友圈风格：左侧图标列 + 右侧内容） -->
-        <div id="comment-section" v-if="(likeInfo?.length > 0) || item.viewCount || (sysConfig.enableComment && item.comments?.length > 0)" class="mt-3 bg-gray-50 dark:bg-neutral-700/50 rounded-lg px-3">
+        <!-- 互动与评论区（左侧图标列 + 右侧内容） -->
+        <div id="comment-section" v-if="(likeInfo?.length > 0) || item.viewCount || (sysConfig.enableComment && item.comments?.length > 0)" class="mt-3 bg-gray-50 dark:bg-neutral-700/50 rounded-lg px-3 mb-20">
           <!-- 点赞区：左侧心形图标 + 右侧头像墙 -->
           <div v-if="(likeInfo?.length > 0) || item.viewCount" class="flex gap-2.5 py-3" :class="{ 'border-b border-gray-200/80 dark:border-gray-600': sysConfig.enableComment && item.comments?.length > 0 }">
             <div class="flex-shrink-0 w-8 flex justify-center pt-1">
@@ -122,10 +122,30 @@
             </div>
             <div class="flex-1 min-w-0 divide-y divide-gray-200/80 dark:divide-gray-600">
               <div v-for="comment in sortedComments" :key="comment.id" class="flex gap-2.5 items-start py-3">
-                <div class="flex-shrink-0 w-8">
-                  <img v-if="comment.avatarUrl" :src="comment.avatarUrl" class="w-8 h-8 rounded object-cover" />
-                  <div v-else-if="comment.username && comment.username !== '游客'" class="w-8 h-8 rounded flex items-center justify-center text-xs font-medium text-white" :style="{ backgroundColor: getAvatarColor(comment.username) }">{{ comment.username.charAt(0).toUpperCase() }}</div>
-                  <div v-else class="w-8 h-8 rounded bg-gray-200 dark:bg-neutral-600 flex items-center justify-center"><UIcon name="i-weui-me-outlined" class="w-4 h-4 text-gray-400" /></div>
+                <!-- 头像即入口：点击弹出精选/编辑/删除菜单，无权限时点击无菜单 -->
+                <div class="flex-shrink-0 w-8 relative">
+                  <button class="block cursor-pointer" title="更多" @click.stop="toggleCommentMenu(comment)">
+                    <img v-if="comment.avatarUrl" :src="comment.avatarUrl" class="w-8 h-8 rounded object-cover" />
+                    <div v-else-if="comment.username && comment.username !== '游客'" class="w-8 h-8 rounded flex items-center justify-center text-xs font-medium text-white" :style="{ backgroundColor: getAvatarColor(comment.username) }">{{ comment.username.charAt(0).toUpperCase() }}</div>
+                    <div v-else class="w-8 h-8 rounded bg-gray-200 dark:bg-neutral-600 flex items-center justify-center"><UIcon name="i-weui-me-outlined" class="w-4 h-4 text-gray-400" /></div>
+                  </button>
+                  <div
+                    v-if="openCommentMenuId === comment.id && hasCommentActions(comment)"
+                    class="absolute top-full mt-1.5 left-0 w-32 py-1 bg-white dark:bg-neutral-800 rounded-lg shadow-lg border border-black/5 dark:border-white/10 z-30"
+                  >
+                    <button v-if="canFeatureComment(comment)" @click="toggleFeature(comment); closeCommentMenu()" class="w-full flex items-center gap-2 px-3 py-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-neutral-700 transition-colors">
+                      <UIcon :name="comment.featured ? 'i-carbon-star' : 'i-carbon-star-filled'" class="w-4 h-4" :class="comment.featured ? '' : 'text-amber-500'" />
+                      <span>{{ comment.featured ? '取消精选' : '精选' }}</span>
+                    </button>
+                    <button v-if="canEditComment(comment)" @click="startEdit(comment); closeCommentMenu()" class="w-full flex items-center gap-2 px-3 py-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-neutral-700 transition-colors">
+                      <UIcon name="i-weui-pencil-outlined" class="w-4 h-4" />
+                      <span>编辑</span>
+                    </button>
+                    <button v-if="canDeleteComment(comment)" @click="removeComment(comment.id); closeCommentMenu()" class="w-full flex items-center gap-2 px-3 py-2 text-sm text-red-500 hover:bg-gray-50 dark:hover:bg-neutral-700 transition-colors">
+                      <UIcon name="i-weui-delete-outlined" class="w-4 h-4" />
+                      <span>删除</span>
+                    </button>
+                  </div>
                 </div>
                 <div class="flex-1 min-w-0">
                   <div class="flex items-center justify-between gap-2">
@@ -136,33 +156,9 @@
                       <span v-if="comment.author === item.userId" class="text-[10px] leading-none px-1 py-0.5 bg-[#07C160]/10 text-[#07C160] rounded-sm flex-shrink-0">作者</span>
                       <span v-if="comment.featured" class="text-[10px] leading-none px-1 py-0.5 bg-amber-500/10 text-amber-600 dark:text-amber-400 rounded-sm flex-shrink-0 inline-flex items-center gap-0.5"><UIcon name="i-carbon-star-filled" class="w-2.5 h-2.5" />精选</span>
                     </div>
-                    <div class="flex items-center gap-1 flex-shrink-0">
-                      <span class="text-xs text-gray-400 dark:text-gray-500">{{ formatTime(comment.createdAt) }}</span>
-                      <UPopover v-if="hasCommentActions(comment)" :popper="{ placement: 'bottom-end' }" mode="click">
-                        <button class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors" title="更多">
-                          <UIcon name="i-weui-more-filled" class="w-4 h-4" />
-                        </button>
-                        <template #panel="{ close }">
-                          <div class="w-32 py-1">
-                            <button v-if="canFeatureComment(comment)" @click="toggleFeature(comment); close()" class="w-full flex items-center gap-2 px-3 py-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-neutral-700 transition-colors">
-                              <UIcon :name="comment.featured ? 'i-carbon-star' : 'i-carbon-star-filled'" class="w-4 h-4" :class="comment.featured ? '' : 'text-amber-500'" />
-                              <span>{{ comment.featured ? '取消精选' : '精选' }}</span>
-                            </button>
-                            <button v-if="canEditComment(comment)" @click="startEdit(comment); close()" class="w-full flex items-center gap-2 px-3 py-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-neutral-700 transition-colors">
-                              <UIcon name="i-weui-pencil-outlined" class="w-4 h-4" />
-                              <span>编辑</span>
-                            </button>
-                            <button v-if="canDeleteComment(comment)" @click="removeComment(comment.id); close()" class="w-full flex items-center gap-2 px-3 py-2 text-sm text-red-500 hover:bg-gray-50 dark:hover:bg-neutral-700 transition-colors">
-                              <UIcon name="i-weui-delete-outlined" class="w-4 h-4" />
-                              <span>删除</span>
-                            </button>
-                          </div>
-                        </template>
-                      </UPopover>
-                    </div>
+                    <span class="text-xs text-gray-400 dark:text-gray-500 flex-shrink-0">{{ formatTime(comment.createdAt) }}</span>
                   </div>
                   <div
-                    v-if="editingCommentId !== comment.id"
                     class="text-[15px] text-gray-900 dark:text-gray-100 leading-snug break-all comment-content"
                     :class="{ 'cursor-pointer': !isSelfComment(comment) }"
                     @click="handleCommentClick(comment)"
@@ -172,14 +168,6 @@
                     </template>
                     <span v-html="renderedCommentContent(comment.content)"></span>
                   </div>
-                  <CommentEditBox
-                    v-else
-                    v-model:content="editContent"
-                    :saving="editSaving"
-                    :maxlength="sysConfig.maxCommentLength || 2000"
-                    @save="saveEdit"
-                    @cancel="cancelEdit"
-                  />
                 </div>
               </div>
             </div>
@@ -188,16 +176,17 @@
       </div>
     </div>
 
-    <CommentBox 
-      v-if="sysConfig.enableComment" 
+    <CommentBox
+      v-if="sysConfig.enableComment"
       ref="commentBoxRef"
-      :comment-id="0" 
-      :memo-id="item.id" 
+      :comment-id="0"
+      :memo-id="item.id"
       :memo-user-id="item.user.id"
       :reply-to="replyTo"
       :reply-email="replyEmail"
       :is-detail-page="true"
       :focus-mode="focusMode"
+      @commented="onCommentBoxCommented"
       class="transition-all duration-300 ease-in-out"
       :class="{ 'opacity-0 pointer-events-none translate-y-full': !showCommentBox }"
     />
@@ -216,7 +205,6 @@
 import type { ExtDTO, MemoVO, SysConfigVO, CommentVO } from "~/types"
 import { toast } from "vue-sonner"
 import { memoChangedEvent, memoReloadEvent, messageChangedEvent } from "~/event"
-import CommentEditBox from "~/components/CommentEditBox.vue"
 import { useGlobalState } from "~/store"
 import { useWindowScroll, onClickOutside } from "@vueuse/core";
 import { formatViewCount, getAvatarColor, formatLocation, parseTags, parseExtJSON, renderMarkdown, renderMarkdownInline, formatWebsite, useLike, sortCommentsByFeatured } from "~/utils"
@@ -420,45 +408,32 @@ const toggleFeature = async (comment: CommentVO) => {
   }
 }
 
-/** 编辑评论相关状态（行内编辑） */
-const editingCommentId = ref<number | null>(null)
-const editingComment = ref<CommentVO | null>(null)
-const editContent = ref('')
-const editSaving = ref(false)
-
+/** 编辑评论：复用底部评论框编辑模式，与回复互斥 */
 const startEdit = (comment: CommentVO) => {
-  editingCommentId.value = comment.id
-  editingComment.value = comment
-  editContent.value = comment.content
+  replyTo.value = ''
+  replyEmail.value = ''
+  showCommentBox.value = true
+  nextTick(() => {
+    commentBoxRef.value?.startEdit({ id: comment.id, content: comment.content })
+    commentBoxRef.value?.focusInput()
+  })
 }
 
-const cancelEdit = () => {
-  editingCommentId.value = null
-  editingComment.value = null
-  editContent.value = ''
+// 底部评论框新增/编辑成功后刷新动态（列表页与详情页共用 memoChangedEvent 通道）
+const onCommentBoxCommented = () => {
+  memoChangedEvent.emit(item.value.id)
 }
 
-const saveEdit = async () => {
-  if (!editingComment.value) return
-  const content = editContent.value.trim()
-  if (!content) {
-    toast.warning('评论内容不能为空')
-    return
-  }
-  editSaving.value = true
-  try {
-    await useMyFetch('/comment/update', { id: editingComment.value.id, content })
-    editingComment.value.content = content
-    toast.success('评论已更新')
-    editingCommentId.value = null
-    editingComment.value = null
-    editContent.value = ''
-  } catch {
-    toast.error('编辑失败')
-  } finally {
-    editSaving.value = false
-  }
+// 评论操作菜单挂在头像上：openCommentMenuId 标记当前展开项，点击页面其他区域自动收起
+const openCommentMenuId = ref<number | null>(null)
+const closeCommentMenu = () => { openCommentMenuId.value = null }
+const toggleCommentMenu = (comment: CommentVO) => {
+  if (!hasCommentActions(comment)) return
+  openCommentMenuId.value = openCommentMenuId.value === comment.id ? null : comment.id
 }
+const onDocClick = () => closeCommentMenu()
+onMounted(() => document.addEventListener('click', onDocClick))
+onUnmounted(() => document.removeEventListener('click', onDocClick))
 
 onMounted(async () => {
   await getLike()
