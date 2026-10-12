@@ -16,7 +16,7 @@
     </Header>
 
     <main class="max-w-3xl mx-auto p-4 flex-1 flex flex-col w-full">
-      <section class="flex-1">
+      <section>
         <div v-if="pageData?.content" class="markdown-content" v-html="renderedContent"></div>
       </section>
 

@@ -44,20 +44,20 @@
               <span v-else class="text-xs truncate text-gray-400 dark:text-gray-500">{{ item.comment.username }}</span>
             </div>
 
-            <!-- 留言气泡：站长绿、访客灰，三小角一大角（大角朝向内容区下侧，镜像对称） -->
+            <!-- 留言气泡：站长浅绿 #9DF29F、访客浅灰 #EEEEF0，三小角一大角（大角朝向内容区下侧，镜像对称） -->
             <div
               class="px-4 py-2.5"
               :class="isOwner(item.comment)
-                ? 'owner-bubble bg-[#07C160] rounded-tl-md rounded-tr-md rounded-bl-md rounded-br-2xl shadow-sm shadow-[#07C160]/20'
-                : 'bg-gray-100 dark:bg-white/10 rounded-tl-md rounded-tr-md rounded-br-md rounded-2xl'"
+                ? 'owner-bubble bg-[#9DF29F] rounded-tl-md rounded-tr-md rounded-bl-md rounded-br-2xl shadow-sm'
+                : 'bg-[#EEEEF0] dark:bg-white/10 rounded-tl-md rounded-tr-md rounded-br-md rounded-2xl'"
             >
               <div
-                class="text-[15px] leading-snug break-all comment-content text-gray-900 dark:text-gray-100"
-                :class="{ 'cursor-pointer': !isSelfComment(item.comment) }"
+                class="text-[15px] leading-snug break-all comment-content"
+                :class="[isOwner(item.comment) ? 'text-gray-800' : 'text-gray-900 dark:text-gray-100', { 'cursor-pointer': !isSelfComment(item.comment) }]"
                 @click="handleReply(item.comment)"
               >
                 <template v-if="item.comment.replyTo">
-                  <span :class="isOwner(item.comment) ? 'text-white/70' : 'text-gray-500 dark:text-gray-400'">回复 </span><span :class="isOwner(item.comment) ? 'text-white font-medium' : 'text-[#576b95]'">{{ item.comment.replyTo }}</span><span :class="isOwner(item.comment) ? 'text-white/70' : 'text-gray-500 dark:text-gray-400'">: </span>
+                  <span class="text-gray-500 dark:text-gray-400">回复 </span><span class="text-[#576b95] font-medium">{{ item.comment.replyTo }}</span><span class="text-gray-500 dark:text-gray-400">: </span>
                 </template>
                 <span v-html="renderMarkdownInline(item.comment.content)" />
               </div>
@@ -154,5 +154,5 @@ const handleReply = (comment: CommentVO) => {
 <style scoped>
 .comment-content :deep(p) { margin-bottom: 0; display: inline; }
 .comment-content :deep(a) { text-decoration: underline; }
-.owner-bubble .comment-content :deep(a) { color: #fff; }
+.owner-bubble .comment-content :deep(a) { color: #576b95; }
 </style>
