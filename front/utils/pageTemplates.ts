@@ -20,6 +20,12 @@ export const pageTemplates: PageTemplate[] = [
     description: '个性化留言墙，适合互动交流',
     icon: 'i-carbon-chat',
   },
+  {
+    key: 'music',
+    label: '音乐播放器',
+    description: '聚合动态中的本地音乐，像播放器一样聆听',
+    icon: 'i-carbon-music',
+  },
 ]
 
 export const getPageTemplate = (key?: string): PageTemplate => {

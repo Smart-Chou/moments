@@ -13,6 +13,12 @@
           <span>已收到 <span class="font-semibold text-white">{{ total }}</span> 条留言</span>
         </p>
       </template>
+      <!-- 音乐模板：歌曲总数放封面标题下 -->
+      <template v-else-if="isMusic" #cover-extra>
+        <p class="mt-4 flex items-center gap-1.5 text-xs md:text-sm text-white/85 drop-shadow-md">
+          <span>共 <span class="font-semibold text-white">{{ songCount }}</span> 首歌曲</span>
+        </p>
+      </template>
     </Header>
 
     <main class="max-w-3xl mx-auto p-4 flex-1 flex flex-col w-full">
@@ -20,7 +26,12 @@
         <div v-if="pageData?.content" class="markdown-content" v-html="renderedContent"></div>
       </section>
 
-      <section id="guestbook-section" v-if="showComments">
+      <!-- 音乐模板：独立播放器（评论区不参与） -->
+      <section v-if="isMusic">
+        <PageMusic @loaded="songCount = $event" />
+      </section>
+
+      <section id="guestbook-section" v-if="showComments && !isMusic">
         <!-- 页面模板：按 template key 渲染对应风格（components/page/），新增模板在此扩展分支 -->
         <PageGuestbook
           v-if="isGuestbook"
@@ -112,6 +123,8 @@ const showComments = computed(() => {
 
 // 页面模板
 const isGuestbook = computed(() => (pageData.value?.template || 'default') === 'guestbook')
+const isMusic = computed(() => (pageData.value?.template || 'default') === 'music')
+const songCount = ref(0)
 
 // 独立页面评论区开关：通过全局状态共享给布局层中间栏（provide/inject 无法向上传递到布局）
 const pageCommentsEnabled = useState<boolean>('pageCommentsEnabled', () => false)

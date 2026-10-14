@@ -18,6 +18,7 @@ func setupRouter(injector do.Injector) {
 	fileHandler := handler.NewFileHandler(injector)
 	tagHandler := handler.NewTagHandler(injector)
 	feedHandler := handler.NewFeedHandler(injector)
+	musicHandler := handler.NewMusicHandler(injector)
 	messageHandler := handler.NewMessageHandler(injector)
 	pageHandler := handler.NewPageHandler(injector)
 	e := do.MustInvoke[*echo.Echo](injector)
@@ -61,6 +62,7 @@ func setupRouter(injector do.Injector) {
 	memoGroup.POST("/view", memoHandler.ViewMemo)
 	memoGroup.GET("/totalViews", memoHandler.GetTotalViews)
 	memoGroup.GET("/viewsTrend", memoHandler.GetViewsTrend)
+	memoGroup.GET("/musicList", musicHandler.GetMusicList)
 
 	commentGroup := apiGroup.Group("/comment")
 	commentGroup.POST("/add", commentHandler.AddComment)

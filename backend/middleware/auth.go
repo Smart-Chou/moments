@@ -38,6 +38,7 @@ func Auth(injector do.Injector) echo.MiddlewareFunc {
 		"/api/like/setGuestId",
 		"/api/page/get",
 		"/api/page/list",
+		"/api/memo/musicList",
 	}
 
 	return func(next echo.HandlerFunc) echo.HandlerFunc {

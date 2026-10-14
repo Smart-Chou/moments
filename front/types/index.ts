@@ -136,6 +136,19 @@ export type MusicDTO = {
     lyrics?: string
 }
 
+// 音乐模板独立页列表项（GET /api/memo/musicList）
+export type MusicItemDTO = {
+    memoId: number,
+    id: string,
+    title?: string,
+    artist?: string,
+    lyrics?: string,
+    username?: string,
+    nickname?: string,
+    createdAt?: string,
+    duration?: number   //歌曲时长（秒），前端从音频元数据预取填充
+}
+
 export type Video = {
     type: 'bilibili' | 'online'
     value: string
