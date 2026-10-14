@@ -116,7 +116,7 @@
           </div>
 
           <!-- 控制按钮行 -->
-          <div class="mt-3 flex items-center justify-center gap-3 md:gap-4">
+          <div ref="controlRowRef" class="mt-3 flex items-center justify-center gap-3 md:gap-4">
             <button class="w-10 h-10 md:w-11 md:h-11 rounded-full flex items-center justify-center text-gray-500 dark:text-gray-400 hover:bg-black/5 dark:hover:bg-white/10 hover:text-[#07C160] active:scale-90 transition-all" :title="playMode === 'order' ? '顺序播放' : '随机播放'" @click="togglePlayMode">
               <UIcon :name="playMode === 'order' ? 'i-carbon-repeat' : 'i-carbon-shuffle'" class="w-5 h-5" :class="playMode === 'random' ? 'text-[#07C160]' : ''" />
             </button>
@@ -169,6 +169,55 @@
       </div>
     </template>
 
+    <!-- 控制行滚出视口时的底部悬浮控制条（IntersectionObserver 驱动，宽度对齐右栏布局 token） -->
+    <Transition
+      enter-active-class="transition duration-300 ease-out"
+      enter-from-class="opacity-0 translate-y-4"
+      enter-to-class="opacity-100 translate-y-0"
+      leave-active-class="transition duration-200 ease-in"
+      leave-from-class="opacity-100 translate-y-0"
+      leave-to-class="opacity-0 translate-y-4"
+    >
+      <div
+        v-if="showDock && songs.length > 0"
+        class="fixed bottom-0 left-0 right-0 z-30 flex justify-center pointer-events-none"
+        :class="focusMode ? 'md:w-content-focus md:left-m-content-half-focus md:right-auto' : 'md:w-content md:left-m-content-half md:right-auto'"
+      >
+        <div class="pointer-events-auto w-full mx-3 mb-3 md:mx-0 md:mb-4 rounded-2xl bg-white/95 dark:bg-neutral-800/95 backdrop-blur-md ring-1 ring-black/[0.06] dark:ring-white/10 shadow-lg shadow-black/10 px-3 py-2 flex items-center justify-center gap-2.5 md:gap-3">
+          <button class="w-10 h-10 rounded-full flex items-center justify-center text-gray-500 dark:text-gray-400 hover:bg-black/5 dark:hover:bg-white/10 hover:text-[#07C160] active:scale-90 transition-all" :title="playMode === 'order' ? '顺序播放' : '随机播放'" @click="togglePlayMode">
+            <UIcon :name="playMode === 'order' ? 'i-carbon-repeat' : 'i-carbon-shuffle'" class="w-5 h-5" :class="playMode === 'random' ? 'text-[#07C160]' : ''" />
+          </button>
+          <button class="w-10 h-10 rounded-full flex items-center justify-center text-gray-700 dark:text-gray-200 hover:bg-black/5 dark:hover:bg-white/10 hover:text-[#07C160] active:scale-90 transition-all" title="上一曲" @click="playPrev">
+            <UIcon name="i-carbon-skip-back-filled" class="w-5 h-5" />
+          </button>
+          <button
+            class="relative w-12 h-12 rounded-full bg-[#07C160] hover:bg-[#06AD56] text-white shadow-lg shadow-[#07C160]/30 flex items-center justify-center active:scale-95 transition-all"
+            :title="isPlaying ? '暂停' : '播放'"
+            @click="togglePlay"
+          >
+            <UIcon name="i-carbon-play-filled-alt" class="absolute w-6 h-6 transition-all duration-300" :class="isPlaying ? 'opacity-0 scale-50 rotate-90' : 'opacity-100 scale-100 rotate-0'" />
+            <UIcon name="i-carbon-pause-filled" class="absolute w-6 h-6 transition-all duration-300" :class="isPlaying ? 'opacity-100 scale-100 rotate-0' : 'opacity-0 scale-50 -rotate-90'" />
+          </button>
+          <button class="w-10 h-10 rounded-full flex items-center justify-center text-gray-700 dark:text-gray-200 hover:bg-black/5 dark:hover:bg-white/10 hover:text-[#07C160] active:scale-90 transition-all" title="下一曲" @click="playNext">
+            <UIcon name="i-carbon-skip-forward-filled" class="w-5 h-5" />
+          </button>
+          <button
+            class="w-10 h-10 rounded-full flex items-center justify-center transition-all"
+            :class="parsedLyrics.length === 0
+              ? 'text-gray-300 dark:text-gray-600 cursor-not-allowed'
+              : lyricsExpanded
+                ? 'text-[#07C160] bg-[#07C160]/10 active:scale-90'
+                : 'text-gray-500 dark:text-gray-400 hover:text-[#07C160] hover:bg-black/5 dark:hover:bg-white/10 active:scale-90'"
+            :title="parsedLyrics.length === 0 ? '暂无歌词' : '歌词'"
+            :disabled="parsedLyrics.length === 0"
+            @click="parsedLyrics.length > 0 && (lyricsExpanded = !lyricsExpanded)"
+          >
+            <span class="text-sm">词</span>
+          </button>
+        </div>
+      </div>
+    </Transition>
+
     <audio
       ref="audioRef"
       :src="currentSong?.id"
@@ -206,6 +255,20 @@ const lyricsExpanded = ref(false)
 const audioRef = ref<HTMLAudioElement>()
 const lyricBoxRef = ref<HTMLElement>()
 const listBoxRef = ref<HTMLElement>()
+const controlRowRef = ref<HTMLElement>()
+
+// 控制行滚出视口后显示底部悬浮控制条
+const focusMode = useState<boolean>('focusMode', () => false)
+const showDock = ref(false)
+let dockObserver: IntersectionObserver | null = null
+
+// 控制行随 v-if 加载/卸载，ref 变化时重新挂观察器
+watch(controlRowRef, (el) => {
+  showDock.value = false
+  if (!dockObserver) return
+  dockObserver.disconnect()
+  if (el) dockObserver.observe(el)
+})
 
 // 切歌后当前行自动平滑滚动到列表可视区居中（容器加 relative 保证 offsetTop 基于列表容器）
 watch(currentIndex, async (idx) => {
@@ -395,10 +458,19 @@ const onAudioError = () => {
   if (currentSong.value?.id) toast.error('音频文件加载失败')
 }
 
-onMounted(loadSongs)
+onMounted(() => {
+  loadSongs()
+  if (typeof IntersectionObserver === 'undefined') return
+  dockObserver = new IntersectionObserver(
+    ([entry]) => { showDock.value = !entry.isIntersecting },
+    { threshold: 0 }
+  )
+  if (controlRowRef.value) dockObserver.observe(controlRowRef.value)
+})
 
 onUnmounted(() => {
   audioRef.value?.pause()
+  dockObserver?.disconnect()
 })
 </script>
 
