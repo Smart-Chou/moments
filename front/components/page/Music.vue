@@ -153,12 +153,12 @@
           <!-- 第三行：完整歌词（默认隐藏，grid-rows 平滑展开） -->
           <div class="grid transition-[grid-template-rows] duration-300 ease-in-out" :style="{ gridTemplateRows: lyricsExpanded ? '1fr' : '0fr' }">
             <div class="overflow-hidden min-h-0">
-              <div ref="lyricBoxRef" class="relative h-56 md:h-64 overflow-y-auto lyrics-scroll mt-3 pt-3 border-t border-gray-100 dark:border-white/5">
-                <div class="min-h-full flex flex-col justify-center">
+              <div ref="lyricBoxRef" class="relative h-56 md:h-64 overflow-y-auto overflow-x-hidden lyrics-scroll mt-3 pt-3 border-t border-gray-100 dark:border-white/5">
+                <div class="min-h-full flex flex-col justify-center px-3">
                   <p
                     v-for="(line, i) in parsedLyrics"
                     :key="i"
-                    class="lyric-line py-1 text-center text-xs md:text-sm leading-snug transition-all duration-300"
+                    class="lyric-line py-1 text-center text-xs md:text-sm leading-snug break-words whitespace-normal transition-all duration-300"
                     :class="i === activeLyricIndex ? 'text-[#07C160] font-semibold scale-105' : 'text-gray-400 dark:text-gray-500'"
                   >{{ line.text || '· · ·' }}</p>
                 </div>
