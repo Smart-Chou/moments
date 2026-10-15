@@ -25,13 +25,40 @@
       >
         {{ drawer ? '全部互动消息' : '互动消息' }}
       </h3>
+      <!-- 更多操作：详情页同款「···」图标，弹出标记已读/清空菜单 -->
       <div
         v-if="messages.length > 0"
-        class="text-sm text-red-500 cursor-pointer"
-        :class="drawer ? 'ml-auto px-2 py-1' : 'absolute top-3 right-3'"
-        @click="handleDeleteAllMessages()"
+        ref="msgMenuRef"
+        class="relative shrink-0"
+        :class="drawer ? 'ml-auto' : 'absolute -top-2 right-0'"
       >
-        <span>清空</span>
+        <button
+          class="w-8 h-8 flex items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
+          title="更多"
+          @click="showMenu = !showMenu"
+        >
+          <UIcon name="i-weui-more-filled" class="w-5 h-5 text-gray-500 dark:text-gray-400" />
+        </button>
+        <div
+          v-if="showMenu"
+          class="absolute top-full right-0 w-36 bg-white dark:bg-neutral-800 rounded-xl shadow-xl p-2 space-y-1 border border-black/5 dark:border-white/10 z-20"
+        >
+          <button
+            v-if="hasUnread"
+            class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-left text-[15px] text-gray-800 dark:text-gray-100 hover:bg-[#F0F0F0] dark:hover:bg-white/5 transition-colors"
+            @click="handleMarkAllRead"
+          >
+            <UIcon name="i-carbon-checkmark" class="w-4 h-4" />
+            <span>标记已读</span>
+          </button>
+          <button
+            class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-left text-[15px] text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors"
+            @click="handleDeleteAllMessages(); showMenu = false"
+          >
+            <UIcon name="i-carbon-trash-can" class="w-4 h-4" />
+            <span>清空</span>
+          </button>
+        </div>
       </div>
     </div>
 
@@ -257,6 +284,8 @@ import { useGlobalState } from "~/store";
 import type { SysConfigVO, ExtDTO } from "~/types";
 import { md } from "~/utils";
 import { messageChangedEvent } from "~/event";
+import { onClickOutside } from "@vueuse/core";
+import { toast } from "vue-sonner";
 
 defineProps<{ drawer?: boolean }>();
 
@@ -445,6 +474,33 @@ const deleteMessage = async (messageId: number) => {
 };
 
 const showDeleteConfirm = ref(false);
+
+// 头部「···」菜单：点击外部自动收起
+const showMenu = ref(false);
+const msgMenuRef = ref<HTMLElement>();
+onClickOutside(msgMenuRef, () => {
+  showMenu.value = false;
+});
+
+const hasUnread = computed(() => messages.value.some((msg: any) => !msg.isRead));
+
+// 全部标记已读
+const handleMarkAllRead = async () => {
+  showMenu.value = false;
+  if (!global.value.userinfo.token || !hasUnread.value) return;
+
+  try {
+    await useMyFetch("/message/read-all", null, "POST");
+    messages.value.forEach((msg: any) => {
+      msg.isRead = true;
+    });
+    syncUnread();
+    messageChangedEvent.emit(-1);
+    toast.success("已全部标记为已读");
+  } catch (error) {
+    console.error("标记已读失败:", error);
+  }
+};
 
 const handleDeleteAllMessages = () => {
   if (messages.value.length === 0) return;
