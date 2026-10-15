@@ -1,8 +1,6 @@
 <template>
-  <!-- 音乐模板（key=music）：聚合动态中的本地上传音乐，独立页播放器
-       两行设计：第一行=唱片(含歌名) | 歌曲列表；第二行=单行歌词跑马灯+控制按钮；第三行=「词」展开的完整歌词（默认隐藏） -->
+  <!-- 音乐模板（key=music）：聚合动态中的本地上传音乐，独立页播放器 -->
   <div class="space-y-4">
-    <!-- 空态 -->
     <div v-if="loaded && songs.length === 0" class="text-center py-12">
       <UIcon name="i-carbon-music" class="w-8 h-8 mx-auto mb-3 text-gray-300 dark:text-gray-600" />
       <p class="text-sm text-gray-400 dark:text-gray-500">还没有分享过本地音乐，发表动态时上传一首吧~</p>
@@ -11,43 +9,113 @@
     <template v-else>
       <div class="rounded-xl bg-white dark:bg-neutral-800/90 ring-1 ring-black/[0.06] dark:ring-white/10 overflow-hidden shadow-sm shadow-black/[0.03]">
         <div class="bg-gradient-to-br from-[#07C160]/10 via-[#07C160]/5 to-transparent dark:from-[#07C160]/15 dark:via-[#07C160]/5 p-4 md:p-6">
-          <!-- 第一行：左唱片列 + 右歌曲列表列 -->
-          <div class="flex flex-col md:flex-row items-center md:items-stretch gap-4 md:gap-7">
-            <!-- 左列：唱片 + 歌名/歌手 -->
-            <div class="flex flex-col items-center flex-shrink-0">
-              <div class="relative w-40 h-40 md:w-52 md:h-52 transition-transform duration-500 hover:scale-105">
-                <!-- 光晕：播放时呼吸脉动 -->
-                <div class="absolute -inset-5 rounded-full" :class="{ 'vinyl-glow-playing': isPlaying }" style="background: radial-gradient(circle, rgba(7,193,96,.30) 0%, rgba(7,193,96,.12) 45%, rgba(7,193,96,0) 70%)"></div>
-                <div
-                  class="vinyl absolute inset-0 rounded-full shadow-xl shadow-black/15 ring-1 ring-black/5"
-                  :class="{ 'vinyl-playing': isPlaying }"
-                >
-                  <img src="/cover.webp" class="absolute inset-0 w-full h-full object-cover rounded-full" alt="cover" />
-                  <div class="absolute inset-0 rounded-full bg-gradient-to-br from-sky-50/70 to-indigo-100/70 dark:from-sky-900/60 dark:to-indigo-950/60"></div>
-                  <!-- 唱片纹理：同心环 -->
-                  <div class="absolute inset-0 rounded-full" style="background: repeating-radial-gradient(circle at center, transparent 0 6px, rgba(255,255,255,.12) 6px 7px)"></div>
-                  <!-- 中心孔 -->
-                <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white dark:bg-neutral-200 shadow-md flex items-center justify-center">
-                  <UIcon name="i-carbon-music" class="w-4 h-4 text-[#07C160]" />
+          <div class="flex items-center gap-4 md:gap-6">
+            <div class="relative w-20 h-20 md:w-32 md:h-32 flex-shrink-0 transition-transform duration-500 hover:scale-105">
+              <div class="absolute -inset-4 rounded-full" :class="{ 'vinyl-glow-playing': isPlaying }" style="background: radial-gradient(circle, rgba(7,193,96,.30) 0%, rgba(7,193,96,.12) 45%, rgba(7,193,96,0) 70%)"></div>
+              <div
+                class="vinyl absolute inset-0 rounded-full shadow-xl shadow-black/15 ring-1 ring-black/5"
+                :class="{ 'vinyl-playing': isPlaying }"
+              >
+                <img src="/cover.webp" class="absolute inset-0 w-full h-full object-cover rounded-full" alt="cover" />
+                <div class="absolute inset-0 rounded-full bg-gradient-to-br from-sky-50/70 to-indigo-100/70 dark:from-sky-900/60 dark:to-indigo-950/60"></div>
+                <div class="absolute inset-0 rounded-full" style="background: repeating-radial-gradient(circle at center, transparent 0 6px, rgba(255,255,255,.12) 6px 7px)"></div>
+                <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-7 h-7 md:w-9 md:h-9 rounded-full bg-white dark:bg-neutral-200 shadow-md flex items-center justify-center">
+                  <UIcon name="i-carbon-music" class="w-3.5 h-3.5 text-[#07C160]" />
                 </div>
               </div>
-              <!-- 均衡器装饰：固定在唱片下缘（不随唱片旋转），播放时跳动 -->
-              <div class="absolute bottom-2.5 left-1/2 -translate-x-1/2 z-10 eq-lg flex items-end gap-1 h-5" :class="{ 'eq-paused': !isPlaying }"><span /><span /><span /></div>
+              <div class="absolute bottom-1 left-1/2 -translate-x-1/2 z-10 eq-sm flex items-end gap-[3px] h-3" :class="{ 'eq-paused': !isPlaying }"><span /><span /><span /></div>
             </div>
 
-            <div class="mt-4 max-w-[208px] text-center">
+            <div class="flex-1 min-w-0">
               <h3 class="text-sm md:text-base font-semibold tracking-tight text-gray-900 dark:text-white truncate">{{ displayTitle }}</h3>
               <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400 truncate">{{ displayArtist }}</p>
-            </div>
-            </div>
 
-            <!-- 右列：歌曲列表（自带滚动，高度与唱片对齐） -->
-            <div id="music-list" class="flex-1 min-w-0 w-full scroll-mt-16">
+              <div class="mt-2.5 flex items-center gap-3">
+                <URange
+                  v-model="seekValue"
+                  :min="0"
+                  :max="duration || 100"
+                  :step="0.1"
+                  size="sm"
+                  class="flex-1 music-range"
+                  :ui="{
+                    track: {
+                      background: '[&::-webkit-slider-runnable-track]:bg-gray-200 [&::-moz-range-track]:bg-gray-200 [&::-webkit-slider-runnable-track]:dark:bg-gray-600 [&::-moz-range-track]:dark:bg-gray-600',
+                      size: { sm: '[&::-webkit-slider-runnable-track]:h-1 [&::-moz-range-track]:h-1' }
+                    },
+                    progress: {
+                      background: 'bg-[#07C160]',
+                      size: { sm: 'h-1' }
+                    },
+                    thumb: {
+                      background: '[&::-webkit-slider-thumb]:bg-[#07C160] [&::-moz-range-thumb]:bg-[#07C160] [&::-webkit-slider-thumb]:ring-0 [&::-moz-range-thumb]:ring-0 [&::-webkit-slider-thumb]:h-2.5 [&::-webkit-slider-thumb]:w-2.5 [&::-moz-range-thumb]:h-2.5 [&::-moz-range-thumb]:w-2.5 [&::-moz-range-thumb]:-mt-[3px]'
+                    }
+                  }"
+                  @mousedown="isDragging = true"
+                  @mouseup="isDragging = false"
+                  @touchstart="isDragging = true"
+                  @touchend="isDragging = false"
+                  @change="seek"
+                />
+                <span class="text-[11px] text-gray-500 dark:text-gray-400 tabular-nums flex-shrink-0">
+                  {{ formatTime(currentTime) }} / {{ formatTime(duration) }}
+                </span>
+              </div>
+
+              <div ref="controlRowRef" class="mt-1 flex items-center gap-2 md:gap-3">
+                <button class="w-7 h-7 md:w-10 md:h-10 rounded-full flex items-center justify-center text-gray-500 dark:text-gray-400 hover:bg-black/5 dark:hover:bg-white/10 hover:text-[#07C160] active:scale-90 transition-all" :title="playMode === 'order' ? '顺序播放' : '随机播放'" @click="togglePlayMode">
+                  <UIcon :name="playMode === 'order' ? 'i-carbon-repeat' : 'i-carbon-shuffle'" class="w-5 h-5" :class="playMode === 'random' ? 'text-[#07C160]' : ''" />
+                </button>
+                <button class="w-7 h-7 md:w-10 md:h-10 rounded-full flex items-center justify-center text-gray-700 dark:text-gray-200 hover:bg-black/5 dark:hover:bg-white/10 hover:text-[#07C160] active:scale-90 transition-all" title="上一曲" @click="playPrev">
+                  <UIcon name="i-carbon-skip-back-filled" class="w-5 h-5" />
+                </button>
+                <button
+                  class="relative w-9 h-9 md:w-12 md:h-12 rounded-full bg-[#07C160] hover:bg-[#06AD56] text-white shadow-lg shadow-[#07C160]/30 flex items-center justify-center active:scale-95 transition-all"
+                  :title="isPlaying ? '暂停' : '播放'"
+                  @click="togglePlay"
+                >
+                  <UIcon name="i-carbon-play-filled-alt" class="absolute w-6 h-6 transition-all duration-300" :class="isPlaying ? 'opacity-0 scale-50 rotate-90' : 'opacity-100 scale-100 rotate-0'" />
+                  <UIcon name="i-carbon-pause-filled" class="absolute w-6 h-6 transition-all duration-300" :class="isPlaying ? 'opacity-100 scale-100 rotate-0' : 'opacity-0 scale-50 -rotate-90'" />
+                </button>
+                <button class="w-7 h-7 md:w-10 md:h-10 rounded-full flex items-center justify-center text-gray-700 dark:text-gray-200 hover:bg-black/5 dark:hover:bg-white/10 hover:text-[#07C160] active:scale-90 transition-all" title="下一曲" @click="playNext">
+                  <UIcon name="i-carbon-skip-forward-filled" class="w-5 h-5" />
+                </button>
+                <button
+                  class="w-7 h-7 md:w-10 md:h-10 rounded-full flex items-center justify-center transition-all"
+                  :class="parsedLyrics.length === 0
+                    ? 'text-gray-300 dark:text-gray-600 cursor-not-allowed'
+                    : showLyrics
+                      ? 'text-[#07C160] bg-[#07C160]/10 active:scale-90'
+                      : 'text-gray-500 dark:text-gray-400 hover:text-[#07C160] hover:bg-black/5 dark:hover:bg-white/10 active:scale-90'"
+                  :title="parsedLyrics.length === 0 ? '暂无歌词' : '歌词'"
+                  :disabled="parsedLyrics.length === 0"
+                  @click="parsedLyrics.length > 0 && (showLyrics = !showLyrics)"
+                >
+                  <span class="text-sm">词</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="px-4 md:px-6 pb-4 md:pb-5">
+          <div v-if="!showLyrics" class="overflow-hidden">
+            <template v-if="activeLyricText">
+              <div v-if="activeLyricText.length > 18" class="marquee-track text-sm text-[#07C160] font-medium">
+                <span class="pr-12">{{ activeLyricText }}</span><span class="pr-12">{{ activeLyricText }}</span>
+              </div>
+              <p v-else class="truncate text-sm text-[#07C160] font-medium text-center">{{ activeLyricText }}</p>
+            </template>
+            <p v-else class="truncate text-xs text-gray-400 dark:text-gray-500 text-center">{{ displayTitle }} - {{ displayArtist }}</p>
+          </div>
+
+          <div class="mt-3 pt-3 border-t border-gray-100 dark:border-white/5">
+            <div v-show="!showLyrics">
               <div class="flex items-center justify-between px-1 pb-2">
                 <span class="text-[15px] font-semibold tracking-tight text-gray-900 dark:text-white">全部歌曲</span>
                 <span class="text-xs text-gray-400 dark:text-gray-500">{{ songs.length }} 首</span>
               </div>
-              <div ref="listBoxRef" class="relative max-h-[208px] md:max-h-[268px] overflow-y-auto lyrics-scroll pr-1 space-y-0.5">
+              <div ref="listBoxRef" class="relative h-60 md:h-72 overflow-y-auto lyrics-scroll pr-1 space-y-0.5">
                 <button
                   v-for="(song, i) in songs"
                   :key="song.memoId"
@@ -67,98 +135,14 @@
                 </button>
               </div>
             </div>
-          </div>
-        </div>
 
-        <!-- 第二行：进度条 + 单行歌词跑马灯 + 控制按钮 -->
-        <div class="px-4 md:px-6 pb-4 md:pb-5">
-          <div class="flex items-center gap-3">
-            <URange
-              v-model="seekValue"
-              :min="0"
-              :max="duration || 100"
-              :step="0.1"
-              size="sm"
-              class="flex-1 music-range"
-              :ui="{
-                track: {
-                  background: '[&::-webkit-slider-runnable-track]:bg-gray-200 [&::-moz-range-track]:bg-gray-200 [&::-webkit-slider-runnable-track]:dark:bg-gray-600 [&::-moz-range-track]:dark:bg-gray-600',
-                  size: { sm: '[&::-webkit-slider-runnable-track]:h-1 [&::-moz-range-track]:h-1' }
-                },
-                progress: {
-                  background: 'bg-[#07C160]',
-                  size: { sm: 'h-1' }
-                },
-                thumb: {
-                  background: '[&::-webkit-slider-thumb]:bg-[#07C160] [&::-moz-range-thumb]:bg-[#07C160] [&::-webkit-slider-thumb]:ring-0 [&::-moz-range-thumb]:ring-0 [&::-webkit-slider-thumb]:h-3.5 [&::-webkit-slider-thumb]:w-3.5 [&::-moz-range-thumb]:h-3.5 [&::-moz-range-thumb]:w-3.5 [&::-webkit-slider-thumb]:-mt-[5px] [&::-moz-range-thumb]:-mt-[5px]'
-                }
-              }"
-              @mousedown="isDragging = true"
-              @mouseup="isDragging = false"
-              @touchstart="isDragging = true"
-              @touchend="isDragging = false"
-              @change="seek"
-            />
-            <span class="text-[11px] text-gray-500 dark:text-gray-400 tabular-nums flex-shrink-0">
-              {{ formatTime(currentTime) }} / {{ formatTime(duration) }}
-            </span>
-          </div>
-
-          <!-- 单行歌词：独占一行，展开全部歌词时隐藏 -->
-          <div v-if="!lyricsExpanded" class="mt-3 overflow-hidden">
-            <template v-if="activeLyricText">
-              <div v-if="activeLyricText.length > 18" class="marquee-track text-sm text-[#07C160] font-medium">
-                <span class="pr-12">{{ activeLyricText }}</span><span class="pr-12">{{ activeLyricText }}</span>
-              </div>
-              <p v-else class="truncate text-sm text-[#07C160] font-medium text-center">{{ activeLyricText }}</p>
-            </template>
-            <p v-else class="truncate text-xs text-gray-400 dark:text-gray-500 text-center">{{ displayTitle }} - {{ displayArtist }}</p>
-          </div>
-
-          <!-- 控制按钮行 -->
-          <div ref="controlRowRef" class="mt-3 flex items-center justify-center gap-3 md:gap-4">
-            <button class="w-10 h-10 md:w-11 md:h-11 rounded-full flex items-center justify-center text-gray-500 dark:text-gray-400 hover:bg-black/5 dark:hover:bg-white/10 hover:text-[#07C160] active:scale-90 transition-all" :title="playMode === 'order' ? '顺序播放' : '随机播放'" @click="togglePlayMode">
-              <UIcon :name="playMode === 'order' ? 'i-carbon-repeat' : 'i-carbon-shuffle'" class="w-5 h-5" :class="playMode === 'random' ? 'text-[#07C160]' : ''" />
-            </button>
-            <button class="w-10 h-10 md:w-11 md:h-11 rounded-full flex items-center justify-center text-gray-700 dark:text-gray-200 hover:bg-black/5 dark:hover:bg-white/10 hover:text-[#07C160] active:scale-90 transition-all" title="上一曲" @click="playPrev">
-              <UIcon name="i-carbon-skip-back-filled" class="w-5 h-5" />
-            </button>
-            <button
-              class="relative w-12 h-12 md:w-13 md:h-13 rounded-full bg-[#07C160] hover:bg-[#06AD56] text-white shadow-lg shadow-[#07C160]/30 flex items-center justify-center active:scale-95 transition-all"
-              :title="isPlaying ? '暂停' : '播放'"
-              @click="togglePlay"
-            >
-              <UIcon name="i-carbon-play-filled-alt" class="absolute w-6 h-6 transition-all duration-300" :class="isPlaying ? 'opacity-0 scale-50 rotate-90' : 'opacity-100 scale-100 rotate-0'" />
-              <UIcon name="i-carbon-pause-filled" class="absolute w-6 h-6 transition-all duration-300" :class="isPlaying ? 'opacity-100 scale-100 rotate-0' : 'opacity-0 scale-50 -rotate-90'" />
-            </button>
-            <button class="w-10 h-10 md:w-11 md:h-11 rounded-full flex items-center justify-center text-gray-700 dark:text-gray-200 hover:bg-black/5 dark:hover:bg-white/10 hover:text-[#07C160] active:scale-90 transition-all" title="下一曲" @click="playNext">
-              <UIcon name="i-carbon-skip-forward-filled" class="w-5 h-5" />
-            </button>
-            <!-- 「词」按钮：常驻无边框，无歌词暗色禁用、有歌词亮色可点击展开/收起完整歌词 -->
-            <button
-              class="w-10 h-10 md:w-11 md:h-11 rounded-full flex items-center justify-center transition-all"
-              :class="parsedLyrics.length === 0
-                ? 'text-gray-300 dark:text-gray-600 cursor-not-allowed'
-                : lyricsExpanded
-                  ? 'text-[#07C160] bg-[#07C160]/10 active:scale-90'
-                  : 'text-gray-500 dark:text-gray-400 hover:text-[#07C160] hover:bg-black/5 dark:hover:bg-white/10 active:scale-90'"
-              :title="parsedLyrics.length === 0 ? '暂无歌词' : '歌词'"
-              :disabled="parsedLyrics.length === 0"
-              @click="parsedLyrics.length > 0 && (lyricsExpanded = !lyricsExpanded)"
-            >
-              <span class="text-sm">词</span>
-            </button>
-          </div>
-
-          <!-- 第三行：完整歌词（默认隐藏，grid-rows 平滑展开） -->
-          <div class="grid transition-[grid-template-rows] duration-300 ease-in-out" :style="{ gridTemplateRows: lyricsExpanded ? '1fr' : '0fr' }">
-            <div class="overflow-hidden min-h-0">
-              <div ref="lyricBoxRef" class="relative h-56 md:h-64 overflow-y-auto overflow-x-hidden lyrics-scroll mt-3 pt-3 border-t border-gray-100 dark:border-white/5">
+            <div v-show="showLyrics">
+              <div ref="lyricBoxRef" class="relative h-60 md:h-72 overflow-y-auto overflow-x-hidden lyrics-scroll">
                 <div class="min-h-full flex flex-col justify-center px-3">
                   <p
                     v-for="(line, i) in parsedLyrics"
                     :key="i"
-                    class="lyric-line py-1 text-center text-xs md:text-sm leading-snug break-words whitespace-normal transition-all duration-300"
+                    class="lyric-line py-1.5 text-center text-sm md:text-base leading-snug break-words whitespace-normal transition-all duration-300"
                     :class="i === activeLyricIndex ? 'text-[#07C160] font-semibold scale-105' : 'text-gray-400 dark:text-gray-500'"
                   >{{ line.text || '· · ·' }}</p>
                 </div>
@@ -169,21 +153,20 @@
       </div>
     </template>
 
-    <!-- 控制行滚出视口时的底部悬浮控制条（IntersectionObserver 驱动，宽度对齐右栏布局 token） -->
     <Transition
-      enter-active-class="transition duration-300 ease-out"
-      enter-from-class="opacity-0 translate-y-4"
+      enter-active-class="transition-all duration-300 ease-out"
+      enter-from-class="opacity-0 translate-y-6"
       enter-to-class="opacity-100 translate-y-0"
-      leave-active-class="transition duration-200 ease-in"
+      leave-active-class="transition-all duration-200 ease-in"
       leave-from-class="opacity-100 translate-y-0"
-      leave-to-class="opacity-0 translate-y-4"
+      leave-to-class="opacity-0 translate-y-6"
     >
       <div
         v-if="showDock && songs.length > 0"
         class="fixed bottom-0 left-0 right-0 z-30 flex justify-center pointer-events-none"
         :class="focusMode ? 'md:w-content-focus md:left-m-content-half-focus md:right-auto' : 'md:w-content md:left-m-content-half md:right-auto'"
       >
-        <div class="pointer-events-auto w-full mx-3 mb-3 md:mx-0 md:mb-4 rounded-2xl bg-white/95 dark:bg-neutral-800/95 backdrop-blur-md ring-1 ring-black/[0.06] dark:ring-white/10 shadow-lg shadow-black/10 px-3 py-2 flex items-center justify-center gap-2.5 md:gap-3">
+        <div class="pointer-events-auto flex items-center justify-center w-auto mx-3 mb-5 rounded-full bg-white/95 dark:bg-neutral-800/95 backdrop-blur-md ring-1 ring-black/[0.06] dark:ring-white/10 shadow-lg shadow-black/10 px-5 py-2.5 gap-4 md:w-full md:mx-0 md:mb-4 md:rounded-2xl md:px-3 md:py-2 md:gap-3">
           <button class="w-10 h-10 rounded-full flex items-center justify-center text-gray-500 dark:text-gray-400 hover:bg-black/5 dark:hover:bg-white/10 hover:text-[#07C160] active:scale-90 transition-all" :title="playMode === 'order' ? '顺序播放' : '随机播放'" @click="togglePlayMode">
             <UIcon :name="playMode === 'order' ? 'i-carbon-repeat' : 'i-carbon-shuffle'" class="w-5 h-5" :class="playMode === 'random' ? 'text-[#07C160]' : ''" />
           </button>
@@ -205,12 +188,12 @@
             class="w-10 h-10 rounded-full flex items-center justify-center transition-all"
             :class="parsedLyrics.length === 0
               ? 'text-gray-300 dark:text-gray-600 cursor-not-allowed'
-              : lyricsExpanded
+              : showLyrics
                 ? 'text-[#07C160] bg-[#07C160]/10 active:scale-90'
                 : 'text-gray-500 dark:text-gray-400 hover:text-[#07C160] hover:bg-black/5 dark:hover:bg-white/10 active:scale-90'"
             :title="parsedLyrics.length === 0 ? '暂无歌词' : '歌词'"
             :disabled="parsedLyrics.length === 0"
-            @click="parsedLyrics.length > 0 && (lyricsExpanded = !lyricsExpanded)"
+            @click="parsedLyrics.length > 0 && (showLyrics = !showLyrics)"
           >
             <span class="text-sm">词</span>
           </button>
@@ -250,7 +233,7 @@ const seekValue = ref(0)
 const isDragging = ref(false)
 const activeLyricIndex = ref(-1)
 const playMode = ref<'order' | 'random'>('order')
-const lyricsExpanded = ref(false)
+const showLyrics = ref(false)
 
 const audioRef = ref<HTMLAudioElement>()
 const lyricBoxRef = ref<HTMLElement>()
@@ -429,8 +412,9 @@ const updateActiveLyric = () => {
   activeLyricIndex.value = index
 }
 
-// 展开歌词区时当前行滚动到垂直居中（容器加 relative 保证 offsetTop 相对容器）
-watch(activeLyricIndex, async (idx) => {
+// 歌词视图当前行滚动到垂直居中（容器加 relative 保证 offsetTop 相对容器）；切到歌词视图时立即定位
+const scrollToActiveLyric = async () => {
+  const idx = activeLyricIndex.value
   if (idx < 0) return
   await nextTick()
   const box = lyricBoxRef.value
@@ -439,6 +423,14 @@ watch(activeLyricIndex, async (idx) => {
   if (el) {
     box.scrollTo({ top: el.offsetTop - box.clientHeight / 2 + el.clientHeight / 2, behavior: 'smooth' })
   }
+}
+
+watch(activeLyricIndex, (idx) => {
+  if (idx >= 0) scrollToActiveLyric()
+})
+
+watch(showLyrics, (v) => {
+  if (v) scrollToActiveLyric()
 })
 
 const onLoadedMetadata = () => {
@@ -490,15 +482,15 @@ onUnmounted(() => {
   to { transform: rotate(360deg); }
 }
 /* 均衡器三柱装饰（固定唱片下缘，不随唱片旋转）：半透明绿柱，暂停时静止降透明 */
-.eq-lg span {
-  width: 4px;
-  border-radius: 2px;
+.eq-sm span {
+  width: 3px;
+  border-radius: 1.5px;
   background: rgba(7, 193, 96, 0.8);
   animation: eq-bounce 1s ease-in-out infinite;
 }
-.eq-lg span:nth-child(2) { animation-delay: 0.2s; }
-.eq-lg span:nth-child(3) { animation-delay: 0.4s; }
-.eq-lg.eq-paused span {
+.eq-sm span:nth-child(2) { animation-delay: 0.2s; }
+.eq-sm span:nth-child(3) { animation-delay: 0.4s; }
+.eq-sm.eq-paused span {
   animation-play-state: paused;
   opacity: 0.35;
 }
