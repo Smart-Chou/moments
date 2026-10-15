@@ -150,17 +150,17 @@ const localMusicPath = ref<string>('')
 const uploadedAudioUrl = ref('')
 
 const items = [{
+  slot: 'localMusic',
+  label: '本地音乐'
+}, {
   slot: 'musicID',
   label: '在线音乐'
 }, {
   slot: 'musicAPI',
   label: 'API设置'
-}, {
-  slot: 'localMusic',
-  label: '本地音乐'
 }]
 
-watch(() => [props.id, props.server, props.type], () => {
+watch(() => [props.id, props.server, props.type, props.title, props.artist, props.lyrics], () => {
   if (props.server === 'local' && props.id) {
     localMusicPath.value = props.id
     server.value = 'local'
