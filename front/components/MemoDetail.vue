@@ -16,7 +16,7 @@
           <UIcon name="i-weui-more-filled" class="w-5 h-5 cursor-pointer text-gray-800 dark:text-gray-100"
             @click="moreToolbar = !moreToolbar" />
 
-          <div v-if="moreToolbar" class="absolute top-full right-0 mt-2 w-52 bg-white dark:bg-neutral-800 rounded-xl shadow-xl z-[160] p-2 space-y-1 border border-black/5 dark:border-white/10">
+          <div v-if="moreToolbar" class="absolute top-full right-0 mt-2 w-36 bg-white dark:bg-neutral-800 rounded-xl shadow-xl z-[160] p-2 space-y-1 border border-black/5 dark:border-white/10">
             <button v-if="global.userinfo.id === 1" class="w-full px-4 py-2.5 rounded-lg text-left text-[15px] text-gray-800 dark:text-gray-200 hover:bg-[#F0F0F0] dark:hover:bg-white/5 transition-colors flex items-center gap-2.5" @click="setPinned(item.id); moreToolbar = false">
               <UIcon :name="item.pinned ? 'i-carbon-pin-filled' : 'i-carbon-pin'" class="w-4 h-4 shrink-0" />
               {{ item.pinned ? '取消置顶' : '置顶动态' }}
