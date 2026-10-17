@@ -200,6 +200,7 @@ func migrateInitDefaults(tx *gorm.DB, log zerolog.Logger) error {
 	}
 	item.EnableGoogleRecaptcha = false
 	item.EnableComment = true
+	item.EnableMusicPlayer = true
 	item.MaxCommentLength = 300
 	item.CommentOrder = "desc"
 	item.TimeFormat = "timeAgo"

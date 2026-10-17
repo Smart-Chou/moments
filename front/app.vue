@@ -1,6 +1,7 @@
 <template>
   <NuxtLayout>
     <NuxtPage/>
+    <MusicPlayer/>
     <Toaster richColors position="bottom-center"/>
   </NuxtLayout>
 </template>

@@ -93,6 +93,7 @@ export type SysConfigVO = {
     enableGoogleRecaptcha: boolean,
     googleSiteKey: string,
     enableComment: boolean,
+    enableMusicPlayer?: boolean,
     maxCommentLength: number,
     memoMaxLength: number,
     commentOrder: 'desc' | 'asc',

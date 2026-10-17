@@ -126,6 +126,15 @@ const isGuestbook = computed(() => (pageData.value?.template || 'default') === '
 const isMusic = computed(() => (pageData.value?.template || 'default') === 'music')
 const songCount = ref(0)
 
+// 音乐页 slug 共享给全局迷你播放条（GlobalPlayer）用于跳转回音乐页
+const musicPageSlug = useState<string>('musicPageSlug', () => '')
+watch(isMusic, (val) => {
+  musicPageSlug.value = val ? (props.slug || '') : ''
+}, { immediate: true })
+onUnmounted(() => {
+  musicPageSlug.value = ''
+})
+
 // 独立页面评论区开关：通过全局状态共享给布局层中间栏（provide/inject 无法向上传递到布局）
 const pageCommentsEnabled = useState<boolean>('pageCommentsEnabled', () => false)
 watch(showComments, (val) => {
