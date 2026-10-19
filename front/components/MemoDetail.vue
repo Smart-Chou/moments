@@ -2,7 +2,7 @@
   <div v-if="item" class="min-h-screen bg-gray-100 dark:bg-neutral-900 md:bg-white md:dark:bg-neutral-900 flex flex-col">
     <div class="w-full mx-auto bg-white dark:bg-neutral-800 flex-1 flex flex-col">
       <div
-        class="sticky top-0 z-20 bg-[#F2F2F2] dark:bg-neutral-800/80 flex items-center justify-between px-4 h-12"
+        class="sticky top-0 z-20 bg-[#FAFAFA] dark:bg-neutral-800/80 border-b border-black/[0.04] dark:border-white/[0.06] flex items-center justify-between px-4 h-12"
         :class="focusMode ? 'md:top-0' : 'md:top-8'"
       >
         <div class="absolute inset-0 flex items-center justify-center pointer-events-none">

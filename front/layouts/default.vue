@@ -19,7 +19,7 @@
         <!-- 顶部标题栏：横跨三栏，仅 PC 非专注模式显示 -->
         <div
           v-show="!focusMode"
-          class="sticky top-0 z-10 h-8 bg-[#DBDBDB] dark:bg-neutral-800 backdrop-blur-md hidden md:flex items-center justify-end px-3 shrink-0"
+          class="sticky top-0 z-10 h-8 bg-[#E0E0E0] dark:bg-neutral-800 backdrop-blur-md hidden md:flex items-center justify-end px-3 shrink-0"
         >
           <div class="flex items-center">
             <button
@@ -52,7 +52,7 @@
           <!-- 左栏：图标导航 -->
           <aside
             v-show="!focusMode"
-            class="hidden md:block w-sidebar flex-shrink-0 self-start sticky top-8 h-[calc(100vh-2rem)] bg-[#DBDBDB] dark:bg-neutral-800 backdrop-blur-md z-40"
+            class="hidden md:block w-sidebar flex-shrink-0 self-start sticky top-8 h-[calc(100vh-2rem)] bg-[#E0E0E0] dark:bg-neutral-800 backdrop-blur-md z-40"
           >
             <div class="h-full flex flex-col items-center pt-2.5 pb-5">
               <!-- 站长头像：点击弹出资料卡 -->

@@ -2,7 +2,7 @@
   <div
     ref="headerRef"
     class="z-20 sticky top-0 flex items-center gap-1.5 h-12 px-4 -mx-4 -mt-4"
-    :class="[focusMode ? 'md:top-0' : 'md:top-8', stuck ? 'bg-[#F2F2F2] dark:bg-neutral-800/80' : '']"
+    :class="[focusMode ? 'md:top-0' : 'md:top-8', stuck ? 'bg-[#FAFAFA] dark:bg-neutral-800/80 border-b border-black/[0.04] dark:border-white/[0.06]' : 'border-b border-transparent']"
   >
     <button
       class="w-8 h-8 -ml-1 flex items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/10 shrink-0"

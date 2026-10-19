@@ -4,7 +4,7 @@
     class="flex items-center gap-3 px-3 py-3 cursor-pointer transition-all duration-200 select-none"
     :class="[
       active
-        ? 'bg-[#07C160]'
+        ? 'bg-[#15AC70]'
         : 'hover:bg-[#DBDBDB] dark:hover:bg-neutral-800'
     ]"
   >

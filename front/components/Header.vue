@@ -93,14 +93,14 @@
     <div
       v-if="$route.path === '/'"
       :class="[
-        y > 100 ? 'bg-[#F2F2F2] dark:bg-neutral-800/80' : 'text-[#F5F5F5]',
+        y > 100 ? 'bg-[#FAFAFA] border-black/[0.04] dark:bg-neutral-800/80 dark:border-white/[0.06]' : 'text-[#F5F5F5] border-transparent',
         focusMode
           ? 'md:right-0 md:mx-auto md:w-content-focus'
           : y > 24
             ? 'md:top-8 md:left-m-content-half md:w-content'
             : 'md:absolute md:w-content',
       ]"
-      class="flex md:justify-end justify-between items-center px-4 h-12 w-full fixed top-0 left-0 z-10">
+      class="flex md:justify-end justify-between items-center px-4 h-12 w-full fixed top-0 left-0 z-10 border-b">
       <div v-show="y > 100" class="absolute inset-0 flex items-center justify-center pointer-events-none">
         <h1>{{ props.user.nickname }}</h1>
       </div>
