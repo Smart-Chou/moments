@@ -13,8 +13,8 @@
     <!-- 统一布局容器：PC 三栏 / 专注模式 / 移动端 -->
     <div class="min-h-screen md:flex md:justify-center" :class="focusMode ? '' : 'md:pt-6'">
       <div
-        class="w-full min-h-screen bg-white dark:bg-[#111111] md:shrink-0 md:overflow-clip md:shadow-2xl dark:md:shadow-black/40"
-        :class="focusMode ? 'md:w-content-focus' : 'md:w-window md:rounded-t-md'"
+        class="w-full min-h-screen bg-white dark:bg-[#111111] md:bg-[#E0E0E0] md:dark:bg-[#1E1E1E] md:shrink-0 md:overflow-clip md:shadow-2xl dark:md:shadow-black/40"
+        :class="focusMode ? 'md:w-content-focus' : 'md:w-window md:rounded-t-lg'"
       >
         <!-- 顶部标题栏：横跨三栏，仅 PC 非专注模式显示 -->
         <div
@@ -48,7 +48,7 @@
         </div>
 
         <!-- 三栏 -->
-        <div class="flex items-start">
+        <div class="flex items-start md:items-stretch">
           <!-- 左栏：图标导航 -->
           <aside
             v-show="!focusMode"
@@ -194,7 +194,7 @@
           <!-- 中间栏：列表导航 -->
           <aside
             v-show="!focusMode"
-            class="hidden md:block w-list flex-shrink-0 self-start sticky top-8 h-[calc(100vh-2rem)] bg-[#F2F2F2] dark:bg-[#232323] relative z-30"
+            class="hidden md:block w-list flex-shrink-0 self-start sticky top-8 h-[calc(100vh-2rem)] bg-[#F2F2F2] dark:bg-[#232323] rounded-tl-lg relative z-30"
           >
             <div class="h-full flex flex-col">
               <!-- 顶部标题 -->
