@@ -5,7 +5,7 @@
     :class="[
       active
         ? 'bg-[#15AC70]'
-        : 'hover:bg-[#DBDBDB] dark:hover:bg-neutral-800'
+        : 'hover:bg-[#DBDBDB] dark:hover:bg-[#2C2C2C]'
     ]"
   >
     <UIcon

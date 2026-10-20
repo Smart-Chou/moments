@@ -1,8 +1,8 @@
 <template>
-  <div v-if="item" class="min-h-screen bg-gray-100 dark:bg-neutral-900 md:bg-white md:dark:bg-neutral-900 flex flex-col">
-    <div class="w-full mx-auto bg-white dark:bg-neutral-800 flex-1 flex flex-col">
+  <div v-if="item" class="min-h-screen bg-gray-100 dark:bg-[#111111] md:bg-white md:dark:bg-[#111111] flex flex-col">
+    <div class="w-full mx-auto bg-white dark:bg-[#1E1E1E] flex-1 flex flex-col">
       <div
-        class="sticky top-0 z-20 bg-[#FAFAFA] dark:bg-neutral-800/80 border-b border-black/[0.04] dark:border-white/[0.06] flex items-center justify-between px-4 h-12"
+        class="sticky top-0 z-20 bg-[#FAFAFA] dark:bg-[#181818] border-b border-black/[0.04] dark:border-white/[0.06] flex items-center justify-between px-4 h-12"
         :class="focusMode ? 'md:top-0' : 'md:top-8'"
       >
         <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
@@ -16,7 +16,7 @@
           <UIcon name="i-weui-more-filled" class="w-5 h-5 cursor-pointer text-gray-800 dark:text-gray-100"
             @click="moreToolbar = !moreToolbar" />
 
-          <div v-if="moreToolbar" class="absolute top-full right-0 mt-2 w-36 bg-white dark:bg-neutral-800 rounded-xl shadow-xl z-[160] p-2 space-y-1 border border-black/5 dark:border-white/10">
+          <div v-if="moreToolbar" class="absolute top-full right-0 mt-2 w-36 bg-white dark:bg-[#242424] rounded-xl shadow-xl z-[160] p-2 space-y-1 border border-black/5 dark:border-white/10">
             <button v-if="global.userinfo.id === 1" class="w-full px-4 py-2.5 rounded-lg text-left text-[15px] text-gray-800 dark:text-gray-200 hover:bg-[#F0F0F0] dark:hover:bg-white/5 transition-colors flex items-center gap-2.5" @click="setPinned(item.id); moreToolbar = false">
               <UIcon :name="item.pinned ? 'i-carbon-pin-filled' : 'i-carbon-pin'" class="w-4 h-4 shrink-0" />
               {{ item.pinned ? '取消置顶' : '置顶动态' }}
@@ -69,7 +69,7 @@
                 </UBadge>
                 <UIcon v-if="item.showType === 0" name="i-carbon-locked" />
               </div>
-              <div @click="showToolbar = !showToolbar" class="px-2 py-1 bg-[#f7f7f7] dark:bg-slate-700 hover:bg-[#dedede] cursor-pointer rounded flex items-center justify-center">
+              <div @click="showToolbar = !showToolbar" class="px-2 py-1 bg-[#f7f7f7] dark:bg-[#2E2E2E] hover:bg-[#dedede] cursor-pointer rounded flex items-center justify-center">
                 <img class="w-3 h-3" :src="moreIconSvg" />
               </div>
               <div v-if="showToolbar" ref="toolbarRef" class="absolute top-[-8px] right-[32px] bg-[#4c4c4c] rounded text-white p-2 z-20 whitespace-nowrap">
@@ -92,9 +92,9 @@
         </div>
 
         <!-- 互动与评论区（左侧图标列 + 右侧内容） -->
-        <div id="comment-section" v-if="(likeInfo?.length > 0) || item.viewCount || (sysConfig.enableComment && item.comments?.length > 0)" class="mt-3 bg-gray-50 dark:bg-neutral-700/50 rounded-lg px-3 mb-20">
+        <div id="comment-section" v-if="(likeInfo?.length > 0) || item.viewCount || (sysConfig.enableComment && item.comments?.length > 0)" class="mt-3 bg-gray-50 dark:bg-[#181818] rounded-lg px-3 mb-20">
           <!-- 点赞区：左侧心形图标 + 右侧头像墙 -->
-          <div v-if="(likeInfo?.length > 0) || item.viewCount" class="flex gap-2.5 py-3" :class="{ 'border-b border-gray-200/80 dark:border-gray-600': sysConfig.enableComment && item.comments?.length > 0 }">
+          <div v-if="(likeInfo?.length > 0) || item.viewCount" class="flex gap-2.5 py-3" :class="{ 'border-b border-gray-200/80 dark:border-white/10': sysConfig.enableComment && item.comments?.length > 0 }">
             <div class="flex-shrink-0 w-8 flex justify-center pt-1">
               <UIcon name="i-weui-like-outlined" class="w-5 h-5 text-gray-400 dark:text-gray-500" />
             </div>
@@ -103,9 +103,9 @@
                 <template v-for="like in visibleLikeInfo.slice(0, 30)" :key="like.id">
                   <img v-if="like.avatarUrl" :src="like.avatarUrl" class="w-7 h-7 rounded-sm object-cover" :title="like.name || '访客'" />
                   <div v-else-if="like.name && like.name !== String(like.id)" class="w-7 h-7 rounded-sm flex items-center justify-center text-xs font-medium text-white" :style="{ backgroundColor: getAvatarColor(like.name) }" :title="like.name">{{ like.name.charAt(0).toUpperCase() }}</div>
-                  <div v-else class="w-7 h-7 rounded-sm bg-gray-200 dark:bg-neutral-600 flex items-center justify-center" :title="like.name || '访客'"><UIcon name="i-weui-me-outlined" class="w-4 h-4 text-gray-400 dark:text-gray-500" /></div>
+                  <div v-else class="w-7 h-7 rounded-sm bg-gray-200 dark:bg-[#2E2E2E] flex items-center justify-center" :title="like.name || '访客'"><UIcon name="i-weui-me-outlined" class="w-4 h-4 text-gray-400 dark:text-gray-500" /></div>
                 </template>
-                <div v-if="likeInfo.length > 30" class="w-7 h-7 rounded-sm bg-gray-200 dark:bg-neutral-600 flex items-center justify-center text-xs text-gray-500 dark:text-gray-400">+{{ likeInfo.length - 30 }}</div>
+                <div v-if="likeInfo.length > 30" class="w-7 h-7 rounded-sm bg-gray-200 dark:bg-[#2E2E2E] flex items-center justify-center text-xs text-gray-500 dark:text-gray-400">+{{ likeInfo.length - 30 }}</div>
               </div>
               <div v-if="guestLikeNum > 0 || item.viewCount || !likeInfo?.length" class="flex items-center justify-between text-xs text-gray-500 dark:text-gray-400" :class="likeInfo?.length > 0 ? 'mt-1.5' : 'leading-7'">
                 <span v-if="guestLikeNum > 0">{{ guestLikeNum }} 人觉得很赞</span>
@@ -120,28 +120,28 @@
             <div class="flex-shrink-0 w-8 flex justify-center pt-4">
               <UIcon name="i-weui-comment-outlined" class="w-5 h-5 text-gray-400 dark:text-gray-500" />
             </div>
-            <div class="flex-1 min-w-0 divide-y divide-gray-200/80 dark:divide-gray-600">
+            <div class="flex-1 min-w-0 divide-y divide-gray-200/80 dark:divide-white/10">
               <div v-for="comment in sortedComments" :key="comment.id" class="flex gap-2.5 items-start py-3">
                 <!-- 头像即入口：点击弹出精选/编辑/删除菜单，无权限时点击无菜单 -->
                 <div class="flex-shrink-0 w-8 relative">
                   <button class="block cursor-pointer" title="更多" @click.stop="toggleCommentMenu(comment)">
                     <img v-if="comment.avatarUrl" :src="comment.avatarUrl" class="w-8 h-8 rounded object-cover" />
                     <div v-else-if="comment.username && comment.username !== '游客'" class="w-8 h-8 rounded flex items-center justify-center text-xs font-medium text-white" :style="{ backgroundColor: getAvatarColor(comment.username) }">{{ comment.username.charAt(0).toUpperCase() }}</div>
-                    <div v-else class="w-8 h-8 rounded bg-gray-200 dark:bg-neutral-600 flex items-center justify-center"><UIcon name="i-weui-me-outlined" class="w-4 h-4 text-gray-400" /></div>
+                    <div v-else class="w-8 h-8 rounded bg-gray-200 dark:bg-[#2E2E2E] flex items-center justify-center"><UIcon name="i-weui-me-outlined" class="w-4 h-4 text-gray-400" /></div>
                   </button>
                   <div
                     v-if="openCommentMenuId === comment.id && hasCommentActions(comment)"
-                    class="absolute top-full mt-1.5 left-0 w-32 py-1 bg-white dark:bg-neutral-800 rounded-lg shadow-lg border border-black/5 dark:border-white/10 z-30"
+                    class="absolute top-full mt-1.5 left-0 w-32 py-1 bg-white dark:bg-[#242424] rounded-lg shadow-lg border border-black/5 dark:border-white/10 z-30"
                   >
-                    <button v-if="canFeatureComment(comment)" @click="toggleFeature(comment); closeCommentMenu()" class="w-full flex items-center gap-2 px-3 py-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-neutral-700 transition-colors">
+                    <button v-if="canFeatureComment(comment)" @click="toggleFeature(comment); closeCommentMenu()" class="w-full flex items-center gap-2 px-3 py-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-white/5 transition-colors">
                       <UIcon :name="comment.featured ? 'i-carbon-star' : 'i-carbon-star-filled'" class="w-4 h-4" :class="comment.featured ? '' : 'text-amber-500'" />
                       <span>{{ comment.featured ? '取消精选' : '精选' }}</span>
                     </button>
-                    <button v-if="canEditComment(comment)" @click="startEdit(comment); closeCommentMenu()" class="w-full flex items-center gap-2 px-3 py-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-neutral-700 transition-colors">
+                    <button v-if="canEditComment(comment)" @click="startEdit(comment); closeCommentMenu()" class="w-full flex items-center gap-2 px-3 py-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-white/5 transition-colors">
                       <UIcon name="i-weui-pencil-outlined" class="w-4 h-4" />
                       <span>编辑</span>
                     </button>
-                    <button v-if="canDeleteComment(comment)" @click="removeComment(comment.id); closeCommentMenu()" class="w-full flex items-center gap-2 px-3 py-2 text-sm text-red-500 hover:bg-gray-50 dark:hover:bg-neutral-700 transition-colors">
+                    <button v-if="canDeleteComment(comment)" @click="removeComment(comment.id); closeCommentMenu()" class="w-full flex items-center gap-2 px-3 py-2 text-sm text-red-500 hover:bg-gray-50 dark:hover:bg-white/5 transition-colors">
                       <UIcon name="i-weui-delete-outlined" class="w-4 h-4" />
                       <span>删除</span>
                     </button>
@@ -229,7 +229,7 @@ const avatarClass = computed(() => {
 })
 
 const moreIconSvg = "data:image/svg+xml,%3csvg%20t='1709204592505'%20class='icon'%20viewBox='0%200%201024%201024'%20version='1.1'%20xmlns='http://www.w3.org/2000/svg'%20p-id='16237'%20width='16'%20height='16'%3e%3cpath%20d='M229.2%20512m-140%200a140%20140%200%201%200%20280%200%20140%20140%200%201%200-280%200Z'%20p-id='16238'%20fill='%238a8a8a'%3e%3c/path%3e%3cpath%20d='M794.8%20512m-140%200a140%20140%200%201%200%20280%200%20140%20140%200%201%200-280%200Z'%20p-id='16239'%20fill='%238a8a8a'%3e%3c/path%3e%3c/svg%3e"
-const tagBadgeClass = "px-3 py-1.5 text-xs transition-all duration-300 hover:scale-105 hover:shadow-lg cursor-pointer bg-gradient-to-r from-gray-50 to-gray-100 dark:from-gray-800/50 dark:to-gray-700/50 hover:from-gray-100 hover:to-gray-200 dark:hover:from-gray-700/70 dark:hover:to-gray-600/70 border border-gray-200/50 dark:border-gray-600/30"
+const tagBadgeClass = "px-3 py-1.5 text-xs transition-all duration-300 hover:scale-105 hover:shadow-lg cursor-pointer bg-gradient-to-r from-gray-50 to-gray-100 dark:from-white/5 dark:to-white/[0.03] hover:from-gray-100 hover:to-gray-200 dark:hover:from-white/10 dark:hover:to-white/[0.06] border border-gray-200/50 dark:border-white/10"
 
 const showToolbar = ref(false)
 const toolbarRef = ref(null)

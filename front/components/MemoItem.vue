@@ -1,7 +1,7 @@
 <template>
   <div
-    class="flex flex-row text-sm w-full hover:bg-slate-200 hover:dark:bg-neutral-700"
-    :class="{ 'bg-slate-100 dark:bg-neutral-700': props.memo.pinned }"
+    class="flex flex-row text-sm w-full hover:bg-slate-200 hover:dark:bg-[#242424]"
+    :class="{ 'bg-slate-100 dark:bg-[#242424]': props.memo.pinned }"
   >
     <div class="flex flex-col w-24 p-2 text-center">
       <template v-if="!isPinned">
@@ -36,7 +36,7 @@
               v-for="(img, index) in images.slice(0, Math.min(imageCount, 9))"
               :key="index"
               :class="getGridClass(index, imageCount)"
-              class="border border-white dark:border-neutral-800 relative"
+              class="border border-white dark:border-[#111111] relative"
             >
               <img
                 :src="img"
@@ -45,11 +45,11 @@
             </div>
           </div>
 
-          <div v-else-if="hasMediaContent" class="w-full h-full bg-gradient-to-br from-blue-100 to-purple-100 dark:from-blue-900/30 dark:to-purple-900/30 rounded flex items-center justify-center border border-gray-200 dark:border-gray-700 relative overflow-hidden">
+          <div v-else-if="hasMediaContent" class="w-full h-full bg-gradient-to-br from-blue-100 to-purple-100 dark:from-blue-900/30 dark:to-purple-900/30 rounded flex items-center justify-center border border-gray-200 dark:border-white/10 relative overflow-hidden">
             <div class="absolute inset-0 bg-gradient-to-br from-white/20 to-transparent"></div>
 
             <div class="relative z-1">
-              <div class="w-8 h-8 sm:w-10 sm:h-10 bg-white/90 dark:bg-gray-800/90 rounded-full flex items-center justify-center shadow-lg backdrop-blur-sm">
+              <div class="w-8 h-8 sm:w-10 sm:h-10 bg-white/90 dark:bg-[#2E2E2E]/90 rounded-full flex items-center justify-center shadow-lg backdrop-blur-sm">
                 <UIcon :name="getMediaIcon()" class="w-4 h-4 sm:w-5 sm:h-5 text-blue-600 dark:text-blue-400" />
               </div>
             </div>
@@ -60,7 +60,7 @@
         </div>
 
         <div class="flex-1 flex flex-col justify-between">
-          <div class="bg-neutral-100 dark:bg-neutral-800 p-2 pb-1">
+          <div class="bg-neutral-100 dark:bg-[#1E1E1E] p-2 pb-1">
             <div v-if="item.title" class="font-bold text-sm mb-0.5 dark:text-white line-clamp-1 px-1">{{ item.title }}</div>
             <div
               class="markdown-content px-1 !leading-7 line-clamp-2 sm:line-clamp-3"

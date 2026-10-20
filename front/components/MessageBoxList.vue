@@ -2,14 +2,14 @@
   <!-- 抽屉模式：填满 USlideover 面板（移动端全屏/PC 右侧滑出）；面板模式：PC 下拉卡片 -->
   <div
     :class="drawer
-      ? 'h-full flex flex-col bg-white dark:bg-gray-900 overflow-hidden'
-      : 'w-[360px] max-w-[90vw] rounded-lg bg-white dark:bg-gray-800 shadow-lg pb-2 relative border border-gray-100 dark:border-gray-700 z-[160]'"
+      ? 'h-full flex flex-col bg-white dark:bg-[#1E1E1E] overflow-hidden'
+      : 'w-[360px] max-w-[90vw] rounded-lg bg-white dark:bg-[#242424] shadow-lg pb-2 relative border border-gray-100 dark:border-white/10 z-[160]'"
   >
     <!-- 头部 -->
     <div
       :class="drawer
-        ? 'relative h-12 flex items-center px-2 shrink-0 border-b border-gray-100 dark:border-neutral-800'
-        : 'flex justify-between items-center p-3 pb-0 relative border-b border-gray-100 dark:border-gray-700'"
+        ? 'relative h-12 flex items-center px-2 shrink-0 border-b border-gray-100 dark:border-white/[0.06]'
+        : 'flex justify-between items-center p-3 pb-0 relative border-b border-gray-100 dark:border-white/10'"
     >
       <button
         v-if="drawer"
@@ -41,7 +41,7 @@
         </button>
         <div
           v-if="showMenu"
-          class="absolute top-full right-0 w-36 bg-white dark:bg-neutral-800 rounded-xl shadow-xl p-2 space-y-1 border border-black/5 dark:border-white/10 z-20"
+          class="absolute top-full right-0 w-36 bg-white dark:bg-[#2E2E2E] rounded-xl shadow-xl p-2 space-y-1 border border-black/5 dark:border-white/10 z-20"
         >
           <button
             v-if="hasUnread"
@@ -76,11 +76,11 @@
         <div v-for="message in messages" :key="message.id">
           <div v-if="!message.isRead">
             <div
-              :class="[(drawer ? 'px-4 pt-3' : 'px-3 pt-3'), 'hover:bg-gray-100 dark:hover:bg-neutral-700/80 cursor-pointer transition-colors duration-200']"
+              :class="[(drawer ? 'px-4 pt-3' : 'px-3 pt-3'), 'hover:bg-gray-100 dark:hover:bg-[#242424] cursor-pointer transition-colors duration-200']"
               @click="handleMessageClick(message)"
             >
               <div class="flex items-start">
-                <div :class="drawer ? 'flex-shrink-0 w-11 h-11 rounded bg-gray-200 dark:bg-neutral-600 flex items-center justify-center mr-3 relative' : 'flex-shrink-0 w-10 h-10 rounded bg-gray-200 dark:bg-neutral-600 flex items-center justify-center mr-3 relative'">
+                <div :class="drawer ? 'flex-shrink-0 w-11 h-11 rounded bg-gray-200 dark:bg-[#2E2E2E] flex items-center justify-center mr-3 relative' : 'flex-shrink-0 w-10 h-10 rounded bg-gray-200 dark:bg-[#2E2E2E] flex items-center justify-center mr-3 relative'">
                   <img
                     v-if="message.fromUserAvatar"
                     :src="message.fromUserAvatar"
@@ -119,7 +119,7 @@
                   class="flex-shrink-0 overflow-hidden flex items-center justify-center relative group/preview"
                   :class="[
                     drawer ? 'w-14 h-14 rounded' : 'w-10 h-10',
-                    (memoImages[message.memoId] && memoImages[message.memoId].length > 0) || hasMediaContent(message.memoId) ? 'bg-gray-100 dark:bg-neutral-700' : ''
+                    (memoImages[message.memoId] && memoImages[message.memoId].length > 0) || hasMediaContent(message.memoId) ? 'bg-gray-100 dark:bg-[#242424]' : ''
                   ]"
                 >
                   <img
@@ -141,10 +141,10 @@
                       </div>
                     </div>
                   </template>
-                  <div v-else-if="hasMediaContent(message.memoId)" class="w-full h-full bg-gradient-to-br from-blue-100 to-purple-100 dark:from-blue-900/30 dark:to-purple-900/30 rounded flex items-center justify-center border border-gray-100 dark:border-gray-700 relative overflow-hidden">
+                  <div v-else-if="hasMediaContent(message.memoId)" class="w-full h-full bg-gradient-to-br from-blue-100 to-purple-100 dark:from-blue-900/30 dark:to-purple-900/30 rounded flex items-center justify-center border border-gray-100 dark:border-white/10 relative overflow-hidden">
                     <div class="absolute inset-0 bg-gradient-to-br from-white/20 to-transparent"></div>
                     <div class="relative z-1">
-                      <div class="w-6 h-6 bg-white/90 dark:bg-gray-800/90 rounded-full flex items-center justify-center shadow-lg backdrop-blur-sm">
+                      <div class="w-6 h-6 bg-white/90 dark:bg-[#2E2E2E]/90 rounded-full flex items-center justify-center shadow-lg backdrop-blur-sm">
                         <UIcon :name="getMediaIcon(message.memoId)" class="w-3 h-3 text-blue-600 dark:text-blue-400" />
                       </div>
                     </div>
@@ -160,7 +160,7 @@
                   </button>
                 </div>
               </div>
-              <div class="border-b border-gray-100 dark:border-gray-700 mt-3" :class="drawer ? 'ml-[72px]' : 'ml-[50px]'"></div>
+              <div class="border-b border-gray-100 dark:border-white/10 mt-3" :class="drawer ? 'ml-[72px]' : 'ml-[50px]'"></div>
             </div>
           </div>
         </div>
@@ -170,20 +170,20 @@
           v-if="messages.some(msg => msg.isRead)"
           class="px-4 py-6 text-center text-xs text-gray-400 dark:text-gray-500"
         >
-          <span class="inline-block w-16 border-t border-gray-100 dark:border-gray-700 align-middle mx-2"></span>
+          <span class="inline-block w-16 border-t border-gray-100 dark:border-white/10 align-middle mx-2"></span>
           以下为已读消息
-          <span class="inline-block w-16 border-t border-gray-100 dark:border-gray-700 align-middle mx-2"></span>
+          <span class="inline-block w-16 border-t border-gray-100 dark:border-white/10 align-middle mx-2"></span>
         </div>
 
         <!-- 已读消息 -->
         <div v-for="message in messages" :key="message.id">
           <div v-if="message.isRead">
             <div
-              :class="[(drawer ? 'px-4 pt-3' : 'px-3 pt-3'), 'hover:bg-gray-100 dark:hover:bg-neutral-700/80 cursor-pointer transition-colors duration-200']"
+              :class="[(drawer ? 'px-4 pt-3' : 'px-3 pt-3'), 'hover:bg-gray-100 dark:hover:bg-[#242424] cursor-pointer transition-colors duration-200']"
               @click="handleMessageClick(message)"
             >
               <div class="flex items-start">
-                <div :class="drawer ? 'flex-shrink-0 w-11 h-11 rounded bg-gray-200 dark:bg-neutral-600 flex items-center justify-center mr-3 relative' : 'flex-shrink-0 w-10 h-10 rounded bg-gray-200 dark:bg-neutral-600 flex items-center justify-center mr-3 relative'">
+                <div :class="drawer ? 'flex-shrink-0 w-11 h-11 rounded bg-gray-200 dark:bg-[#2E2E2E] flex items-center justify-center mr-3 relative' : 'flex-shrink-0 w-10 h-10 rounded bg-gray-200 dark:bg-[#2E2E2E] flex items-center justify-center mr-3 relative'">
                   <img
                     v-if="message.fromUserAvatar"
                     :src="message.fromUserAvatar"
@@ -220,7 +220,7 @@
                   class="flex-shrink-0 overflow-hidden flex items-center justify-center relative group/preview"
                   :class="[
                     drawer ? 'w-14 h-14 rounded' : 'w-10 h-10',
-                    (memoImages[message.memoId] && memoImages[message.memoId].length > 0) || hasMediaContent(message.memoId) ? 'bg-gray-100 dark:bg-neutral-700' : ''
+                    (memoImages[message.memoId] && memoImages[message.memoId].length > 0) || hasMediaContent(message.memoId) ? 'bg-gray-100 dark:bg-[#242424]' : ''
                   ]"
                 >
                   <img
@@ -242,10 +242,10 @@
                       </div>
                     </div>
                   </template>
-                  <div v-else-if="hasMediaContent(message.memoId)" class="w-full h-full bg-gradient-to-br from-blue-100 to-purple-100 dark:from-blue-900/30 dark:to-purple-900/30 rounded flex items-center justify-center border border-gray-100 dark:border-gray-700 relative overflow-hidden">
+                  <div v-else-if="hasMediaContent(message.memoId)" class="w-full h-full bg-gradient-to-br from-blue-100 to-purple-100 dark:from-blue-900/30 dark:to-purple-900/30 rounded flex items-center justify-center border border-gray-100 dark:border-white/10 relative overflow-hidden">
                     <div class="absolute inset-0 bg-gradient-to-br from-white/20 to-transparent"></div>
                     <div class="relative z-1">
-                      <div class="w-6 h-6 bg-white/90 dark:bg-gray-800/90 rounded-full flex items-center justify-center shadow-lg backdrop-blur-sm">
+                      <div class="w-6 h-6 bg-white/90 dark:bg-[#2E2E2E]/90 rounded-full flex items-center justify-center shadow-lg backdrop-blur-sm">
                         <UIcon :name="getMediaIcon(message.memoId)" class="w-3 h-3 text-blue-600 dark:text-blue-400" />
                       </div>
                     </div>
@@ -261,7 +261,7 @@
                   </button>
                 </div>
               </div>
-              <div class="border-b border-gray-100 dark:border-gray-700 mt-3" :class="drawer ? 'ml-[72px]' : 'ml-[50px]'"></div>
+              <div class="border-b border-gray-100 dark:border-white/10 mt-3" :class="drawer ? 'ml-[72px]' : 'ml-[50px]'"></div>
             </div>
           </div>
         </div>

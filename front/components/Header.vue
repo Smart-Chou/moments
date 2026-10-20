@@ -93,7 +93,7 @@
     <div
       v-if="$route.path === '/'"
       :class="[
-        y > 100 ? 'bg-[#FAFAFA] border-black/[0.04] dark:bg-neutral-800/80 dark:border-white/[0.06]' : 'text-[#F5F5F5] border-transparent',
+        y > 100 ? 'bg-[#FAFAFA] border-black/[0.04] dark:bg-[#111111]/80 dark:border-white/[0.06]' : 'text-[#F5F5F5] border-transparent',
         focusMode
           ? 'md:right-0 md:mx-auto md:w-content-focus'
           : y > 24
@@ -130,7 +130,7 @@
         overlay: {
           base: 'fixed inset-0 bg-gray-900/50 backdrop-blur-sm',
         },
-        background: 'bg-white dark:bg-gray-900',
+        background: 'bg-white dark:bg-[#1E1E1E]',
         ring: '',
         rounded: '',
         shadow: 'shadow-xl',

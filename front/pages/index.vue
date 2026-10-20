@@ -7,7 +7,7 @@
     :class="focusMode ? '' : 'md:hidden'"
   >
     <button
-      class="flex items-center gap-3.5 pl-1.5 pr-4 py-1.5 bg-[#3B3B3B]/90 dark:bg-neutral-600/90 backdrop-blur-md rounded-md hover:bg-[#3B3B3B] dark:hover:bg-neutral-600 transition-colors"
+      class="flex items-center gap-3.5 pl-1.5 pr-4 py-1.5 bg-[#3B3B3B]/90 dark:bg-[#2E2E2E]/90 backdrop-blur-md rounded-md hover:bg-[#3B3B3B] dark:hover:bg-[#2E2E2E] transition-colors"
       @click="messageDrawerOpen = true"
     >
       <img
