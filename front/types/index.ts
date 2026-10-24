@@ -168,6 +168,7 @@ export type Friend = {
 export type FileItem = {
     url: string
     name: string
+    originalName?: string
     isUsed: boolean
     isS3: boolean
     uploader?: string

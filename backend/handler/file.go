@@ -100,6 +100,15 @@ func (f FileHandler) Upload(c echo.Context) error {
 		// 添加到结果中
 		result = append(result, "/upload/"+filename)
 
+		// 记录存储名与原始文件名的映射（相同 hash 的文件会以最后一次上传的名称为准）
+		now := time.Now()
+		f.base.db.Save(&db.UploadFile{
+			Name:         filename,
+			OriginalName: filepath.Base(file.Filename),
+			Size:         file.Size,
+			CreatedAt:    &now,
+		})
+
 		// 如果文件存在，则跳过保存操作
 		if fs_util.Exists(filePath) {
 			continue
@@ -235,12 +244,16 @@ func (f FileHandler) Clean(c echo.Context) error {
 		}
 	}
 
-	// page content
+	// page content + cover
 	var pages []db.Page
-	f.base.db.Select("content").Find(&pages)
+	f.base.db.Select("content, coverUrl").Find(&pages)
 	for _, page := range pages {
 		for _, file := range extractUploadUrls(page.Content) {
 			usedFiles = append(usedFiles, file)
+		}
+		// 页面封面也是被引用的文件，不能被清理
+		if page.CoverUrl != "" && strings.HasPrefix(page.CoverUrl, "/upload/") {
+			usedFiles = append(usedFiles, page.CoverUrl)
 		}
 	}
 
@@ -366,8 +379,6 @@ type memoFileExt struct {
 //	@Success	200			{object}	vo.FileListResp
 //	@Router		/api/file/list [post]
 func (f FileHandler) List(c echo.Context) error {
-	sysConfigVo := loadSysConfigVO(f.base.db)
-
 	context := c.(CustomContext)
 	currentUser := context.CurrentUser()
 	if currentUser == nil || currentUser.Id != 1 {
@@ -383,6 +394,94 @@ func (f FileHandler) List(c echo.Context) error {
 		return FailRespWithMsg(c, Fail, "获取上传文件列表异常")
 	}
 
+	usedFilesMap, fileRefMap := f.buildFileRefs()
+
+	// 加载原始文件名映射
+	originalNames := make(map[string]string)
+	var uploadFiles []db.UploadFile
+	f.base.db.Find(&uploadFiles)
+	for _, uf := range uploadFiles {
+		originalNames[uf.Name] = uf.OriginalName
+	}
+
+	// build file list
+	var fileList []vo.FileInfoVO
+	var totalFiles, usedFiles, unusedFiles int
+
+	for _, filename := range uploadedFiles {
+		// skip thumb files, we'll only show original files
+		if strings.HasSuffix(filename, "_thumb.jpg") || strings.HasSuffix(filename, "_thumb.jpeg") || strings.HasSuffix(filename, "_thumb.png") || strings.HasSuffix(filename, "_thumb.gif") || strings.HasSuffix(filename, "_thumb.webp") {
+			continue
+		}
+
+		fileUrl := fmt.Sprintf("/upload/%s", filename)
+		isUsed := usedFilesMap[fileUrl]
+
+		info := fileRefMap[fileUrl]
+		createdAt := info.CreatedAt
+		if createdAt == nil {
+			if stat, err := os.Stat(filepath.Join(uploadDir, filename)); err == nil {
+				t := stat.ModTime()
+				createdAt = &t
+			}
+		}
+
+		fileList = append(fileList, vo.FileInfoVO{
+			Url:          fileUrl,
+			Name:         filename,
+			OriginalName: originalNames[filename],
+			IsUsed:       isUsed,
+			IsS3:         false,
+			Uploader:     info.UserName,
+			RefType:      info.Type,
+			RefId:        info.ID,
+			RefTitle:     info.Title,
+			RefContent:   info.Content,
+			RefSlug:      info.Slug,
+			RefUrl:       info.Url,
+			CreatedAt:    createdAt,
+		})
+
+		totalFiles++
+		if isUsed {
+			usedFiles++
+		} else {
+			unusedFiles++
+		}
+	}
+
+	// 按发布时间倒序，最新的在最前面
+	slices.SortFunc(fileList, func(a, b vo.FileInfoVO) int {
+		if a.CreatedAt == nil {
+			return 1
+		}
+		if b.CreatedAt == nil {
+			return -1
+		}
+		return b.CreatedAt.Compare(*a.CreatedAt)
+	})
+
+	return SuccessResp(c, vo.FileListResp{
+		Files:       fileList,
+		TotalFiles:  totalFiles,
+		UsedFiles:   usedFiles,
+		UnusedFiles: unusedFiles,
+	})
+}
+
+// isThumbFile 判断是否为缩略图文件（列表中只展示原图）
+func isThumbFile(name string) bool {
+	for _, ext := range []string{".jpg", ".jpeg", ".png", ".gif", ".webp"} {
+		if strings.HasSuffix(name, "_thumb"+ext) {
+			return true
+		}
+	}
+	return false
+}
+
+// buildFileRefs 构建所有被数据库引用的文件集合及引用来源信息
+func (f FileHandler) buildFileRefs() (map[string]bool, map[string]fileRefInfo) {
+	sysConfigVo := loadSysConfigVO(f.base.db)
 	usedFilesMap := make(map[string]bool)
 	fileRefMap := make(map[string]fileRefInfo)
 
@@ -439,9 +538,9 @@ func (f FileHandler) List(c echo.Context) error {
 		}
 	}
 
-	// 查询自定义页面，解析内容中的上传文件
+	// 查询自定义页面，解析内容中的上传文件和封面
 	var pages []db.Page
-	f.base.db.Select("id, slug, title, content, createdAt").Find(&pages)
+	f.base.db.Select("id, slug, title, content, coverUrl, createdAt").Find(&pages)
 	for _, page := range pages {
 		info := fileRefInfo{
 			ID:        page.Id,
@@ -454,6 +553,11 @@ func (f FileHandler) List(c echo.Context) error {
 		for _, file := range extractUploadUrls(page.Content) {
 			usedFilesMap[file] = true
 			fileRefMap[file] = info
+		}
+		// 页面封面也是被引用的文件，在列表中标记为已使用
+		if page.CoverUrl != "" && strings.HasPrefix(page.CoverUrl, "/upload/") {
+			usedFilesMap[page.CoverUrl] = true
+			fileRefMap[page.CoverUrl] = info
 		}
 	}
 
@@ -519,67 +623,203 @@ func (f FileHandler) List(c echo.Context) error {
 		}
 	}
 
-	// build file list
-	var fileList []vo.FileInfoVO
-	var totalFiles, usedFiles, unusedFiles int
+	return usedFilesMap, fileRefMap
+}
 
-	for _, filename := range uploadedFiles {
-		// skip thumb files, we'll only show original files
-		if strings.HasSuffix(filename, "_thumb.jpg") || strings.HasSuffix(filename, "_thumb.jpeg") || strings.HasSuffix(filename, "_thumb.png") || strings.HasSuffix(filename, "_thumb.gif") || strings.HasSuffix(filename, "_thumb.webp") {
-			continue
+// RecycleList godoc
+//
+//	@Tags		File
+//	@Summary	回收站文件列表
+//	@Param		x-api-token	header	string	true	"登录TOKEN"
+//	@Success	200			{object}	vo.RecycleListResp
+//	@Router		/api/file/recycle/list [post]
+func (f FileHandler) RecycleList(c echo.Context) error {
+	context := c.(CustomContext)
+	currentUser := context.CurrentUser()
+	if currentUser == nil || currentUser.Id != 1 {
+		return FailRespWithMsg(c, Fail, "需要先登录")
+	}
+
+	uploadDir := f.base.cfg.UploadDir
+	removedDir := filepath.Join(uploadDir, "removed")
+
+	files := make([]vo.RecycleFileVO, 0)
+	if fs_util.Exists(removedDir) {
+		usedFilesMap, fileRefMap := f.buildFileRefs()
+		relPaths, err := fs_util.GetFileList(removedDir)
+		if err != nil {
+			f.base.log.Error().Msgf("获取回收站文件列表异常: %v", err)
+			return FailRespWithMsg(c, Fail, "获取回收站文件列表异常")
 		}
-
-		fileUrl := fmt.Sprintf("/upload/%s", filename)
-		isUsed := usedFilesMap[fileUrl]
-
-		info := fileRefMap[fileUrl]
-		createdAt := info.CreatedAt
-		if createdAt == nil {
-			if stat, err := os.Stat(filepath.Join(uploadDir, filename)); err == nil {
-				t := stat.ModTime()
-				createdAt = &t
+		for _, p := range relPaths {
+			// 缩略图随原图一起恢复/删除，列表中不单独展示
+			if isThumbFile(p) {
+				continue
 			}
-		}
-
-		fileList = append(fileList, vo.FileInfoVO{
-			Url:         fileUrl,
-			Name:        filename,
-			IsUsed:      isUsed,
-			IsS3:        false,
-			Uploader:    info.UserName,
-			RefType:     info.Type,
-			RefId:       info.ID,
-			RefTitle:    info.Title,
-			RefContent:  info.Content,
-			RefSlug:     info.Slug,
-			RefUrl:      info.Url,
-			CreatedAt:   createdAt,
-		})
-
-		totalFiles++
-		if isUsed {
-			usedFiles++
-		} else {
-			unusedFiles++
+			info, err := os.Stat(filepath.Join(removedDir, filepath.FromSlash(p)))
+			if err != nil {
+				continue
+			}
+			urlPath := fmt.Sprintf("/upload/%s", p)
+			ref := fileRefMap[urlPath]
+			modTime := info.ModTime()
+			files = append(files, vo.RecycleFileVO{
+				Path:       p,
+				Name:       path.Base(p),
+				Size:       info.Size(),
+				ModTime:    &modTime,
+				IsUsed:     usedFilesMap[urlPath],
+				RefType:    ref.Type,
+				RefId:      ref.ID,
+				RefTitle:   ref.Title,
+				RefContent: ref.Content,
+				RefSlug:    ref.Slug,
+				RefUrl:     ref.Url,
+				Uploader:   ref.UserName,
+			})
 		}
 	}
 
-	// 按发布时间倒序，最新的在最前面
-	slices.SortFunc(fileList, func(a, b vo.FileInfoVO) int {
-		if a.CreatedAt == nil {
+	// 按移入时间倒序
+	slices.SortFunc(files, func(a, b vo.RecycleFileVO) int {
+		if a.ModTime == nil {
 			return 1
 		}
-		if b.CreatedAt == nil {
+		if b.ModTime == nil {
 			return -1
 		}
-		return b.CreatedAt.Compare(*a.CreatedAt)
+		return b.ModTime.Compare(*a.ModTime)
 	})
 
-	return SuccessResp(c, vo.FileListResp{
-		Files:       fileList,
-		TotalFiles:  totalFiles,
-		UsedFiles:   usedFiles,
-		UnusedFiles: unusedFiles,
+	return SuccessResp(c, vo.RecycleListResp{Files: files, Total: len(files)})
+}
+
+// validateRecyclePath 校验回收站操作的相对路径，合法返回清理后的路径
+func validateRecyclePath(p string) string {
+	p = strings.Trim(strings.TrimPrefix(p, "/upload/"), "/")
+	if p == "" || strings.Contains(p, "..") || strings.Contains(p, "\\") {
+		return ""
+	}
+	return p
+}
+
+// RecycleRestore godoc
+//
+//	@Tags		File
+//	@Summary	从回收站恢复文件到原位置
+//	@Param		x-api-token	header	string			true	"登录TOKEN"
+//	@Param		object		body	vo.RecycleOperateReq	true	"要恢复的文件路径列表"
+//	@Success	200
+//	@Router		/api/file/recycle/restore [post]
+func (f FileHandler) RecycleRestore(c echo.Context) error {
+	context := c.(CustomContext)
+	currentUser := context.CurrentUser()
+	if currentUser == nil || currentUser.Id != 1 {
+		return FailRespWithMsg(c, Fail, "需要先登录")
+	}
+
+	var req vo.RecycleOperateReq
+	if err := c.Bind(&req); err != nil {
+		return FailResp(c, ParamError)
+	}
+	if len(req.Paths) == 0 {
+		return FailRespWithMsg(c, Fail, "未指定要恢复的文件")
+	}
+
+	uploadDir := f.base.cfg.UploadDir
+	removedDir := filepath.Join(uploadDir, "removed")
+
+	restored := 0
+	for _, rawPath := range req.Paths {
+		p := validateRecyclePath(rawPath)
+		if p == "" {
+			continue
+		}
+		srcPath := filepath.Join(removedDir, filepath.FromSlash(p))
+		dstPath := filepath.Join(uploadDir, filepath.FromSlash(p))
+		if !fs_util.Exists(srcPath) || fs_util.Exists(dstPath) {
+			continue
+		}
+		if err := os.MkdirAll(filepath.Dir(dstPath), 0755); err != nil {
+			f.base.log.Error().Msgf("恢复文件创建目录异常: %v", err)
+			continue
+		}
+		if err := os.Rename(srcPath, dstPath); err != nil {
+			f.base.log.Error().Msgf("恢复文件异常: %v", err)
+			continue
+		}
+		restored++
+
+		// 连带恢复对应的缩略图
+		ext := filepath.Ext(p)
+		thumbRel := strings.TrimSuffix(p, ext) + "_thumb" + ext
+		thumbSrc := filepath.Join(removedDir, filepath.FromSlash(thumbRel))
+		thumbDst := filepath.Join(uploadDir, filepath.FromSlash(thumbRel))
+		if fs_util.Exists(thumbSrc) {
+			_ = os.MkdirAll(filepath.Dir(thumbDst), 0755)
+			os.Rename(thumbSrc, thumbDst)
+		}
+	}
+
+	return SuccessResp(c, h{
+		"num": restored,
+	})
+}
+
+// RecycleClear godoc
+//
+//	@Tags		File
+//	@Summary	清空回收站（paths 为空时清空全部，否则只删除指定文件）
+//	@Param		x-api-token	header	string			true	"登录TOKEN"
+//	@Param		object		body	vo.RecycleOperateReq	true	"要删除的文件路径列表"
+//	@Success	200
+//	@Router		/api/file/recycle/clear [post]
+func (f FileHandler) RecycleClear(c echo.Context) error {
+	context := c.(CustomContext)
+	currentUser := context.CurrentUser()
+	if currentUser == nil || currentUser.Id != 1 {
+		return FailRespWithMsg(c, Fail, "需要先登录")
+	}
+
+	var req vo.RecycleOperateReq
+	_ = c.Bind(&req) // 清空全部时 body 可以为空
+
+	removedDir := filepath.Join(f.base.cfg.UploadDir, "removed")
+	removed := 0
+
+	if len(req.Paths) == 0 {
+		// 清空整个回收站
+		if fs_util.Exists(removedDir) {
+			if paths, err := fs_util.GetFileList(removedDir); err == nil {
+				removed = len(paths)
+			}
+		}
+		if err := os.RemoveAll(removedDir); err != nil {
+			f.base.log.Error().Msgf("清空回收站异常: %v", err)
+			return FailRespWithMsg(c, Fail, "清空回收站异常")
+		}
+		if err := os.MkdirAll(removedDir, 0755); err != nil {
+			f.base.log.Error().Msgf("重建回收站目录异常: %v", err)
+			return FailRespWithMsg(c, Fail, "清空回收站异常")
+		}
+	} else {
+		// 只删除指定文件（连同缩略图）
+		for _, rawPath := range req.Paths {
+			p := validateRecyclePath(rawPath)
+			if p == "" {
+				continue
+			}
+			if os.Remove(filepath.Join(removedDir, filepath.FromSlash(p))) == nil {
+				removed++
+			}
+			ext := filepath.Ext(p)
+			thumbRel := strings.TrimSuffix(p, ext) + "_thumb" + ext
+			os.Remove(filepath.Join(removedDir, filepath.FromSlash(thumbRel)))
+		}
+	}
+
+	return SuccessResp(c, h{
+		"num": removed,
 	})
 }
 
@@ -668,6 +908,16 @@ func (f FileHandler) S3PreSigned(c echo.Context) error {
 	if err != nil {
 		f.base.log.Error().Msgf("无法获取预签名URL, %s", err)
 		return FailRespWithMsg(c, Fail, fmt.Sprintf("无法获取预签名URL, %s", err))
+	}
+
+	// 记录 S3 object key 与原始文件名的映射
+	if req.Filename != "" {
+		now := time.Now()
+		f.base.db.Save(&db.UploadFile{
+			Name:         key,
+			OriginalName: filepath.Base(req.Filename),
+			CreatedAt:    &now,
+		})
 	}
 
 	return SuccessResp(

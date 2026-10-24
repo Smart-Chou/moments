@@ -35,7 +35,15 @@
             @click="confirmCleanUnused"
           >
             <UIcon name="i-carbon-clean" :class="['w-3.5 h-3.5', cleaning && 'animate-spin']" />
-            清理未使用文件
+            清理文件
+          </button>
+          <div class="w-px h-4 bg-gray-200 dark:bg-white/10 mx-1 shrink-0"></div>
+          <button
+            class="flex items-center gap-1 px-2.5 py-1 rounded-full text-xs text-gray-600 dark:text-gray-300 hover:bg-black/5 dark:hover:bg-white/10 transition-colors whitespace-nowrap shrink-0"
+            @click="openRecycle"
+          >
+            <UIcon name="i-carbon-trash-can" class="w-3.5 h-3.5" />
+            回收站
           </button>
         </div>
         <span class="text-xs text-gray-400 dark:text-gray-500 shrink-0">共 {{ total }} 个</span>
@@ -68,18 +76,15 @@
 
           <div class="flex-1 min-w-0">
             <div class="flex items-start justify-between gap-2">
-              <p class="text-sm text-gray-900 dark:text-white truncate" :title="file.name">{{ file.name }}</p>
-              <div class="flex items-center gap-0.5 flex-shrink-0">
-                <UTooltip text="打开文件">
-                  <UButton
-                    size="xs"
-                    color="gray"
-                    variant="ghost"
-                    icon="i-carbon-launch"
-                    :href="file.url"
-                    target="_blank"
-                  />
-                </UTooltip>
+            <p class="text-sm text-gray-900 dark:text-white truncate" :title="file.originalName || file.name">
+              {{ file.originalName || file.name.split('/').pop() }}
+            </p>
+            <div class="flex items-center gap-0.5 flex-shrink-0">
+              <UTooltip text="打开文件">
+                <a :href="file.url" target="_blank" rel="noopener" class="inline-flex">
+                  <UButton size="xs" color="gray" variant="ghost" icon="i-carbon-launch" />
+                </a>
+              </UTooltip>
                 <UTooltip text="删除文件">
                   <UButton
                     size="xs"
@@ -197,9 +202,7 @@
       @confirm="doCleanUnused"
     >
       <template #message>
-        确定要清理所有未使用的文件吗？文件将移动到
-        <code class="bg-gray-100 dark:bg-white/5 px-1.5 py-0.5 rounded text-xs">{uploadDir}/removed</code>
-        目录下。
+        确定清理吗？可在回收站中恢复。
       </template>
     </Confirm>
 
@@ -209,10 +212,94 @@
       :loading="deleting"
       @confirm="doDeleteFile"
     >
-      <template #message>确定要删除这个文件吗？文件将移入 removed 目录，可手动删除以释放空间。</template>
+      <template #message>确定要删除这个文件吗？文件将移入回收站，可在回收站中恢复或彻底删除。</template>
       <p v-if="deleteTarget?.isUsed" class="mt-2 text-xs text-red-500 dark:text-red-400">
         警告：删除可能导致相关动态显示异常！
       </p>
+    </Confirm>
+
+    <UModal v-model="showRecycleModal" :ui="{ card: 'w-auto max-w-sm sm:max-w-sm' }">
+      <div class="h-[40vh] min-h-[280px] max-h-[60vh] flex flex-col bg-white dark:bg-[#2A2A2A] rounded-xl overflow-hidden">
+        <div class="px-4 py-3 border-b border-black/5 dark:border-white/10 flex items-center justify-between shrink-0">
+          <div class="flex items-center gap-2">
+            <span class="text-sm font-medium text-gray-900 dark:text-white">回收站</span>
+            <span class="text-xs text-gray-400 dark:text-gray-500">共 {{ recycleFiles.length }} 个</span>
+          </div>
+          <div class="flex items-center gap-1">
+            <UButton
+              size="xs"
+              color="red"
+              variant="ghost"
+              icon="i-carbon-trash-can"
+              :disabled="recycleFiles.length === 0"
+              @click="showClearRecycleModal = true"
+            >
+              清空
+            </UButton>
+            <UButton size="xs" color="gray" variant="ghost" icon="i-carbon-close" @click="showRecycleModal = false" />
+          </div>
+        </div>
+
+        <div class="flex-1 overflow-y-auto divide-y divide-black/5 dark:divide-white/10">
+          <div v-if="recycleLoading" class="p-4 space-y-3">
+            <USkeleton v-for="i in 3" :key="i" class="h-12 w-full" />
+          </div>
+          <div v-else-if="recycleFiles.length === 0" class="py-14 text-center">
+            <UIcon name="i-carbon-checkmark-outline" class="w-10 h-10 mx-auto text-gray-300 dark:text-gray-600" />
+            <p class="text-sm text-gray-500 dark:text-gray-400 mt-2">回收站是空的</p>
+          </div>
+          <div v-else>
+            <div
+              v-for="file in recycleFiles"
+              :key="file.path"
+              class="flex items-center gap-3 px-4 py-2.5 hover:bg-[#F0F0F0] dark:hover:bg-white/5 transition-colors"
+            >
+              <div class="w-9 h-9 rounded-lg bg-gray-100 dark:bg-white/5 flex items-center justify-center shrink-0">
+                <UIcon :name="getFileIcon(file.name)" class="w-4 h-4 text-gray-400" />
+              </div>
+              <div class="flex-1 min-w-0">
+                <p class="text-sm text-gray-900 dark:text-white truncate" :title="file.path">{{ file.name }}</p>
+                <div class="flex items-center gap-2 flex-wrap mt-0.5 text-xs text-gray-400 dark:text-gray-500">
+                  <span
+                    v-if="file.isUsed"
+                    class="text-[10px] px-1.5 py-0.5 rounded-full bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400"
+                  >
+                    仍被引用
+                  </span>
+                  <span>{{ file.modTime ? $dayjs(file.modTime).format('YYYY-MM-DD HH:mm') : '-' }}</span>
+                  <span>{{ formatSize(file.size) }}</span>
+                </div>
+              </div>
+              <UButton
+                size="xs"
+                variant="soft"
+                icon="i-carbon-undo"
+                :loading="restoringPath === file.path"
+                :disabled="restoringPath !== ''"
+                @click="doRestore(file)"
+              >
+                恢复
+              </UButton>
+            </div>
+          </div>
+        </div>
+
+        <div class="px-4 py-2.5 border-t border-black/5 dark:border-white/10 text-xs text-gray-400 dark:text-gray-500 shrink-0">
+          恢复的文件会回到原来的位置；清空回收站后文件将永久删除，无法恢复。
+        </div>
+      </div>
+    </UModal>
+
+    <Confirm
+      v-model="showClearRecycleModal"
+      title="清空回收站"
+      confirm-text="清空"
+      :loading="clearing"
+      @confirm="doClearRecycle"
+    >
+      <template #message>
+        确定要清空回收站吗？其中 {{ recycleFiles.length }} 个文件将被永久删除，无法恢复！
+      </template>
     </Confirm>
   </div>
 </template>
@@ -237,8 +324,27 @@ const state = reactive({
 const showPreviewModal = ref(false)
 const showCleanModal = ref(false)
 const showDeleteModal = ref(false)
+const showRecycleModal = ref(false)
+const showClearRecycleModal = ref(false)
 const previewTarget = ref<FileItem | null>(null)
 const deleteTarget = ref<FileItem | null>(null)
+
+interface RecycleItem {
+  path: string
+  name: string
+  size: number
+  modTime?: string
+  isUsed: boolean
+  refType?: string
+  refId?: number
+  refTitle?: string
+  refSlug?: string
+}
+
+const recycleLoading = ref(false)
+const clearing = ref(false)
+const restoringPath = ref('')
+const recycleFiles = ref<RecycleItem[]>([])
 
 const allFiles = ref<FileItem[]>([])
 const loadingMore = ref(false)
@@ -270,7 +376,10 @@ const filteredFiles = computed(() => {
 
   if (state.keyword) {
     const search = state.keyword.toLowerCase();
-    result = result.filter(f => f.name.toLowerCase().includes(search));
+    result = result.filter(f =>
+      f.name.toLowerCase().includes(search) ||
+      (f.originalName || '').toLowerCase().includes(search)
+    );
   }
 
   if (state.type === 'image') {
@@ -433,6 +542,69 @@ const loadFileStats = async () => {
   } finally {
     loading.value = false;
   }
+};
+
+const loadRecycle = async () => {
+  recycleLoading.value = true
+  try {
+    const res = await useMyFetch<{
+      files: RecycleItem[];
+      total: number;
+    }>('/file/recycle/list', null, 'POST');
+    recycleFiles.value = res?.files || [];
+  } catch (err) {
+    toast.error('获取回收站列表失败');
+  } finally {
+    recycleLoading.value = false;
+  }
+};
+
+const openRecycle = () => {
+  showRecycleModal.value = true;
+  loadRecycle();
+};
+
+const doRestore = async (file: RecycleItem) => {
+  restoringPath.value = file.path;
+  try {
+    const res = await useMyFetch<{ num: number }>('/file/recycle/restore', {
+      paths: [file.path],
+    }, 'POST');
+    toast.success(`文件已恢复到原位置`);
+    recycleFiles.value = recycleFiles.value.filter(f => f.path !== file.path);
+    await loadFileStats();
+  } catch (err) {
+    toast.error('恢复失败，请重试');
+  } finally {
+    restoringPath.value = '';
+  }
+};
+
+const doClearRecycle = async () => {
+  clearing.value = true;
+  try {
+    await useMyFetch('/file/recycle/clear', null, 'POST');
+    toast.success('回收站已清空');
+    showClearRecycleModal.value = false;
+    recycleFiles.value = [];
+    await loadFileStats();
+  } catch (err) {
+    toast.error('清空失败，请重试');
+  } finally {
+    clearing.value = false;
+  }
+};
+
+const formatSize = (size: number) => {
+  if (!size) return '0 B';
+  const units = ['B', 'KB', 'MB', 'GB'];
+  let i = 0;
+  let v = size;
+  while (v >= 1024 && i < units.length - 1) {
+    v /= 1024;
+    i++;
+  }
+  return `${v.toFixed(v >= 100 || i === 0 ? 0 : 1)} ${units[i]}`;
 };
 
 const loadMore = async () => {

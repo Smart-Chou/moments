@@ -95,6 +95,9 @@ func setupRouter(injector do.Injector) {
 	fileGroup.POST("/s3PreSigned", fileHandler.S3PreSigned)
 	fileGroup.POST("/list", fileHandler.List)
 	fileGroup.POST("/delete", fileHandler.Delete)
+	fileGroup.POST("/recycle/list", fileHandler.RecycleList)
+	fileGroup.POST("/recycle/restore", fileHandler.RecycleRestore)
+	fileGroup.POST("/recycle/clear", fileHandler.RecycleClear)
 
 	uploadGroup := e.Group("/upload")
 	uploadGroup.Use(middleware.StaticWithConfig(middleware.StaticConfig{
