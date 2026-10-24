@@ -58,7 +58,15 @@ func (m MemoHandler) handleImgConfigs(sysConfigVO *vo.FullSysConfigVO, memo *db.
 		}
 
 		if strings.HasPrefix(img, "/upload/") {
-			thumb_filename := img + "_thumb"
+			// 缩略图命名规则：<去后缀>_thumb<后缀>，如 a.jpg -> a_thumb.jpg；
+			// 无后缀的历史文件保持旧规则 <原名>_thumb
+			ext := path.Ext(img)
+			thumb_filename := img
+			if ext != "" {
+				thumb_filename = strings.TrimSuffix(img, ext) + "_thumb" + ext
+			} else {
+				thumb_filename = img + "_thumb"
+			}
 			thumb_filepath := path.Join(m.base.cfg.UploadDir, path.Base(thumb_filename))
 			if fs_util.Exists(thumb_filepath) {
 				imgConfig.ThumbUrl = &thumb_filename

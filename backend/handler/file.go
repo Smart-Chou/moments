@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"mime"
 	"os"
 	"path"
 	"path/filepath"
@@ -584,6 +585,7 @@ func (f FileHandler) List(c echo.Context) error {
 
 type PreSignedReq struct {
 	ContentType string `json:"contentType,omitempty"` //图片mime类型
+	Filename    string `json:"filename,omitempty"`    //原始文件名，用于保留扩展名
 }
 
 type s3PresignedResp struct {
@@ -635,10 +637,21 @@ func (f FileHandler) S3PreSigned(c echo.Context) error {
 	client := s3.NewFromConfig(cfg)
 	presignedClient := s3.NewPresignClient(client)
 
+	// 保留原始扩展名：优先取原始文件名的后缀，取不到时根据 ContentType 推断
+	ext := strings.ToLower(filepath.Ext(req.Filename))
+	if matched, _ := regexp.MatchString(`^\.[a-z0-9]{1,10}$`, ext); !matched {
+		if exts, err := mime.ExtensionsByType(req.ContentType); err == nil && len(exts) > 0 {
+			ext = exts[0]
+		} else {
+			ext = ""
+		}
+	}
+
 	key := fmt.Sprintf(
-		"moments/%s/%s",
+		"moments/%s/%s%s",
 		time.Now().Format("2006/01/02"),
 		strings.ReplaceAll(uuid.NewString(), "-", ""),
+		ext,
 	)
 	presignedResult, err := presignedClient.PresignPutObject(
 		c.Request().Context(),

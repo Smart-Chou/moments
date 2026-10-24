@@ -116,6 +116,7 @@ const upload2S3 = async (
         imageUrl: string
       }>("/file/s3PreSigned", {
         contentType: files[i].type,
+        filename: files[i].name,
       })
 
       if (!res || !res.preSignedUrl) {
