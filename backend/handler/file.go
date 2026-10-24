@@ -304,7 +304,13 @@ func (f FileHandler) Clean(c echo.Context) error {
 		}
 
 		filename := strings.TrimPrefix(filePath, "/upload/")
-		os.Rename(filepath.Join(uploadDir, filename), filepath.Join(removedDir, filename))
+		dstPath := filepath.Join(removedDir, filename)
+		// 文件可能位于子目录中（如 2024/05/11/xxx.jpg），先创建 removed 下对应的目录
+		if err := os.MkdirAll(filepath.Dir(dstPath), 0755); err != nil {
+			f.base.log.Error().Msgf("创建目录异常: %v", err)
+			continue
+		}
+		os.Rename(filepath.Join(uploadDir, filename), dstPath)
 	}
 
 	return SuccessResp(c, h{
@@ -704,6 +710,12 @@ func (f FileHandler) Delete(c echo.Context) error {
 		return FailRespWithMsg(c, Fail, "文件不存在")
 	}
 
+	// 文件可能位于子目录中（如 2024/05/11/xxx.jpg），先创建 removed 下对应的目录
+	if err := os.MkdirAll(filepath.Dir(dstPath), 0755); err != nil {
+		f.base.log.Error().Msgf("创建目录异常: %v", err)
+		return FailRespWithMsg(c, Fail, "创建目录异常")
+	}
+
 	// 移动文件
 	if err := os.Rename(srcPath, dstPath); err != nil {
 		f.base.log.Error().Msgf("移动文件异常: %v", err)
@@ -718,6 +730,7 @@ func (f FileHandler) Delete(c echo.Context) error {
 	thumbDstPath := filepath.Join(removedDir, thumbFilename)
 
 	if fs_util.Exists(thumbSrcPath) {
+		_ = os.MkdirAll(filepath.Dir(thumbDstPath), 0755)
 		os.Rename(thumbSrcPath, thumbDstPath)
 	}
 

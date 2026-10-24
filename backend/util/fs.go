@@ -4,7 +4,9 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"io"
+	"io/fs"
 	"os"
+	"path/filepath"
 )
 
 func Exists(path string) bool {
@@ -33,18 +35,30 @@ func Sha256Bytes(data []byte) string {
 func GetFileList(dir string) ([]string, error) {
 	var fileList []string
 
-	// 读取目录内容
-	entries, err := os.ReadDir(dir)
+	// 递归遍历目录，返回相对 dir 的文件路径（统一使用 / 分隔）。
+	// 跳过 removed（待清理文件）、gravatar（头像缓存）等系统子目录
+	err := filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if d.IsDir() {
+			if path != dir {
+				switch d.Name() {
+				case "removed", "gravatar":
+					return filepath.SkipDir
+				}
+			}
+			return nil
+		}
+		rel, err := filepath.Rel(dir, path)
+		if err != nil {
+			return err
+		}
+		fileList = append(fileList, filepath.ToSlash(rel))
+		return nil
+	})
 	if err != nil {
 		return nil, err
-	}
-
-	// 遍历目录项
-	for _, entry := range entries {
-		// 排除文件夹，只保留文件
-		if !entry.IsDir() {
-			fileList = append(fileList, entry.Name())
-		}
 	}
 
 	return fileList, nil
