@@ -230,16 +230,34 @@
             <span class="text-sm font-medium text-gray-900 dark:text-white">回收站</span>
             <span class="text-xs text-gray-400 dark:text-gray-500 pt-1">共 {{ recycleFiles.length }} 个</span>
           </div>
-          <UButton
-            size="xs"
-            color="red"
-            variant="ghost"
-            icon="i-carbon-trash-can"
-            :disabled="recycleFiles.length === 0"
-            @click="showClearRecycleModal = true"
-          >
-            清空
-          </UButton>
+          <div ref="recycleMenuRef" class="relative flex items-center">
+            <UIcon
+              name="i-weui-more-filled"
+              class="w-5 h-5 text-gray-500 dark:text-gray-400 cursor-pointer hover:text-gray-700 dark:hover:text-gray-200"
+              @click="recycleMenuOpen = !recycleMenuOpen"
+            />
+            <div
+              v-if="recycleMenuOpen"
+              class="absolute top-full right-0 mt-2 w-36 bg-white dark:bg-[#242424] rounded-xl shadow-xl z-[160] p-2 space-y-1 border border-black/5 dark:border-white/10"
+            >
+              <button
+                class="w-full px-4 py-2.5 rounded-lg text-left text-[15px] text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-[#2C2C2C] flex items-center gap-2.5 disabled:opacity-50 disabled:cursor-not-allowed"
+                :disabled="recycleFiles.length === 0 || restoringAll"
+                @click="recycleMenuOpen = false; doRestoreAll()"
+              >
+                <UIcon name="i-carbon-undo" class="w-5 h-5" />
+                <span>{{ restoringAll ? '恢复中…' : '全部恢复' }}</span>
+              </button>
+              <button
+                class="w-full px-4 py-2.5 rounded-lg text-left text-[15px] text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 flex items-center gap-2.5 disabled:opacity-50 disabled:cursor-not-allowed"
+                :disabled="recycleFiles.length === 0"
+                @click="recycleMenuOpen = false; showClearRecycleModal = true"
+              >
+                <UIcon name="i-carbon-trash-can" class="w-5 h-5" />
+                <span>清空</span>
+              </button>
+            </div>
+          </div>
         </div>
 
         <div class="flex-1 min-h-0 overflow-y-auto divide-y divide-black/5 dark:divide-white/10">
@@ -359,7 +377,11 @@ interface RecycleItem {
 const recycleLoading = ref(false)
 const clearing = ref(false)
 const restoringPath = ref('')
+const restoringAll = ref(false)
 const recycleFiles = ref<RecycleItem[]>([])
+const recycleMenuOpen = ref(false)
+const recycleMenuRef = ref<HTMLElement | null>(null)
+onClickOutside(recycleMenuRef, () => { recycleMenuOpen.value = false })
 
 const allFiles = ref<FileItem[]>([])
 const loadingMore = ref(false)
@@ -592,6 +614,23 @@ const doRestore = async (file: RecycleItem) => {
     toast.error('恢复失败，请重试');
   } finally {
     restoringPath.value = '';
+  }
+};
+
+const doRestoreAll = async () => {
+  restoringAll.value = true;
+  try {
+    const paths = recycleFiles.value.map(f => f.path);
+    const res = await useMyFetch<{ num: number }>('/file/recycle/restore', {
+      paths,
+    }, 'POST');
+    toast.success(`已恢复 ${res?.num || 0} 个文件`);
+    recycleFiles.value = [];
+    await loadFileStats();
+  } catch (err) {
+    toast.error('恢复失败，请重试');
+  } finally {
+    restoringAll.value = false;
   }
 };
 

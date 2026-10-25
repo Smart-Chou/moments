@@ -397,21 +397,12 @@ func isThumbFile(name string) bool {
 }
 
 // buildFileRefs 构建所有被数据库引用的文件集合及引用来源信息。
-// 启用 S3 时，指向 S3 域名的引用同样视为受管理的文件；
-// 同时返回按“去掉扩展名的文件名”索引的集合，用于本地文件与 S3 引用的兜底关联
+// 引用一律收集、不做路径前缀过滤：数据库里的地址可能是 /upload/ 本地路径，
+// 也可能是指向 S3 等外部存储的完整 URL（且扩展名可能与本地文件不一致），
+// 前缀过滤在任何配置差异下都可能漏收集导致误清理。
+// 同时返回按“去掉扩展名的文件名”索引的集合，用于本地文件与外部引用的兜底关联
 func (f FileHandler) buildFileRefs() (map[string]bool, map[string]fileRefInfo, map[string]bool) {
 	sysConfigVo := loadSysConfigVO(f.base.db)
-
-	// 只要配置了 S3 域名，数据库中指向该域名的引用就视为受管理的文件
-	// （不依赖 S3 开关状态，避免开关切换后兜底关联失效）
-	s3UrlPrefix := ""
-	if domain := strings.TrimSpace(sysConfigVo.S3.Domain); domain != "" {
-		s3UrlPrefix = strings.TrimSuffix(domain, "/") + "/"
-	}
-	isManagedRef := func(u string) bool {
-		return strings.HasPrefix(u, "/upload/") ||
-			(s3UrlPrefix != "" && strings.HasPrefix(u, s3UrlPrefix))
-	}
 
 	usedFilesMap := make(map[string]bool)
 	fileRefMap := make(map[string]fileRefInfo)
@@ -441,7 +432,7 @@ func (f FileHandler) buildFileRefs() (map[string]bool, map[string]fileRefInfo, m
 		// 图片
 		if memo.Imgs != "" {
 			for _, file := range strings.Split(memo.Imgs, ",") {
-				if isManagedRef(file) {
+				if file != "" {
 					usedFilesMap[file] = true
 					fileRefMap[file] = info
 
@@ -459,11 +450,11 @@ func (f FileHandler) buildFileRefs() (map[string]bool, map[string]fileRefInfo, m
 		if memo.Ext != "" && memo.Ext != "{}" {
 			_ = json.Unmarshal([]byte(memo.Ext), &ext)
 		}
-		if ext.Video.Value != "" && isManagedRef(ext.Video.Value) {
+		if ext.Video.Value != "" {
 			usedFilesMap[ext.Video.Value] = true
 			fileRefMap[ext.Video.Value] = info
 		}
-		if ext.Music.Id != "" && isManagedRef(ext.Music.Id) {
+		if ext.Music.Id != "" {
 			usedFilesMap[ext.Music.Id] = true
 			fileRefMap[ext.Music.Id] = info
 		}
@@ -486,7 +477,7 @@ func (f FileHandler) buildFileRefs() (map[string]bool, map[string]fileRefInfo, m
 			fileRefMap[file] = info
 		}
 		// 页面封面也是被引用的文件，在列表中标记为已使用
-		if page.CoverUrl != "" && isManagedRef(page.CoverUrl) {
+		if page.CoverUrl != "" {
 			usedFilesMap[page.CoverUrl] = true
 			fileRefMap[page.CoverUrl] = info
 		}
@@ -497,7 +488,7 @@ func (f FileHandler) buildFileRefs() (map[string]bool, map[string]fileRefInfo, m
 	f.base.db.Select("id, name, url, coverUrl, createdAt").Where("coverUrl is not null and coverUrl != ''").Find(&projects)
 	for _, project := range projects {
 		file := project.CoverUrl
-		if isManagedRef(file) {
+		if file != "" {
 			usedFilesMap[file] = true
 			fileRefMap[file] = fileRefInfo{
 				ID:        project.Id,
@@ -510,7 +501,7 @@ func (f FileHandler) buildFileRefs() (map[string]bool, map[string]fileRefInfo, m
 	}
 
 	// sys config favicon
-	if isManagedRef(sysConfigVo.Favicon) {
+	if sysConfigVo.Favicon != "" {
 		usedFilesMap[sysConfigVo.Favicon] = true
 	}
 
@@ -518,7 +509,7 @@ func (f FileHandler) buildFileRefs() (map[string]bool, map[string]fileRefInfo, m
 	userAvatarFiles := make([]string, 0)
 	f.base.db.Model(&db.User{}).Where("avatarUrl is not null and avatarUrl != ''").Pluck("avatarUrl", &userAvatarFiles)
 	for _, file := range userAvatarFiles {
-		if isManagedRef(file) {
+		if file != "" {
 			usedFilesMap[file] = true
 		}
 	}
@@ -527,7 +518,7 @@ func (f FileHandler) buildFileRefs() (map[string]bool, map[string]fileRefInfo, m
 	userCoverFiles := make([]string, 0)
 	f.base.db.Model(&db.User{}).Where("coverUrl is not null and coverUrl != ''").Pluck("coverUrl", &userCoverFiles)
 	for _, file := range userCoverFiles {
-		if isManagedRef(file) {
+		if file != "" {
 			usedFilesMap[file] = true
 		}
 	}
@@ -537,7 +528,7 @@ func (f FileHandler) buildFileRefs() (map[string]bool, map[string]fileRefInfo, m
 	f.base.db.Select("id, name, url, icon, createdAt").Where("icon is not null and icon != ''").Find(&friends)
 	for _, friend := range friends {
 		file := friend.Icon
-		if isManagedRef(file) {
+		if file != "" {
 			usedFilesMap[file] = true
 			fileRefMap[file] = fileRefInfo{
 				ID:        friend.Id,
