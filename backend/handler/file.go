@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -171,8 +172,6 @@ func (f FileHandler) Exist(c echo.Context) error {
 //	@Success	200
 //	@Router		/api/file/clean [post]
 func (f FileHandler) Clean(c echo.Context) error {
-	sysConfigVo := loadSysConfigVO(f.base.db)
-
 	context := c.(CustomContext)
 	currentUser := context.CurrentUser()
 	if currentUser == nil || currentUser.Id != 1 {
@@ -205,110 +204,26 @@ func (f FileHandler) Clean(c echo.Context) error {
 		})
 	}
 
-	// used files
-	usedFiles := make([]string, 0)
+	// 数据库中引用的文件（含缩略图；启用 S3 时也包含指向 S3 的引用）
+	usedFilesMap, _, _ := f.buildFileRefs()
 
-	// memo imgs
-	memoImgFiles := make([]string, 0)
-	f.base.db.Model(&db.Memo{}).Where("imgs is not null and imgs != ''").Pluck("imgs", &memoImgFiles)
-	for _, file := range memoImgFiles {
-		files := strings.Split(file, ",")
-		for _, file := range files {
-			if strings.HasPrefix(file, "/upload/") {
-				usedFiles = append(usedFiles, file)
-
-				// add thumb filename to used files
-				ext := filepath.Ext(file)
-				filenameWithoutExt := strings.TrimSuffix(file, ext)
-				thumbFilename := fmt.Sprintf("%s_thumb%s", filenameWithoutExt, ext)
-				usedFiles = append(usedFiles, thumbFilename)
-			}
-		}
-	}
-
-	// memo video
-	memoVideoFiles := make([]string, 0)
-	f.base.db.Model(&db.Memo{}).Where("ext->>'video.value' is not null and ext->>'video.value' != ''").Pluck("ext->>'video.value'", &memoVideoFiles)
-	for _, file := range memoVideoFiles {
-		if strings.HasPrefix(file, "/upload/") {
-			usedFiles = append(usedFiles, file)
-		}
-	}
-
-	// memo local music
-	memoMusicFiles := make([]string, 0)
-	f.base.db.Model(&db.Memo{}).Where("ext->>'music.id' is not null and ext->>'music.id' != ''").Pluck("ext->>'music.id'", &memoMusicFiles)
-	for _, file := range memoMusicFiles {
-		if strings.HasPrefix(file, "/upload/") {
-			usedFiles = append(usedFiles, file)
-		}
-	}
-
-	// page content + cover
-	var pages []db.Page
-	f.base.db.Select("content, coverUrl").Find(&pages)
-	for _, page := range pages {
-		for _, file := range extractUploadUrls(page.Content) {
-			usedFiles = append(usedFiles, file)
-		}
-		// 页面封面也是被引用的文件，不能被清理
-		if page.CoverUrl != "" && strings.HasPrefix(page.CoverUrl, "/upload/") {
-			usedFiles = append(usedFiles, page.CoverUrl)
-		}
-	}
-
-	// project cover url
-	projectCoverFiles := make([]string, 0)
-	f.base.db.Model(&db.Project{}).Where("coverUrl is not null and coverUrl != ''").Pluck("coverUrl", &projectCoverFiles)
-	for _, file := range projectCoverFiles {
-		if strings.HasPrefix(file, "/upload/") {
-			usedFiles = append(usedFiles, file)
-		}
-	}
-
-	// sys config favicon
-	if sysConfigVo.Favicon != "" && strings.HasPrefix(sysConfigVo.Favicon, "/upload/") {
-		usedFiles = append(usedFiles, sysConfigVo.Favicon)
-	}
-
-	// user avatar url
-	userAvatarFiles := make([]string, 0)
-	f.base.db.Model(&db.User{}).Where("avatarUrl is not null and avatarUrl != ''").Pluck("avatarUrl", &userAvatarFiles)
-	for _, file := range userAvatarFiles {
-		if strings.HasPrefix(file, "/upload/") {
-			usedFiles = append(usedFiles, file)
-		}
-	}
-
-	// user cover url
-	userCoverFiles := make([]string, 0)
-	f.base.db.Model(&db.User{}).Where("coverUrl is not null and coverUrl != ''").Pluck("coverUrl", &userCoverFiles)
-	for _, file := range userCoverFiles {
-		if strings.HasPrefix(file, "/upload/") {
-			usedFiles = append(usedFiles, file)
-		}
-	}
-
-	// friend icon url
-	friendIconFiles := make([]string, 0)
-	f.base.db.Model(&db.Friend{}).Where("icon is not null and icon != ''").Pluck("icon", &friendIconFiles)
-	for _, file := range friendIconFiles {
-		if strings.HasPrefix(file, "/upload/") {
-			usedFiles = append(usedFiles, file)
-
-			// 友链图标上传时也会生成缩略图，一并标记为已使用
-			ext := filepath.Ext(file)
-			filenameWithoutExt := strings.TrimSuffix(file, ext)
-			usedFiles = append(usedFiles, fmt.Sprintf("%s_thumb%s", filenameWithoutExt, ext))
-		}
+	// 数据库引用可能与本地路径不同（如指向 S3 且扩展名不一致），
+	// 按去掉扩展名后的文件名兜底匹配，避免误清理本地留档
+	usedBaseNoExt := make(map[string]bool)
+	for url := range usedFilesMap {
+		usedBaseNoExt[strings.TrimSuffix(path.Base(url), filepath.Ext(url))] = true
 	}
 
 	// unused files
 	unusedFiles := make([]string, 0)
 	for _, file := range uploadedFiles {
-		if !slices.Contains(usedFiles, file) {
-			unusedFiles = append(unusedFiles, file)
+		if usedFilesMap[file] {
+			continue
 		}
+		if usedBaseNoExt[strings.TrimSuffix(path.Base(file), filepath.Ext(file))] {
+			continue
+		}
+		unusedFiles = append(unusedFiles, file)
 	}
 
 	// move unused files to removed dir
@@ -394,7 +309,7 @@ func (f FileHandler) List(c echo.Context) error {
 		return FailRespWithMsg(c, Fail, "获取上传文件列表异常")
 	}
 
-	usedFilesMap, fileRefMap := f.buildFileRefs()
+	usedFilesMap, fileRefMap, usedBaseNoExt := f.buildFileRefs()
 
 	// 加载原始文件名映射
 	originalNames := make(map[string]string)
@@ -410,12 +325,14 @@ func (f FileHandler) List(c echo.Context) error {
 
 	for _, filename := range uploadedFiles {
 		// skip thumb files, we'll only show original files
-		if strings.HasSuffix(filename, "_thumb.jpg") || strings.HasSuffix(filename, "_thumb.jpeg") || strings.HasSuffix(filename, "_thumb.png") || strings.HasSuffix(filename, "_thumb.gif") || strings.HasSuffix(filename, "_thumb.webp") {
+		if isThumbFile(filename) {
 			continue
 		}
 
 		fileUrl := fmt.Sprintf("/upload/%s", filename)
-		isUsed := usedFilesMap[fileUrl]
+		// 数据库引用可能指向 S3 且扩展名与本地不一致，按去后缀的文件名兜底关联
+		isUsed := usedFilesMap[fileUrl] ||
+			usedBaseNoExt[strings.TrimSuffix(path.Base(filename), filepath.Ext(filename))]
 
 		info := fileRefMap[fileUrl]
 		createdAt := info.CreatedAt
@@ -479,9 +396,23 @@ func isThumbFile(name string) bool {
 	return false
 }
 
-// buildFileRefs 构建所有被数据库引用的文件集合及引用来源信息
-func (f FileHandler) buildFileRefs() (map[string]bool, map[string]fileRefInfo) {
+// buildFileRefs 构建所有被数据库引用的文件集合及引用来源信息。
+// 启用 S3 时，指向 S3 域名的引用同样视为受管理的文件；
+// 同时返回按“去掉扩展名的文件名”索引的集合，用于本地文件与 S3 引用的兜底关联
+func (f FileHandler) buildFileRefs() (map[string]bool, map[string]fileRefInfo, map[string]bool) {
 	sysConfigVo := loadSysConfigVO(f.base.db)
+
+	// 只要配置了 S3 域名，数据库中指向该域名的引用就视为受管理的文件
+	// （不依赖 S3 开关状态，避免开关切换后兜底关联失效）
+	s3UrlPrefix := ""
+	if domain := strings.TrimSpace(sysConfigVo.S3.Domain); domain != "" {
+		s3UrlPrefix = strings.TrimSuffix(domain, "/") + "/"
+	}
+	isManagedRef := func(u string) bool {
+		return strings.HasPrefix(u, "/upload/") ||
+			(s3UrlPrefix != "" && strings.HasPrefix(u, s3UrlPrefix))
+	}
+
 	usedFilesMap := make(map[string]bool)
 	fileRefMap := make(map[string]fileRefInfo)
 
@@ -510,7 +441,7 @@ func (f FileHandler) buildFileRefs() (map[string]bool, map[string]fileRefInfo) {
 		// 图片
 		if memo.Imgs != "" {
 			for _, file := range strings.Split(memo.Imgs, ",") {
-				if strings.HasPrefix(file, "/upload/") {
+				if isManagedRef(file) {
 					usedFilesMap[file] = true
 					fileRefMap[file] = info
 
@@ -528,11 +459,11 @@ func (f FileHandler) buildFileRefs() (map[string]bool, map[string]fileRefInfo) {
 		if memo.Ext != "" && memo.Ext != "{}" {
 			_ = json.Unmarshal([]byte(memo.Ext), &ext)
 		}
-		if ext.Video.Value != "" && strings.HasPrefix(ext.Video.Value, "/upload/") {
+		if ext.Video.Value != "" && isManagedRef(ext.Video.Value) {
 			usedFilesMap[ext.Video.Value] = true
 			fileRefMap[ext.Video.Value] = info
 		}
-		if ext.Music.Id != "" && strings.HasPrefix(ext.Music.Id, "/upload/") {
+		if ext.Music.Id != "" && isManagedRef(ext.Music.Id) {
 			usedFilesMap[ext.Music.Id] = true
 			fileRefMap[ext.Music.Id] = info
 		}
@@ -555,7 +486,7 @@ func (f FileHandler) buildFileRefs() (map[string]bool, map[string]fileRefInfo) {
 			fileRefMap[file] = info
 		}
 		// 页面封面也是被引用的文件，在列表中标记为已使用
-		if page.CoverUrl != "" && strings.HasPrefix(page.CoverUrl, "/upload/") {
+		if page.CoverUrl != "" && isManagedRef(page.CoverUrl) {
 			usedFilesMap[page.CoverUrl] = true
 			fileRefMap[page.CoverUrl] = info
 		}
@@ -566,7 +497,7 @@ func (f FileHandler) buildFileRefs() (map[string]bool, map[string]fileRefInfo) {
 	f.base.db.Select("id, name, url, coverUrl, createdAt").Where("coverUrl is not null and coverUrl != ''").Find(&projects)
 	for _, project := range projects {
 		file := project.CoverUrl
-		if strings.HasPrefix(file, "/upload/") {
+		if isManagedRef(file) {
 			usedFilesMap[file] = true
 			fileRefMap[file] = fileRefInfo{
 				ID:        project.Id,
@@ -579,7 +510,7 @@ func (f FileHandler) buildFileRefs() (map[string]bool, map[string]fileRefInfo) {
 	}
 
 	// sys config favicon
-	if sysConfigVo.Favicon != "" && strings.HasPrefix(sysConfigVo.Favicon, "/upload/") {
+	if isManagedRef(sysConfigVo.Favicon) {
 		usedFilesMap[sysConfigVo.Favicon] = true
 	}
 
@@ -587,7 +518,7 @@ func (f FileHandler) buildFileRefs() (map[string]bool, map[string]fileRefInfo) {
 	userAvatarFiles := make([]string, 0)
 	f.base.db.Model(&db.User{}).Where("avatarUrl is not null and avatarUrl != ''").Pluck("avatarUrl", &userAvatarFiles)
 	for _, file := range userAvatarFiles {
-		if strings.HasPrefix(file, "/upload/") {
+		if isManagedRef(file) {
 			usedFilesMap[file] = true
 		}
 	}
@@ -596,7 +527,7 @@ func (f FileHandler) buildFileRefs() (map[string]bool, map[string]fileRefInfo) {
 	userCoverFiles := make([]string, 0)
 	f.base.db.Model(&db.User{}).Where("coverUrl is not null and coverUrl != ''").Pluck("coverUrl", &userCoverFiles)
 	for _, file := range userCoverFiles {
-		if strings.HasPrefix(file, "/upload/") {
+		if isManagedRef(file) {
 			usedFilesMap[file] = true
 		}
 	}
@@ -606,7 +537,7 @@ func (f FileHandler) buildFileRefs() (map[string]bool, map[string]fileRefInfo) {
 	f.base.db.Select("id, name, url, icon, createdAt").Where("icon is not null and icon != ''").Find(&friends)
 	for _, friend := range friends {
 		file := friend.Icon
-		if strings.HasPrefix(file, "/upload/") {
+		if isManagedRef(file) {
 			usedFilesMap[file] = true
 			fileRefMap[file] = fileRefInfo{
 				ID:        friend.Id,
@@ -623,7 +554,13 @@ func (f FileHandler) buildFileRefs() (map[string]bool, map[string]fileRefInfo) {
 		}
 	}
 
-	return usedFilesMap, fileRefMap
+	// 按“去掉扩展名的文件名”兜底索引，用于本地文件与 S3 引用的关联
+	usedBaseNoExt := make(map[string]bool)
+	for url := range usedFilesMap {
+		usedBaseNoExt[strings.TrimSuffix(path.Base(url), filepath.Ext(url))] = true
+	}
+
+	return usedFilesMap, fileRefMap, usedBaseNoExt
 }
 
 // RecycleList godoc
@@ -645,7 +582,7 @@ func (f FileHandler) RecycleList(c echo.Context) error {
 
 	files := make([]vo.RecycleFileVO, 0)
 	if fs_util.Exists(removedDir) {
-		usedFilesMap, fileRefMap := f.buildFileRefs()
+		usedFilesMap, fileRefMap, _ := f.buildFileRefs()
 		relPaths, err := fs_util.GetFileList(removedDir)
 		if err != nil {
 			f.base.log.Error().Msgf("获取回收站文件列表异常: %v", err)
@@ -833,6 +770,32 @@ type s3PresignedResp struct {
 	ImageUrl     string `json:"imageUrl,omitempty"`     //实际的图片地址
 }
 
+// newS3Client 根据系统配置构建 S3 客户端
+func (f FileHandler) newS3Client(sysConfigVo vo.FullSysConfigVO) (*s3.Client, error) {
+	cfg, err := config.LoadDefaultConfig(
+		context.Background(),
+		config.WithRegion(sysConfigVo.S3.Region),
+		config.WithEndpointResolver(
+			aws.EndpointResolverFunc(
+				func(service, region string) (aws.Endpoint, error) {
+					return aws.Endpoint{URL: sysConfigVo.S3.Endpoint}, nil
+				},
+			),
+		),
+		config.WithCredentialsProvider(
+			credentials.NewStaticCredentialsProvider(
+				sysConfigVo.S3.AccessKey,
+				sysConfigVo.S3.SecretKey,
+				"",
+			),
+		),
+	)
+	if err != nil {
+		return nil, err
+	}
+	return s3.NewFromConfig(cfg), nil
+}
+
 // S3PreSigned godoc
 //
 //	@Tags		File
@@ -851,30 +814,11 @@ func (f FileHandler) S3PreSigned(c echo.Context) error {
 
 	sysConfigVo := loadSysConfigVO(f.base.db)
 
-	cfg, err := config.LoadDefaultConfig(
-		c.Request().Context(),
-		config.WithRegion(sysConfigVo.S3.Region),
-		config.WithEndpointResolver(
-			aws.EndpointResolverFunc(
-				func(service, region string) (aws.Endpoint, error) {
-					return aws.Endpoint{URL: sysConfigVo.S3.Endpoint}, nil
-				},
-			),
-		),
-		config.WithCredentialsProvider(
-			credentials.NewStaticCredentialsProvider(
-				sysConfigVo.S3.AccessKey,
-				sysConfigVo.S3.SecretKey,
-				"",
-			),
-		),
-	)
+	client, err := f.newS3Client(sysConfigVo)
 	if err != nil {
 		f.base.log.Error().Msgf("无法加载SDK配置, %s", err)
 		return FailRespWithMsg(c, Fail, err.Error())
 	}
-
-	client := s3.NewFromConfig(cfg)
 	presignedClient := s3.NewPresignClient(client)
 
 	// 保留原始扩展名：优先取原始文件名的后缀，取不到时根据 ContentType 推断

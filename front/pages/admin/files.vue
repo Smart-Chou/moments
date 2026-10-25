@@ -3,11 +3,11 @@
     <AdminHeader title="文件" searchable v-model:keyword="state.keyword" />
 
     <div class="bg-white dark:bg-[#2A2A2A] rounded-xl shadow-sm overflow-hidden">
-      <div class="px-4 py-2.5 border-b border-black/5 dark:border-white/10 flex items-center justify-between gap-2">
-        <div class="inline-flex items-center rounded-full border border-gray-200 dark:border-white/10 p-0.5">
-          <div class="relative">
+      <div class="px-3 sm:px-4 py-2.5 border-b border-black/5 dark:border-white/10 flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5">
+        <div class="inline-flex items-center rounded-full border border-gray-200 dark:border-white/10 p-0.5 max-w-full">
+          <div class="relative shrink-0">
             <button
-              class="flex items-center gap-1 pl-2.5 pr-2 py-1 rounded-full text-xs text-gray-600 dark:text-gray-300 hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
+              class="flex items-center gap-1 pl-2.5 pr-2 py-1 rounded-full text-xs text-gray-600 dark:text-gray-300 hover:bg-black/5 dark:hover:bg-white/10 transition-colors whitespace-nowrap"
               @click="typeMenuOpen = !typeMenuOpen"
             >
               {{ currentTypeLabel }}
@@ -61,7 +61,7 @@
           >
             <img
               v-if="isImage(file.name)"
-              :src="getThumbUrl(file.url)"
+              :src="file.isS3 ? file.url : getThumbUrl(file.url)"
               :alt="file.name"
               class="w-full h-full object-cover"
               @error="handleThumbError($event, file.url)"
@@ -85,7 +85,7 @@
                   <UButton size="xs" color="gray" variant="ghost" icon="i-carbon-launch" />
                 </a>
               </UTooltip>
-                <UTooltip text="删除文件">
+                <UTooltip v-if="!file.isS3" text="删除文件">
                   <UButton
                     size="xs"
                     color="red"
@@ -218,29 +218,31 @@
       </p>
     </Confirm>
 
-    <UModal v-model="showRecycleModal" :ui="{ card: 'w-auto max-w-sm sm:max-w-sm' }">
-      <div class="h-[40vh] min-h-[280px] max-h-[60vh] flex flex-col bg-white dark:bg-[#2A2A2A] rounded-xl overflow-hidden">
-        <div class="px-4 py-3 border-b border-black/5 dark:border-white/10 flex items-center justify-between shrink-0">
+    <USlideover v-model="showRecycleModal" :ui="drawerUi">
+      <div class="h-full flex flex-col">
+        <div class="shrink-0 flex items-center justify-between px-4 py-3 border-b border-black/5 dark:border-white/10 bg-white dark:bg-[#2A2A2A]">
           <div class="flex items-center gap-2">
+            <UIcon
+              name="i-carbon-chevron-left"
+              class="w-5 h-5 text-gray-500 dark:text-gray-400 cursor-pointer hover:text-gray-700 dark:hover:text-gray-200"
+              @click="showRecycleModal = false"
+            />
             <span class="text-sm font-medium text-gray-900 dark:text-white">回收站</span>
-            <span class="text-xs text-gray-400 dark:text-gray-500">共 {{ recycleFiles.length }} 个</span>
+            <span class="text-xs text-gray-400 dark:text-gray-500 pt-1">共 {{ recycleFiles.length }} 个</span>
           </div>
-          <div class="flex items-center gap-1">
-            <UButton
-              size="xs"
-              color="red"
-              variant="ghost"
-              icon="i-carbon-trash-can"
-              :disabled="recycleFiles.length === 0"
-              @click="showClearRecycleModal = true"
-            >
-              清空
-            </UButton>
-            <UButton size="xs" color="gray" variant="ghost" icon="i-carbon-close" @click="showRecycleModal = false" />
-          </div>
+          <UButton
+            size="xs"
+            color="red"
+            variant="ghost"
+            icon="i-carbon-trash-can"
+            :disabled="recycleFiles.length === 0"
+            @click="showClearRecycleModal = true"
+          >
+            清空
+          </UButton>
         </div>
 
-        <div class="flex-1 overflow-y-auto divide-y divide-black/5 dark:divide-white/10">
+        <div class="flex-1 min-h-0 overflow-y-auto divide-y divide-black/5 dark:divide-white/10">
           <div v-if="recycleLoading" class="p-4 space-y-3">
             <USkeleton v-for="i in 3" :key="i" class="h-12 w-full" />
           </div>
@@ -284,11 +286,11 @@
           </div>
         </div>
 
-        <div class="px-4 py-2.5 border-t border-black/5 dark:border-white/10 text-xs text-gray-400 dark:text-gray-500 shrink-0">
-          恢复的文件会回到原来的位置；清空回收站后文件将永久删除，无法恢复。
+        <div class="shrink-0 px-4 py-2.5 border-t border-black/5 dark:border-white/10 text-xs text-gray-400 dark:text-gray-500 text-center">
+          注意：清空回收站后文件将永久删除，无法恢复。
         </div>
       </div>
-    </UModal>
+    </USlideover>
 
     <Confirm
       v-model="showClearRecycleModal"
@@ -322,6 +324,19 @@ const state = reactive({
 })
 
 const showPreviewModal = ref(false)
+const drawerUi = {
+  width: 'w-screen max-w-md',
+  overlay: {
+    base: 'fixed inset-0 bg-gray-900/50 backdrop-blur-sm',
+  },
+  background: 'bg-white dark:bg-[#2A2A2A]',
+  ring: '',
+  rounded: '',
+  shadow: 'shadow-xl',
+  padding: 'p-0',
+  margin: '',
+  height: 'h-screen',
+}
 const showCleanModal = ref(false)
 const showDeleteModal = ref(false)
 const showRecycleModal = ref(false)
