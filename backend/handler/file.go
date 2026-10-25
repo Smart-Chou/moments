@@ -323,6 +323,12 @@ func (f FileHandler) List(c echo.Context) error {
 	var fileList []vo.FileInfoVO
 	var totalFiles, usedFiles, unusedFiles int
 
+	// 按去扩展名的文件名索引引用信息，用于本地文件与 S3 引用的兜底关联
+	fileRefByBase := make(map[string]fileRefInfo)
+	for refUrl, refInfo := range fileRefMap {
+		fileRefByBase[strings.TrimSuffix(path.Base(refUrl), filepath.Ext(refUrl))] = refInfo
+	}
+
 	for _, filename := range uploadedFiles {
 		// skip thumb files, we'll only show original files
 		if isThumbFile(filename) {
@@ -331,10 +337,14 @@ func (f FileHandler) List(c echo.Context) error {
 
 		fileUrl := fmt.Sprintf("/upload/%s", filename)
 		// 数据库引用可能指向 S3 且扩展名与本地不一致，按去后缀的文件名兜底关联
-		isUsed := usedFilesMap[fileUrl] ||
-			usedBaseNoExt[strings.TrimSuffix(path.Base(filename), filepath.Ext(filename))]
+		// （“是否使用”与“关联信息”使用同一套兜底逻辑）
+		baseNoExt := strings.TrimSuffix(path.Base(filename), filepath.Ext(filename))
+		isUsed := usedFilesMap[fileUrl] || usedBaseNoExt[baseNoExt]
 
-		info := fileRefMap[fileUrl]
+		info, infoOk := fileRefMap[fileUrl]
+		if !infoOk {
+			info = fileRefByBase[baseNoExt]
+		}
 		createdAt := info.CreatedAt
 		if createdAt == nil {
 			if stat, err := os.Stat(filepath.Join(uploadDir, filename)); err == nil {

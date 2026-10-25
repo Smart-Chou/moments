@@ -56,8 +56,7 @@
           class="flex items-start gap-3 px-4 py-2.5 hover:bg-[#F0F0F0] dark:hover:bg-white/5 transition-colors"
         >
           <div
-            class="relative w-12 h-12 rounded-lg overflow-hidden bg-gray-100 dark:bg-white/5 flex-shrink-0 cursor-pointer"
-            @click="previewFile(file)"
+            class="relative w-12 h-12 rounded-lg overflow-hidden bg-gray-100 dark:bg-white/5 flex-shrink-0"
           >
             <img
               v-if="isImage(file.name)"
@@ -156,43 +155,6 @@
       已经到底啦
     </div>
 
-    <UModal v-model="showPreviewModal">
-      <div class="max-w-md w-full max-h-[80vh] overflow-hidden p-5">
-        <img
-          v-if="previewTarget && isImage(previewTarget.name)"
-          :src="previewTarget.url"
-          :alt="previewTarget.name"
-          class="max-w-full max-h-[60vh] mx-auto object-contain rounded-lg"
-        />
-        <div
-          v-else-if="previewTarget && isVideo(previewTarget.name)"
-          class="flex items-center justify-center bg-gray-900 rounded-lg p-6"
-        >
-          <video
-            :src="previewTarget.url"
-            controls
-            class="max-w-full max-h-[60vh]"
-          />
-        </div>
-        <div
-          v-else-if="previewTarget && isAudio(previewTarget.name)"
-          class="flex items-center justify-center bg-gray-100 dark:bg-white/5 rounded-lg p-6"
-        >
-          <audio
-            :src="previewTarget.url"
-            controls
-            class="w-full"
-          />
-        </div>
-        <div v-else-if="previewTarget" class="text-center py-8">
-          <UIcon name="i-carbon-document" class="w-14 h-14 mx-auto text-gray-400" />
-          <p class="text-sm text-gray-600 dark:text-gray-400 mt-3">{{ previewTarget.name }}</p>
-        </div>
-        <div v-if="previewTarget" class="mt-4 text-center text-xs text-gray-500 dark:text-gray-400">
-          <p class="truncate">{{ previewTarget.url }}</p>
-        </div>
-      </div>
-    </UModal>
 
     <Confirm
       v-model="showCleanModal"
@@ -341,7 +303,6 @@ const state = reactive({
   type: 'all',
 })
 
-const showPreviewModal = ref(false)
 const drawerUi = {
   width: 'w-screen max-w-md',
   overlay: {
@@ -359,7 +320,6 @@ const showCleanModal = ref(false)
 const showDeleteModal = ref(false)
 const showRecycleModal = ref(false)
 const showClearRecycleModal = ref(false)
-const previewTarget = ref<FileItem | null>(null)
 const deleteTarget = ref<FileItem | null>(null)
 
 interface RecycleItem {
@@ -514,10 +474,6 @@ const displayRefTitle = (file: FileItem) => {
   return '无标题动态';
 };
 
-const previewFile = (file: FileItem) => {
-  previewTarget.value = file;
-  showPreviewModal.value = true;
-};
 
 const confirmDeleteFile = (file: FileItem) => {
   deleteTarget.value = file;
