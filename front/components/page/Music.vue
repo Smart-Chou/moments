@@ -207,6 +207,7 @@
 
 <script setup lang="ts">
 import { parseLRC } from '~/utils/lrc'
+import { usePlayer } from '~/composables/usePlayer'
 
 // 音乐模板：完整播放器 UI，播放核心状态来自全局 usePlayer（跨页面不中断播放）
 const emit = defineEmits<{ loaded: [count: number] }>()

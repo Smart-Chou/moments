@@ -168,6 +168,7 @@
 
 <script setup lang="ts">
 import type { SysConfigVO } from '~/types'
+import { usePlayer } from '~/composables/usePlayer'
 
 // 全局迷你播放条：挂在 app.vue，与路由同生命周期
 const {
