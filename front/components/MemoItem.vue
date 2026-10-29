@@ -175,7 +175,7 @@ const getMediaIcon = () => {
   if (extJSON.value.video && extJSON.value.video.value) {
     return 'i-carbon-play';
   }
-  return 'i-carbon-media';
+  return 'i-carbon-media-library';
 };
 
 // 获取媒体类型文字

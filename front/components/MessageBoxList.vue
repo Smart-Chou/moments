@@ -397,7 +397,7 @@ const getMediaIcon = (memoId: number): string => {
   if (extJSON.video && extJSON.video.value) {
     return 'i-carbon-play';
   }
-  return 'i-carbon-media';
+  return 'i-carbon-media-library';
 };
 
 // 获取本地上传视频地址（用于缩略图显示视频帧）
