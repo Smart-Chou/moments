@@ -14,15 +14,17 @@
             <div class="relative w-14 h-14 md:w-16 md:h-16 flex-shrink-0">
               <div class="absolute -inset-3 rounded-full" :class="{ 'vinyl-glow-playing': isPlaying }" style="background: radial-gradient(circle, rgba(7,193,96,.30) 0%, rgba(7,193,96,.12) 45%, rgba(7,193,96,0) 70%)"></div>
               <div
-                class="vinyl absolute inset-0 rounded-full shadow-lg shadow-black/15 ring-1 ring-black/5"
+                class="vinyl absolute inset-0 rounded-full shadow-lg shadow-black/15"
                 :class="{ 'vinyl-playing': isPlaying }"
               >
-                <img src="/cover.webp" class="absolute inset-0 w-full h-full object-cover rounded-full" alt="cover" />
-                <div class="absolute inset-0 rounded-full bg-gradient-to-br from-sky-50/50 to-indigo-100/50 dark:from-sky-900/40 dark:to-indigo-950/40"></div>
-                <div class="absolute inset-0 rounded-full" style="background: repeating-radial-gradient(circle at center, transparent 0 5px, rgba(255,255,255,.10) 5px 6px)"></div>
-                <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-6 h-6 md:w-7 md:h-7 rounded-full bg-white dark:bg-neutral-200 shadow-md flex items-center justify-center">
-                  <UIcon name="i-carbon-music" class="w-3 h-3 md:w-3.5 md:h-3.5 text-[#07C160]" />
-                </div>
+                <!-- 白色外圈：唱片边缘留白 -->
+                <span class="absolute inset-0 rounded-full bg-white dark:bg-[#2E2E2E]"></span>
+                <!-- 黑色胶盘：同心沟槽纹理 -->
+                <span class="absolute inset-[9%] rounded-full vinyl-disc"></span>
+                <!-- 中心绿色唱片标 + 音符 -->
+                <span class="absolute inset-0 m-auto w-[40%] h-[40%] rounded-full vinyl-label flex items-center justify-center">
+                  <UIcon name="i-carbon-music" class="w-3 h-3 md:w-3.5 md:h-3.5 text-white" />
+                </span>
               </div>
               <div class="absolute -bottom-1.5 left-1/2 -translate-x-1/2 z-10 eq-sm flex items-end gap-[3px] h-2.5" :class="{ 'eq-paused': !isPlaying }"><span /><span /><span /></div>
             </div>
@@ -335,6 +337,18 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
+/* 黑色胶盘：胶底 + 同心沟槽 + 左上盘面高光 */
+.vinyl-disc {
+  background:
+    radial-gradient(circle at 38% 32%, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0) 45%),
+    repeating-radial-gradient(circle at 50% 50%, #0c0d0e 0 2px, #1d1f21 2px 3px);
+  box-shadow: inset 0 0 3px rgba(0, 0, 0, 0.9), inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+/* 中心唱片标：微信绿渐变 + 深色包边 */
+.vinyl-label {
+  background: radial-gradient(circle at 35% 30%, #35e88f 0%, #07C160 55%, #068a47 100%);
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.6), 0 0 8px rgba(7, 193, 96, 0.4);
+}
 /* 唱片旋转：播放时转动，暂停时静止 */
 .vinyl {
   animation: vinyl-spin 20s linear infinite;
