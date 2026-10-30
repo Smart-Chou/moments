@@ -212,7 +212,6 @@ import { parseLRC } from '~/utils/lrc'
 import { usePlayer } from '~/composables/usePlayer'
 
 // 音乐模板：完整播放器 UI，播放核心状态来自全局 usePlayer（跨页面不中断播放）
-const emit = defineEmits<{ loaded: [count: number] }>()
 
 const {
   songs,
@@ -322,7 +321,6 @@ watch(showLyrics, (v) => {
 onMounted(async () => {
   // 歌单全局缓存：若迷你播放条已加载则直接复用
   await loadSongs()
-  emit('loaded', songs.value.length)
   if (typeof IntersectionObserver === 'undefined') return
   dockObserver = new IntersectionObserver(
     ([entry]) => { showDock.value = !entry.isIntersecting },

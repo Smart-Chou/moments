@@ -28,7 +28,7 @@
 
       <!-- 音乐模板：独立播放器（评论区不参与） -->
       <section v-if="isMusic">
-        <PageMusic @loaded="songCount = $event" />
+        <PageMusic />
       </section>
 
       <section id="guestbook-section" v-if="showComments && !isMusic">
@@ -124,7 +124,9 @@ const showComments = computed(() => {
 // 页面模板
 const isGuestbook = computed(() => (pageData.value?.template || 'default') === 'guestbook')
 const isMusic = computed(() => (pageData.value?.template || 'default') === 'music')
-const songCount = ref(0)
+// 歌曲数直接从全局播放器 store 响应式派生：一次性 emit 在与迷你播放条并发加载时存在竞态（会显示 0）
+const { songs: playerSongs } = usePlayer()
+const songCount = computed(() => playerSongs.value.length)
 
 // 音乐页 slug 共享给全局迷你播放条（GlobalPlayer）用于跳转回音乐页
 const musicPageSlug = useState<string>('musicPageSlug', () => '')
