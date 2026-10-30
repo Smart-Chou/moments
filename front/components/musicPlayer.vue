@@ -15,18 +15,20 @@
         class="fixed z-40 bottom-20 md:bottom-5 left-3 md:left-5 right-3 md:right-auto md:max-w-[420px]"
         :style="exStyle"
       >
-        <!-- 音乐列表弹层 -->
+        <!-- 音乐列表弹层：根据播放条上下剩余空间自适应向上/向下展开 -->
         <Transition
           enter-active-class="transition-all duration-200 ease-out"
-          enter-from-class="opacity-0 translate-y-2 scale-95"
+          :enter-from-class="listUp ? 'opacity-0 translate-y-2 scale-95' : 'opacity-0 -translate-y-2 scale-95'"
           enter-to-class="opacity-100 translate-y-0 scale-100"
           leave-active-class="transition-all duration-150 ease-in"
-          leave-from-class="opacity-100 translate-y-0 scale-100"
-          leave-to-class="opacity-0 translate-y-2 scale-95"
+          :leave-from-class="listUp ? 'opacity-100 translate-y-0 scale-100' : 'opacity-100 translate-y-0 scale-100'"
+          :leave-to-class="listUp ? 'opacity-0 translate-y-2 scale-95' : 'opacity-0 -translate-y-2 scale-95'"
         >
           <div
             v-if="showList"
-            class="absolute bottom-14 right-0 left-0 rounded-2xl bg-white/95 dark:bg-[#242424]/95 backdrop-blur-md ring-1 ring-black/[0.06] dark:ring-white/10 shadow-lg shadow-black/10 overflow-hidden"
+            ref="listEl"
+            class="absolute right-0 left-0 rounded-2xl bg-white/95 dark:bg-[#242424]/95 backdrop-blur-md ring-1 ring-black/[0.06] dark:ring-white/10 shadow-lg shadow-black/10 overflow-hidden"
+            :class="listUp ? 'bottom-14' : 'top-14'"
           >
             <div class="flex items-center justify-between px-3 pt-2.5 pb-1.5">
               <span class="flex items-center gap-1.5 text-[13px] font-semibold text-gray-900 dark:text-white">
@@ -145,7 +147,7 @@
                 class="w-7 h-7 rounded-full flex items-center justify-center transition-all"
                 :class="showList ? 'text-[#07C160] bg-[#07C160]/10' : 'text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 hover:bg-black/5 dark:hover:bg-white/10'"
                 title="播放列表"
-                @click="showList = !showList"
+                @click="toggleList"
               >
                 <UIcon name="i-carbon-playlist" class="w-4 h-4" />
               </button>
@@ -227,6 +229,25 @@ const sysConfig = useState<SysConfigVO>('sysConfig')
 const collapsed = ref(true)
 const showList = ref(false)
 
+// 列表弹层展开方向：默认向上；上方放不下则向下，两侧都放不下选空间大的一侧
+const listUp = ref(true)
+const listEl = ref<HTMLElement | null>(null)
+
+function updateListDirection() {
+  const bar = expandedEl.value
+  if (!bar) return
+  const barRect = bar.getBoundingClientRect()
+  const h = listEl.value?.offsetHeight || 280
+  const spaceAbove = barRect.top
+  const spaceBelow = window.innerHeight - barRect.bottom
+  listUp.value = spaceAbove >= h + 8 ? true : spaceBelow >= h + 8 ? false : spaceAbove > spaceBelow
+}
+
+const toggleList = () => {
+  showList.value = !showList.value
+  if (showList.value) nextTick(updateListDirection)
+}
+
 const visible = computed(() =>
   sysConfig.value?.enableMusicPlayer !== false &&
   musicPageActive.value === false &&
@@ -298,6 +319,7 @@ function onDragEnd() {
       const margin = vw < 768 ? 12 : 20
       cur.x = cur.x + el.offsetWidth / 2 < vw / 2 ? margin : vw - el.offsetWidth - margin
     }
+    if (showList.value) nextTick(updateListDirection)
   }
   drag = null
 }
@@ -323,6 +345,7 @@ function clampAll() {
   })
   if (posEx.value) posEx.value = clamp(posEx.value, Math.min(420, vw - 24), 48)
   if (posCx.value) posCx.value = clamp(posCx.value, 48, 48)
+  if (showList.value) updateListDirection()
 }
 
 watch([posEx, posCx], () => {
