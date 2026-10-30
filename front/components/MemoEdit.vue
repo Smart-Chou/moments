@@ -11,7 +11,7 @@
     </div>
 
     <!-- 输入区 + 附件预览 + 上传按钮 + 功能按钮 -->
-    <div class="bg-white dark:bg-gray-800 rounded-xl overflow-visible">
+    <div class="bg-white dark:bg-gray-800 rounded-xl overflow-visible" @paste="handlePaste">
       <div class="p-4 relative space-y-3">
         <UInput
           v-model="state.title"
@@ -578,9 +578,12 @@ const uploadFiles = async (event: Event) => {
   const target = event.target as HTMLInputElement
   const files = target.files
   if (!files || files.length === 0) return
+  await uploadFileList(Array.from(files))
+  target.value = ''
+}
 
-  const fileArray = Array.from(files)
-
+// 上传核心：文件选择与粘贴共用
+const uploadFileList = async (fileArray: File[]) => {
   const imageFiles = fileArray.filter(file => file.type.startsWith('image/'))
   const videoFiles = fileArray.filter(file => file.type.startsWith('video/'))
   const audioFiles = fileArray.filter(file => file.type.startsWith('audio/'))
@@ -637,8 +640,24 @@ const uploadFiles = async (event: Event) => {
   } finally {
     isUploading.value = false
     uploadProgress.value = 0
-    target.value = ''
   }
+}
+
+// 粘贴上传：在编辑卡片内任意位置粘贴图片/视频/音频文件直接上传
+const handlePaste = async (e: ClipboardEvent) => {
+  const items = e.clipboardData?.items
+  if (!items || items.length === 0) return
+  const files: File[] = []
+  for (const item of items) {
+    if (item.kind === 'file') {
+      const f = item.getAsFile()
+      if (f) files.push(f)
+    }
+  }
+  const supported = files.filter(f => /^(image|video|audio)\//.test(f.type))
+  if (supported.length === 0) return
+  e.preventDefault() // 有可上传文件时阻止默认粘贴（如把图片当文本插入）
+  await uploadFileList(supported)
 }
 
 const addImgFromUrl = () => {
