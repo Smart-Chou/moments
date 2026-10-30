@@ -335,31 +335,7 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-/* 黑胶唱片：盘面沟槽（与全局音乐控件同款样式） */
-.vinyl-grooves {
-  background: repeating-radial-gradient(circle at 50% 50%, #101113 0 1.5px, #23262a 1.5px 3px);
-  box-shadow: inset 0 0 4px rgba(0, 0, 0, 0.8);
-}
-/* 盘面高光：不随唱片旋转 */
-.vinyl-sheen {
-  background:
-    linear-gradient(135deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.05) 35%, rgba(255, 255, 255, 0) 50%),
-    radial-gradient(circle at 70% 75%, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0) 40%);
-}
-/* 中心唱片标：微信绿渐变 + 深色包边 */
-.vinyl-label {
-  background: radial-gradient(circle at 35% 30%, #35e88f 0%, #07C160 55%, #068a47 100%);
-  box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.55), 0 0 6px rgba(7, 193, 96, 0.5);
-}
-/* 沟槽与中心标播放时旋转，暂停时静止 */
-.vinyl-spinning {
-  animation: cover-spin 7s linear infinite;
-  will-change: transform;
-}
-@keyframes cover-spin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
-}
+/* 黑胶唱片样式（vinyl-grooves/sheen/label/spinning）已上提到 app.vue 全局，与全局音乐播放器共用同一份 */
 /* 均衡器三柱装饰（固定唱片下缘，不随唱片旋转）：半透明绿柱，暂停时静止降透明 */
 .eq-sm span {
   width: 3px;

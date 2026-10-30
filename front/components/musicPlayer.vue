@@ -372,30 +372,7 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-/* 黑胶唱片：盘面沟槽 */
-.vinyl-grooves {
-  background: repeating-radial-gradient(circle at 50% 50%, #101113 0 1.5px, #23262a 1.5px 3px);
-  box-shadow: inset 0 0 4px rgba(0, 0, 0, 0.8);
-}
-/* 盘面高光：不随唱片旋转 */
-.vinyl-sheen {
-  background:
-    linear-gradient(135deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.05) 35%, rgba(255, 255, 255, 0) 50%),
-    radial-gradient(circle at 70% 75%, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0) 40%);
-}
-/* 中心唱片标 */
-.vinyl-label {
-  background: radial-gradient(circle at 35% 30%, #35e88f 0%, #07C160 55%, #068a47 100%);
-  box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.55), 0 0 6px rgba(7, 193, 96, 0.5);
-}
-.vinyl-spinning {
-  animation: cover-spin 7s linear infinite;
-  will-change: transform;
-}
-@keyframes cover-spin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
-}
+/* 黑胶唱片样式（vinyl-grooves/sheen/label/spinning）已上提到 app.vue 全局，与音乐模板页共用同一份 */
 .mini-range input[type='range']::-webkit-slider-thumb {
   opacity: 0;
   transition: opacity 0.2s ease;
