@@ -11,7 +11,7 @@ export default defineNuxtConfig({
     icon: {
         clientBundle: {
             scan: {
-                globInclude: ['**/*.{vue,jsx,tsx}', 'node_modules/@nuxt/ui/**/*.js'],
+                globInclude: ['**/*.{vue,jsx,tsx,ts}', 'node_modules/@nuxt/ui/**/*.js'],
                 globExclude: ['.*', 'coverage', 'test', 'tests', 'dist', 'build'],
             },
         },

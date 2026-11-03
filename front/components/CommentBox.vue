@@ -1,8 +1,17 @@
 <template>
-  <div 
+  <div
     v-if="shouldShow"
     :class="containerClass"
   >
+    <!-- 编辑态提示行：移动端与 PC 共用 -->
+    <div v-if="editing" class="flex items-center justify-between px-1 pb-2">
+      <div class="flex items-center gap-1.5 text-xs text-[#576b95]">
+        <UIcon name="i-weui-pencil-outlined" class="w-3.5 h-3.5" />
+        <span>正在编辑评论</span>
+      </div>
+      <button class="text-xs text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors" @click="cancelEdit">取消</button>
+    </div>
+
     <!-- 移动端单行 -->
     <div 
       class="md:hidden border border-gray-200 dark:border-neutral-700 rounded-xl p-2 flex items-end gap-2 transition-colors duration-200 focus-within:border-[#07C160]/80 dark:focus-within:border-[#07C160]/60"
@@ -15,7 +24,7 @@
           autoresize
           variant="none"
           :autofocus="!isDetailPage"
-          :placeholder="replyTo ? `回复 ${replyTo}` : '评论'" 
+          :placeholder="editing ? '编辑评论' : (replyTo ? `回复 ${replyTo}` : '评论')"
           v-model="state.content"
           class="w-full text-sm"
           :ui="textareaUiMobile"
@@ -60,13 +69,13 @@
         />
         <button
           class="text-xs font-medium rounded-lg px-3 py-1.5 transition-colors"
-          :class="state.content.trim() 
-            ? 'bg-[#07C160] hover:bg-[#06AD56] text-white cursor-pointer' 
+          :class="state.content.trim()
+            ? 'bg-[#07C160] hover:bg-[#06AD56] text-white cursor-pointer'
             : 'bg-gray-200 dark:bg-neutral-700 text-gray-400 dark:text-neutral-500 cursor-not-allowed'"
           :disabled="!state.content.trim()"
           @click="comment"
         >
-          发送
+          {{ editing ? '保存' : '发送' }}
         </button>
       </div>
     </div>
@@ -83,7 +92,7 @@
           autoresize
           variant="none"
           :autofocus="!isDetailPage"
-          :placeholder="replyTo ? `回复 ${replyTo}` : '评论'" 
+          :placeholder="editing ? '编辑评论' : (replyTo ? `回复 ${replyTo}` : '评论')"
           v-model="state.content"
           class="w-full text-sm"
           :ui="textareaUi"
@@ -131,13 +140,13 @@
         </div>
         <button
           class="text-sm font-medium rounded-lg px-5 py-2 transition-colors"
-          :class="state.content.trim() 
-            ? 'bg-[#07C160] hover:bg-[#06AD56] text-white cursor-pointer' 
+          :class="state.content.trim()
+            ? 'bg-[#07C160] hover:bg-[#06AD56] text-white cursor-pointer'
             : 'bg-gray-200 dark:bg-neutral-700 text-gray-400 dark:text-neutral-500 cursor-not-allowed'"
           :disabled="!state.content.trim()"
           @click="comment"
         >
-          发送
+          {{ editing ? '保存' : '发送' }}
         </button>
       </div>
     </div>
@@ -254,8 +263,29 @@ const state = reactive({
   email: localCommentUserinfo.value.email,
 })
 
+// 编辑模式：复用本输入框修改已有评论（独立页面留言流场景），与回复互斥
+const editing = ref<{ id: number } | null>(null)
+
+const startEdit = (comment: { id: number; content: string }) => {
+  editing.value = { id: comment.id }
+  state.content = comment.content
+  state.replyTo = ''
+  state.replyEmail = ''
+  emojiShow.value = false
+}
+
+const cancelEdit = () => {
+  editing.value = null
+  state.content = ''
+}
+
 watch(() => props.replyTo, (newVal) => {
   state.replyTo = newVal || ''
+  // 开始回复时退出编辑态
+  if (newVal && editing.value) {
+    editing.value = null
+    state.content = ''
+  }
 })
 
 watch(() => props.replyEmail, (newVal) => {
@@ -288,6 +318,12 @@ const comment = async () => {
     return
   }
 
+  // 编辑已有评论不需要人机验证，直接提交
+  if (editing.value) {
+    await doUpdateComment()
+    return
+  }
+
   if (sysConfig.value.enableGoogleRecaptcha) {
     grecaptcha.ready(() => {
       grecaptcha.execute(sysConfig.value.googleSiteKey, { action: 'newComment' }).then(async (token) => {
@@ -296,6 +332,24 @@ const comment = async () => {
     })
   } else {
     await doComment()
+  }
+}
+
+const doUpdateComment = async () => {
+  if (!editing.value) return
+  if (state.content.length > sysConfig.value.maxCommentLength) {
+    toast.error("评论字数超过限制长度:" + sysConfig.value.maxCommentLength)
+    return
+  }
+  try {
+    await useMyFetch('/comment/update', { id: editing.value.id, content: state.content })
+    toast.success("评论已更新")
+    editing.value = null
+    state.content = ''
+    emojiShow.value = false
+    emit('commented')
+  } catch {
+    toast.error("编辑失败")
   }
 }
 
@@ -356,6 +410,8 @@ const emojiSelected = (emoji: string) => {
 
 defineExpose({
   focusInput,
+  startEdit,
+  cancelEdit,
   setReplyTo: (name: string, email?: string) => {
     state.replyTo = name
     state.replyEmail = email || ''

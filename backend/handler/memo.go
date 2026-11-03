@@ -58,7 +58,15 @@ func (m MemoHandler) handleImgConfigs(sysConfigVO *vo.FullSysConfigVO, memo *db.
 		}
 
 		if strings.HasPrefix(img, "/upload/") {
-			thumb_filename := img + "_thumb"
+			// 缩略图命名规则：<去后缀>_thumb<后缀>，如 a.jpg -> a_thumb.jpg；
+			// 无后缀的历史文件保持旧规则 <原名>_thumb
+			ext := path.Ext(img)
+			thumb_filename := img
+			if ext != "" {
+				thumb_filename = strings.TrimSuffix(img, ext) + "_thumb" + ext
+			} else {
+				thumb_filename = img + "_thumb"
+			}
 			thumb_filepath := path.Join(m.base.cfg.UploadDir, path.Base(thumb_filename))
 			if fs_util.Exists(thumb_filepath) {
 				imgConfig.ThumbUrl = &thumb_filename
@@ -123,13 +131,15 @@ func (m MemoHandler) ListMemos(c echo.Context) error {
 		tx = tx.Where("createdAt <= ?", req.End)
 	}
 	if req.ContentContains != "" {
-		tx = tx.Where("content like ?", "%"+req.ContentContains+"%")
+		tx = tx.Where("title like ? OR content like ?", "%"+req.ContentContains+"%", "%"+req.ContentContains+"%")
 	}
 	if req.ShowType != nil && *req.ShowType >= 0 {
 		tx = tx.Where("showType=?", req.ShowType)
 	}
 	if req.OnThisDay != nil && *req.OnThisDay {
-		tx = tx.Where("strftime('%m-%d', createdAt) = ?", time.Now().Format("01-02"))
+		// 统一按东八区日期比对：strftime 提取前 createdAt 会归一化为 UTC，
+		// 若不 +8h，北京 0~8 点创建的动态会跨天错位（如 11 号查出 12 号的内容）
+		tx = tx.Where("strftime('%m-%d', createdAt, '+8 hours') = ?", time.Now().UTC().Add(8*time.Hour).Format("01-02"))
 	}
 	if currentUser == nil {
 		tx = tx.Where("showType = 1")

@@ -13,16 +13,36 @@
     <div class="relative bg-white dark:bg-gray-900 rounded-xl shadow-xl w-full max-h-[85dvh] sm:max-h-[80vh] flex flex-col">
       <div class="px-4 py-3 sm:px-5 sm:py-3 border-b border-gray-200 dark:border-gray-700">
         <div class="flex items-center justify-between">
-          <h3 class="text-lg text-gray-900 dark:text-white">
-            {{ title }}
-          </h3>
+          <div class="flex items-center gap-0.5 min-w-0">
+            <UIcon
+              v-if="mode === 'forgot'"
+              name="i-carbon-chevron-left"
+              class="w-5 h-5 text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 cursor-pointer -ml-1 mr-0.5 transition-colors"
+              @click="switchMode('login')"
+            />
+            <button
+              v-if="mode !== 'forgot'"
+              type="button"
+              class="group flex items-center gap-1.5 text-base text-gray-900 dark:text-white hover:text-[#07C160] dark:hover:text-[#07C160] transition-colors cursor-pointer"
+              :title="mode === 'login' ? '点击切换到注册' : '点击切换到登录'"
+              @click="switchMode(mode === 'login' ? 'reg' : 'login')"
+            >
+              {{ headerTitle }}
+              <UIcon name="i-heroicons-arrows-right-left" class="w-4 h-4 text-gray-400 group-hover:text-[#07C160]" />
+            </button>
+            <h3 v-else class="text-base text-gray-900 dark:text-white truncate">
+              {{ headerTitle }}
+            </h3>
+          </div>
           <UIcon @click="loginReg = false" name="i-heroicons-x-mark" class="text-gray-400 hover:text-gray-500 p-2 cursor-pointer" />
         </div>
       </div>
 
       <div class="flex-1 overflow-y-auto">
         <div class="p-4 sm:p-5">
+          <Transition name="form-fade" mode="out-in">
           <UForm
+            :key="mode"
             class="space-y-4"
             size="sm"
             :state="state"
@@ -37,6 +57,7 @@
                 }"
               >
                 <UInput
+                  ref="firstInputRef"
                   v-model="state.username"
                   placeholder="请输入用户名"
                   size="md"
@@ -119,6 +140,7 @@
                 }"
               >
                 <UInput
+                  ref="firstInputRef"
                   v-model="state.username"
                   placeholder="请输入用户名"
                   size="md"
@@ -249,6 +271,7 @@
                 }"
               >
                 <UInput
+                  ref="firstInputRef"
                   v-model="state.email"
                   placeholder="请输入注册邮箱"
                   size="md"
@@ -348,7 +371,7 @@
               </UFormGroup>
             </template>
 
-            <div class="space-y-4">
+            <div class="space-y-4 pt-1">
               <UButton
                 @click="doLoginReg"
                 :disabled="pending"
@@ -364,42 +387,18 @@
                 {{ submitText }}
               </UButton>
 
-              <div class="flex items-center justify-center gap-4 mt-4">
-                <template v-if="mode === 'login'">
-                  <UButton
-                    color="gray"
-                    variant="link"
-                    @click="switchMode('reg')"
-                    v-if="sysConfig.enableRegister"
-                    class="text-xs sm:text-sm font-medium"
-                    size="sm"
-                  >
-                    没有账户？请注册
-                  </UButton>
-                  <UButton
-                    color="gray"
-                    variant="link"
-                    @click="switchMode('forgot')"
-                    class="text-xs sm:text-sm font-medium"
-                    size="sm"
-                  >
-                    忘记密码？
-                  </UButton>
-                </template>
-                <template v-else>
-                  <UButton
-                    color="gray"
-                    variant="link"
-                    @click="switchMode('login')"
-                    class="text-xs sm:text-sm font-medium"
-                    size="sm"
-                  >
-                    {{ mode === 'reg' ? "已有账户？请登录" : "返回登录" }}
-                  </UButton>
-                </template>
+              <div v-if="mode === 'login'" class="flex justify-center pt-0.5">
+                <button
+                  type="button"
+                  class="text-xs text-[#576b95] dark:text-[#7d90b8] hover:opacity-80 transition-opacity cursor-pointer"
+                  @click="switchMode('forgot')"
+                >
+                  忘记密码？
+                </button>
               </div>
             </div>
           </UForm>
+          </Transition>
         </div>
       </div>
     </div>
@@ -434,7 +433,7 @@ let codeTimer: ReturnType<typeof setInterval> | null = null;
 const captchaCode = ref("");
 const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-const title = computed(() =>
+const headerTitle = computed(() =>
   mode.value === "login" ? "用户登录" : mode.value === "reg" ? "注册账户" : "找回密码",
 );
 const submitText = computed(() =>
@@ -585,10 +584,39 @@ const doLoginReg = async () => {
   }
 };
 
+const firstInputRef = ref();
+
+// 弹窗打开或模式切换后，聚焦当前表单的第一个输入框（out-in 过渡完成后延迟聚焦）
+const focusFirstInput = () => {
+  setTimeout(() => {
+    (firstInputRef.value?.$el as HTMLElement | undefined)
+      ?.querySelector<HTMLInputElement>("input")
+      ?.focus();
+  }, 200);
+};
+
+watch(loginReg, (v) => {
+  if (v) focusFirstInput();
+});
+
 watch(mode, () => {
   state.captcha = "";
   generateCaptcha();
+  focusFirstInput();
 });
 </script>
 
-<style scoped></style>
+<style scoped>
+.form-fade-enter-active,
+.form-fade-leave-active {
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+.form-fade-enter-from {
+  opacity: 0;
+  transform: translateY(6px);
+}
+.form-fade-leave-to {
+  opacity: 0;
+  transform: translateY(-4px);
+}
+</style>

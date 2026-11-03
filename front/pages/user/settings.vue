@@ -1,10 +1,10 @@
 <template>
   <Header :user="currentUser" v-if="!isAdminMode"/>
 
-  <div id="settings-profile" class="dark:bg-neutral-900 p-2">
+  <div id="settings-profile" class="dark:bg-[#111111] p-2">
     <div v-if="currentUser?.id === 1 && !isAdminMode" :class="focusMode ? 'mb-2' : 'mb-2 md:hidden'">
       <NuxtLink to="/admin">
-        <div class="bg-gray-50 dark:bg-gray-800 shadow-sm rounded-lg px-4 py-3 flex items-center justify-between hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer transition-colors">
+        <div class="bg-gray-50 dark:bg-[#1E1E1E] shadow-sm rounded-lg px-4 py-3 flex items-center justify-between hover:bg-gray-50 dark:hover:bg-[#242424] cursor-pointer transition-colors">
           <div>
             <span class="text-gray-700 dark:text-gray-300">后台管理</span>
           </div>
@@ -15,16 +15,16 @@
         </div>
       </NuxtLink>
     </div>
-    <div class="bg-gray-50 dark:bg-gray-800 shadow-sm mb-2 rounded-lg overflow-hidden">
-      <div class="divide-y divide-gray-100 dark:divide-gray-700">
-        <div class="px-4 py-3 flex items-center justify-between hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors cursor-pointer" @click="showAvatar = !showAvatar">
+    <div class="bg-gray-50 dark:bg-[#1E1E1E] shadow-sm mb-2 rounded-lg overflow-hidden">
+      <div class="divide-y divide-gray-100 dark:divide-white/10">
+        <div class="px-4 py-3 flex items-center justify-between hover:bg-gray-50 dark:hover:bg-[#242424] transition-colors cursor-pointer" @click="showAvatar = !showAvatar">
           <span class="text-gray-700 dark:text-gray-300">头像</span>
           <div class="flex items-center space-x-2">
             <img :src="state.avatarUrl" :class="['w-8 h-8 object-cover', avatarClass]" alt="头像"/>
             <UIcon name="i-heroicons-chevron-right" class="w-4 h-4 text-gray-400"/>
           </div>
         </div>
-        <div v-show="showAvatar" class="px-4 py-3 bg-gray-50 dark:bg-gray-700/30 border-t border-gray-100 dark:border-gray-600 space-y-3">
+        <div v-show="showAvatar" class="px-4 py-3 bg-gray-50 dark:bg-[#181818] border-t border-gray-100 dark:border-white/10 space-y-3">
           <UInput v-model="state.avatarUrl" placeholder="输入头像地址或上传" size="md"/>
           <label class="cursor-pointer inline-block">
             <UInput
@@ -40,40 +40,40 @@
           </label>
         </div>
         
-        <div class="px-4 py-3 flex items-center justify-between hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors cursor-pointer" @click="showNickname = !showNickname">
+        <div class="px-4 py-3 flex items-center justify-between hover:bg-gray-50 dark:hover:bg-[#242424] transition-colors cursor-pointer" @click="showNickname = !showNickname">
           <span class="text-gray-700 dark:text-gray-300">昵称</span>
           <div class="flex items-center space-x-2">
             <span class="text-gray-500 dark:text-gray-400 text-sm">{{ state.nickname || "未设置" }}</span>
             <UIcon name="i-heroicons-chevron-right" class="w-4 h-4 text-gray-400"/>
           </div>
         </div>
-        <div v-show="showNickname" class="px-4 py-3 bg-gray-50 dark:bg-gray-700/30 border-t border-gray-100 dark:border-gray-600">
+        <div v-show="showNickname" class="px-4 py-3 bg-gray-50 dark:bg-[#181818] border-t border-gray-100 dark:border-white/10">
           <UInput v-model="state.nickname" placeholder="请输入昵称" size="md"/>
         </div>
 
-        <div class="px-4 py-3 flex items-center justify-between hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors cursor-pointer" @click="showSlogan = !showSlogan">
+        <div class="px-4 py-3 flex items-center justify-between hover:bg-gray-50 dark:hover:bg-[#242424] transition-colors cursor-pointer" @click="showSlogan = !showSlogan">
           <span class="text-gray-700 dark:text-gray-300">个性签名</span>
           <div class="flex items-center space-x-2">
             <span class="text-gray-500 dark:text-gray-400 text-sm">{{ state.slogan || "这个人很懒，什么都没留下" }}</span>
             <UIcon name="i-heroicons-chevron-right" class="w-4 h-4 text-gray-400"/>
           </div>
         </div>
-        <div v-show="showSlogan" class="px-4 py-3 bg-gray-50 dark:bg-gray-700/30 border-t border-gray-100 dark:border-gray-600">
+        <div v-show="showSlogan" class="px-4 py-3 bg-gray-50 dark:bg-[#181818] border-t border-gray-100 dark:border-white/10">
           <UInput v-model="state.slogan" placeholder="请输入个性签名" size="md"/>
         </div>
 
-        <div class="px-4 py-3 flex items-center justify-between hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors cursor-pointer" @click="showLocation = !showLocation">
+        <div class="px-4 py-3 flex items-center justify-between hover:bg-gray-50 dark:hover:bg-[#242424] transition-colors cursor-pointer" @click="showLocation = !showLocation">
           <span class="text-gray-700 dark:text-gray-300">地区</span>
           <div class="flex items-center space-x-2">
             <span class="text-gray-500 dark:text-gray-400 text-sm">{{ state.location || "未设置" }}</span>
             <UIcon name="i-heroicons-chevron-right" class="w-4 h-4 text-gray-400"/>
           </div>
         </div>
-        <div v-show="showLocation" class="px-4 py-3 bg-gray-50 dark:bg-gray-700/30 border-t border-gray-100 dark:border-gray-600">
+        <div v-show="showLocation" class="px-4 py-3 bg-gray-50 dark:bg-[#181818] border-t border-gray-100 dark:border-white/10">
           <UInput v-model="state.location" placeholder="如：贵州 黔西南" size="md"/>
         </div>
 
-        <div class="px-4 py-3 flex items-center justify-between hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors cursor-pointer" @click="showCover = !showCover">
+        <div class="px-4 py-3 flex items-center justify-between hover:bg-gray-50 dark:hover:bg-[#242424] transition-colors cursor-pointer" @click="showCover = !showCover">
           <span class="text-gray-700 dark:text-gray-300">封面</span>
           <div class="flex items-center space-x-2">
             <span v-if="state.coverUrl" class="text-gray-500 dark:text-gray-400 text-sm">已设置</span>
@@ -81,7 +81,7 @@
             <UIcon name="i-heroicons-chevron-right" class="w-4 h-4 text-gray-400"/>
           </div>
         </div>
-        <div v-show="showCover" class="px-4 py-3 bg-gray-50 dark:bg-gray-700/30 border-t border-gray-100 dark:border-gray-600 space-y-3">
+        <div v-show="showCover" class="px-4 py-3 bg-gray-50 dark:bg-[#181818] border-t border-gray-100 dark:border-white/10 space-y-3">
           <UInput v-model="state.coverUrl" placeholder="输入封面地址或上传" size="md"/>
           <label class="cursor-pointer inline-block">
             <UInput
@@ -102,29 +102,29 @@
       </div>
     </div>
 
-    <div class="bg-gray-50 dark:bg-gray-800 shadow-sm mb-2 rounded-lg overflow-hidden">
-      <div class="divide-y divide-gray-100 dark:divide-gray-700">
+    <div class="bg-gray-50 dark:bg-[#1E1E1E] shadow-sm mb-2 rounded-lg overflow-hidden">
+      <div class="divide-y divide-gray-100 dark:divide-white/10">
         <div class="px-4 py-3 flex items-center justify-between">
           <span class="text-gray-700 dark:text-gray-300">登录名</span>
           <span class="text-gray-500 dark:text-gray-400 text-sm">{{ state.username }}</span>
         </div>
 
-        <div class="px-4 py-3 flex items-center justify-between hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors cursor-pointer" @click="showPassword = !showPassword">
+        <div class="px-4 py-3 flex items-center justify-between hover:bg-gray-50 dark:hover:bg-[#242424] transition-colors cursor-pointer" @click="showPassword = !showPassword">
           <span class="text-gray-700 dark:text-gray-300">修改密码</span>
           <UIcon name="i-heroicons-chevron-right" class="w-4 h-4 text-gray-400"/>
         </div>
-        <div v-show="showPassword" class="px-4 py-3 bg-gray-50 dark:bg-gray-700/30 border-t border-gray-100 dark:border-gray-600 space-y-3">
+        <div v-show="showPassword" class="px-4 py-3 bg-gray-50 dark:bg-[#181818] border-t border-gray-100 dark:border-white/10 space-y-3">
           <UInput v-model="state.password" type="password" placeholder="请输入新密码（留空则不修改）" size="md"/>
         </div>
 
-        <div class="px-4 py-3 flex items-center justify-between hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors cursor-pointer" @click="showEmail = !showEmail">
+        <div class="px-4 py-3 flex items-center justify-between hover:bg-gray-50 dark:hover:bg-[#242424] transition-colors cursor-pointer" @click="showEmail = !showEmail">
           <span class="text-gray-700 dark:text-gray-300">邮箱</span>
           <div class="flex items-center space-x-2">
             <span class="text-gray-500 dark:text-gray-400 text-sm">{{ state.email || "未设置" }}</span>
             <UIcon name="i-heroicons-chevron-right" class="w-4 h-4 text-gray-400"/>
           </div>
         </div>
-        <div v-show="showEmail" class="px-4 py-3 bg-gray-50 dark:bg-gray-700/30 border-t border-gray-100 dark:border-gray-600 space-y-3">
+        <div v-show="showEmail" class="px-4 py-3 bg-gray-50 dark:bg-[#181818] border-t border-gray-100 dark:border-white/10 space-y-3">
           <UInput v-model="state.email" type="email" placeholder="请输入邮箱地址" size="md"/>
           <p class="text-xs text-gray-500 dark:text-gray-400">若管理员启用了邮件通知，将在收到评论时发送邮件通知</p>
         </div>

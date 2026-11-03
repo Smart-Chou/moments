@@ -1,5 +1,5 @@
 <template>
-  <div class="relative flex gap-2 text-[15px] dark:bg-neutral-800 p-4" :class="[item.pinned ? 'bg-slate-100 dark:bg-neutral-700' : '']">
+  <div class="relative flex gap-2 text-[15px] dark:bg-[#1E1E1E] p-4" :class="[item.pinned ? 'bg-slate-100 dark:bg-[#242424]' : '']">
     <div class="avatar">
           <NuxtLink :to="`/memo/${item.id}`">
             <div :class="[avatarClass, 'w-10 h-10 overflow-hidden flex-shrink-0']">
@@ -46,9 +46,9 @@
       <div class="flex justify-between items-center relative">
         <div class="flex text-xs text-[#9DA4B0] items-center gap-2">
           <span>{{ formatTime(item.createdAt) }}{{ $dayjs(item.createdAt).isAfter($dayjs()) ? '，未到发布时间，仅自己可见' : '' }}</span>
-          <div v-if="location" class="text-[#576b95] font-medium dark:text-white text-xs select-none flex items-center gap-0.5"><span>{{ location }}</span></div>
+          <div v-if="location" class="text-[#576b95] dark:text-white text-xs select-none flex items-center gap-0.5"><span>{{ location }}</span></div>
         </div>
-        <div @click="showToolbar = !showToolbar" class="toolbar-icon px-2 py-1 bg-[#f7f7f7] dark:bg-slate-700 hover:bg-[#dedede] cursor-pointer rounded flex items-center justify-center">
+        <div @click="showToolbar = !showToolbar" class="toolbar-icon px-2 py-1 bg-[#f7f7f7] dark:bg-[#2E2E2E] hover:bg-[#dedede] cursor-pointer rounded flex items-center justify-center">
           <img class="w-3 h-3" :src="moreIconSvg" />
         </div>
 
@@ -67,8 +67,8 @@
         </div>
       </div>
 
-      <div class="rounded bottom-shadow bg-[#f7f7f7] dark:bg-[#202020] flex flex-col gap-1">
-        <div v-if="likeInfo?.length > 0" class="flex flex-row py-2 px-3 gap-2 items-center text-sm" :class="[item.comments?.length > 0 ? 'border-b border-neutral-200 dark:border-neutral-800' : '']">
+      <div class="rounded bottom-shadow bg-[#f7f7f7] dark:bg-[#181818] flex flex-col gap-1">
+        <div v-if="likeInfo?.length > 0" class="flex flex-row py-2 px-3 gap-2 items-center text-sm" :class="[item.comments?.length > 0 ? 'border-b border-neutral-200 dark:border-white/[0.06]' : '']">
           <div class="text-[#576b95] gap-1">
             <UIcon name="i-carbon-favorite" class="mr-1 relative top-[1px]" />
             {{ visibleLikeInfo.map(info => info.name).join(', ') }}<span v-if="likeNum > visibleLikeInfo.length">{{ visibleLikeInfo.length > 0 ? ', ' : '' }}{{ guestLikeNum }} 人觉得很赞</span>
@@ -124,7 +124,7 @@ const avatarClass = computed(() => {
 })
 
 const moreIconSvg = "data:image/svg+xml,%3csvg%20t='1709204592505'%20class='icon'%20viewBox='0%200%201024%201024'%20version='1.1'%20xmlns='http://www.w3.org/2000/svg'%20p-id='16237'%20width='16'%20height='16'%3e%3cpath%20d='M229.2%20512m-140%200a140%20140%200%201%200%20280%200%20140%20140%200%201%200-280%200Z'%20p-id='16238'%20fill='%238a8a8a'%3e%3c/path%3e%3cpath%20d='M794.8%20512m-140%200a140%20140%200%201%200%20280%200%20140%20140%200%201%200-280%200Z'%20p-id='16239'%20fill='%238a8a8a'%3e%3c/path%3e%3c/svg%3e"
-const tagBadgeClass = "px-3 py-1.5 text-xs transition-all duration-300 hover:scale-105 hover:shadow-lg cursor-pointer bg-gradient-to-r from-gray-50 to-gray-100 dark:from-gray-800/50 dark:to-gray-700/50 hover:from-gray-100 hover:to-gray-200 dark:hover:from-gray-700/70 dark:hover:to-gray-600/70 border border-gray-200/50 dark:border-gray-600/30"
+const tagBadgeClass = "px-3 py-1.5 text-xs transition-all duration-300 hover:scale-105 hover:shadow-lg cursor-pointer bg-gradient-to-r from-gray-50 to-gray-100 dark:from-white/5 dark:to-white/[0.03] hover:from-gray-100 hover:to-gray-200 dark:hover:from-white/10 dark:hover:to-white/[0.06] border border-gray-200/50 dark:border-white/10"
 
 const showToolbar = ref(false)
 const toolbarRef = ref(null)

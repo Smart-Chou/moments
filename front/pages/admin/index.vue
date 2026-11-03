@@ -175,7 +175,7 @@
           </div>
 
           <div v-if="commitsLoading && !commits.length" class="flex items-center justify-center py-10 flex-1">
-            <UIcon name="i-svg-spinners-90-ring" class="w-6 h-6 text-[#07C160]" />
+            <UIcon name="i-carbon-circle-dash" class="w-6 h-6 animate-spin text-[#07C160]" />
             <span class="ml-2 text-sm text-gray-400">加载中...</span>
           </div>
 

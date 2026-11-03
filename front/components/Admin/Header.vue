@@ -2,7 +2,7 @@
   <div
     ref="headerRef"
     class="z-20 sticky top-0 flex items-center gap-1.5 h-12 px-4 -mx-4 -mt-4"
-    :class="[focusMode ? 'md:top-0' : 'md:top-8', stuck ? 'bg-[#F2F2F2] dark:bg-neutral-800/80' : '']"
+    :class="[focusMode ? 'md:top-0' : 'md:top-8', stuck ? 'bg-[#FAFAFA] dark:bg-neutral-800/80 border-b border-black/[0.04] dark:border-white/[0.06]' : 'border-b border-transparent']"
   >
     <button
       class="w-8 h-8 -ml-1 flex items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/10 shrink-0"
@@ -55,7 +55,7 @@
         <UIcon name="i-weui-search-outlined" class="w-[18px] h-[18px] text-gray-600 dark:text-gray-300" />
       </button>
 
-      <div class="relative shrink-0" :class="focusMode ? '' : 'md:hidden'">
+      <div ref="menuRef" class="relative shrink-0" :class="focusMode ? '' : 'md:hidden'">
         <button
           class="w-8 h-8 flex items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/10"
           title="页面导航"
@@ -63,20 +63,20 @@
         >
           <UIcon name="i-weui-more-filled" class="w-5 h-5 text-gray-600 dark:text-gray-300" />
         </button>
+        <!-- 详情页更多菜单同款：微信简洁行式，默认无背景、hover 才显背景 -->
         <div
           v-show="menuOpen"
-          class="absolute right-0 top-full mt-2 w-52 bg-white dark:bg-[#2A2A2A] rounded-xl shadow-lg border border-black/5 dark:border-white/10 py-2 z-30"
+          class="absolute right-0 top-full mt-2 w-36 bg-white dark:bg-neutral-800 rounded-xl shadow-xl p-2 space-y-1 border border-black/5 dark:border-white/10 z-30"
         >
           <button
             v-for="item in menuItems"
             :key="item.label"
-            class="w-full flex items-center gap-3 px-4 py-2.5 text-left transition-colors"
-            :class="item.active ? 'text-[#07C160] font-medium' : 'text-gray-700 dark:text-gray-200 hover:bg-[#F0F0F0] dark:hover:bg-white/5'"
+            class="w-full flex items-center gap-2.5 px-4 py-2.5 rounded-lg text-left text-[15px] text-gray-800 dark:text-gray-100 hover:bg-[#F0F0F0] dark:hover:bg-white/5 transition-colors"
+            :class="item.active ? 'text-[#07C160] font-medium' : ''"
             @click="item.onClick(); menuOpen = false"
           >
-            <UIcon :name="item.icon" class="w-[18px] h-[18px] shrink-0" :class="item.active ? 'text-[#07C160]' : 'text-gray-400 dark:text-gray-500'" />
-            <span class="text-sm">{{ item.label }}</span>
-            <UIcon v-if="item.active" name="i-carbon-checkmark" class="w-4 h-4 ml-auto text-[#07C160]" />
+            <UIcon :name="item.icon" class="w-4 h-4 shrink-0" :class="item.active ? 'text-[#07C160]' : 'text-gray-400 dark:text-gray-500'" />
+            <span class="truncate">{{ item.label }}</span>
           </button>
         </div>
       </div>
@@ -132,6 +132,12 @@ const goBack = () => useRouter().back()
 const searchOpen = ref(false)
 const searchInputRef = ref()
 const menuOpen = ref(false)
+const menuRef = ref<HTMLElement | null>(null)
+
+// 点击菜单外部区域自动收起
+onClickOutside(menuRef, () => {
+  menuOpen.value = false
+})
 
 const openSearch = async () => {
   searchOpen.value = true

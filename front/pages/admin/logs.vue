@@ -14,12 +14,13 @@
             刷新
           </button>
           <div class="w-px self-stretch bg-gray-200 dark:bg-white/10"></div>
-          <Confirm @ok="clearLogs">
-            <button class="flex items-center gap-1.5 px-2.5 py-1.5 text-xs text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors">
-              <UIcon name="i-weui-delete-outlined" class="w-3.5 h-3.5" />
-              清空
-            </button>
-          </Confirm>
+          <button
+            class="flex items-center gap-1.5 px-2.5 py-1.5 text-xs text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors"
+            @click="showClearConfirm = true"
+          >
+            <UIcon name="i-weui-delete-outlined" class="w-3.5 h-3.5" />
+            清空
+          </button>
         </div>
         <span class="text-xs text-gray-400 dark:text-gray-500">共 {{ totalLogs }} 条</span>
       </div>
@@ -81,6 +82,14 @@
         已经到底了
       </span>
     </div>
+
+    <Confirm
+      v-model="showClearConfirm"
+      title="清空日志"
+      message="确定要清空所有登录日志吗？该操作不可恢复。"
+      confirm-text="清空"
+      @confirm="clearLogs"
+    />
   </div>
 </template>
 
@@ -138,12 +147,16 @@ const loadMore = async () => {
   }
 }
 
+const showClearConfirm = ref(false)
+
 const clearLogs = async () => {
   try {
     await useMyFetch('/user/loginLog/clear', null, 'POST')
+    showClearConfirm.value = false
     logs.value = []
     totalLogs.value = 0
     hasNext.value = false
+    page.value = 1
     toast.success('登录日志已清空')
   } catch (error) {
     console.error('清空登录日志失败:', error)

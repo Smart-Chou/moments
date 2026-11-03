@@ -1,11 +1,13 @@
 <template>
   <Header v-bind:user="currentUser"/>
-  <!-- 未读互动胶囊，仅专注模式/移动端 -->
-  <div class="relative">
+  <!-- 未读互动通知条，仅专注模式/移动端，位于封面与列表之间 -->
+  <div
+    v-if="currentUser.id && unreadCount > 0"
+    class="flex justify-center px-3 pb-3"
+    :class="focusMode ? '' : 'md:hidden'"
+  >
     <button
-      v-if="currentUser.id && unreadCount > 0"
-      class="absolute -top-8 left-1/2 -translate-x-1/2 flex items-center gap-1.5 pl-1 pr-3 py-1 bg-[#3B3B3B]/90 dark:bg-neutral-600/90 backdrop-blur-md rounded-full shadow-lg hover:bg-[#3B3B3B] dark:hover:bg-neutral-600 transition-colors"
-      :class="focusMode ? '' : 'md:hidden'"
+      class="flex items-center gap-3.5 pl-1.5 pr-4 py-1.5 bg-[#3B3B3B]/90 dark:bg-[#2E2E2E]/90 backdrop-blur-md rounded-md hover:bg-[#3B3B3B] dark:hover:bg-[#2E2E2E] transition-colors"
       @click="messageDrawerOpen = true"
     >
       <img
@@ -19,9 +21,9 @@
       </span>
       <span class="text-[13px] text-white/95">{{ unreadCount }}条新消息</span>
     </button>
-    <div class="flex flex-col divide-y divide-[#C0BEBF]/20">
-      <Memo v-bind:memo="m" v-for="m in memos" :key="m.id" />
-    </div>
+  </div>
+  <div class="flex flex-col divide-y divide-[#C0BEBF]/20">
+    <Memo v-bind:memo="m" v-for="m in memos" :key="m.id" />
   </div>
   <div ref="loadMoreEle" class="text-xs text-center text-gray-500 py-2" :class="loadingMore ? '' : 'cursor-pointer'" @click="loadMore" v-if="hasNext">{{ loadingMore ? '加载中...' : '点击加载更多' }}</div>
   <div class="text-xs text-center text-gray-500 py-2" v-else>已经到底啦</div>

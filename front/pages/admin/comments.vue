@@ -126,48 +126,13 @@
       已经到底啦
     </div>
 
-    <UModal v-model="showDeleteModal">
-      <div class="p-6 sm:p-8">
-        <div class="flex items-center space-x-4 pb-6 mb-6 border-b border-gray-100 dark:border-gray-800">
-          <div class="w-12 h-12 rounded-full bg-red-50 dark:bg-red-900/20 flex items-center justify-center flex-shrink-0">
-            <UIcon name="i-weui-delete-outlined" class="w-6 h-6 text-red-500 dark:text-red-400" />
-          </div>
-          <div>
-            <h3 class="text-lg font-semibold text-gray-900 dark:text-white">{{ batchMode ? '批量删除评论' : '删除评论' }}</h3>
-            <p class="text-sm text-gray-500 dark:text-gray-400 mt-0.5">此操作不可逆</p>
-          </div>
-        </div>
-
-        <div class="mb-8">
-          <p class="text-base text-gray-700 dark:text-gray-300 leading-relaxed">
-            {{ batchMode ? '确定要删除选中的 ' + selectedIds.length + ' 条评论吗？' : '确定要删除这条评论吗？' }}
-          </p>
-        </div>
-
-        <div class="flex justify-end space-x-3">
-          <UButton
-            color="gray"
-            variant="ghost"
-            size="md"
-            @click="showDeleteModal = false"
-            :disabled="deleting"
-            class="px-5"
-          >
-            取消
-          </UButton>
-          <UButton
-            :loading="deleting"
-            color="red"
-            variant="solid"
-            size="md"
-            @click="doDelete"
-            class="px-6 bg-red-600 hover:bg-red-700 text-white font-medium shadow-sm"
-          >
-            {{ deleting ? '删除中...' : '确认' }}
-          </UButton>
-        </div>
-      </div>
-    </UModal>
+    <Confirm
+      v-model="showDeleteModal"
+      :title="batchMode ? '批量删除评论' : '删除评论'"
+      :message="batchMode ? `确定要删除选中的 ${selectedIds.length} 条评论吗？` : '确定要删除这条评论吗？'"
+      :loading="deleting"
+      @confirm="doDelete"
+    />
   </div>
 </template>
 

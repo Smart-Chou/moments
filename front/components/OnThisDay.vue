@@ -47,7 +47,7 @@
             <span class="shrink-0 text-[10px] text-gray-400 dark:text-gray-500">{{ dateOf(memo) }}</span>
           </div>
           <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400 truncate group-hover:text-gray-700 dark:group-hover:text-gray-300">
-            {{ excerpt(memo.content) }}
+            {{ excerptOf(memo) }}
           </p>
         </div>
       </div>
@@ -81,7 +81,14 @@ const yearOf = (memo: MemoVO) => String(memo.createdAt || '').slice(0, 4);
 const dateOf = (memo: MemoVO) => String(memo.createdAt || '').slice(5, 10);
 const thumbOf = (memo: MemoVO) => memo.imgConfigs?.[0]?.thumbUrl || memo.imgConfigs?.[0]?.url || '';
 
-/* 摘要：走项目统一的 markdown 渲染（md.render）再剥掉 HTML 标签，避免摘要里出现原始 markdown 语法 */
+/* 摘要：有标题优先显示标题，无标题才回退内容摘要 */
+const excerptOf = (memo: MemoVO) => {
+  const title = (memo.title || '').trim();
+  if (title) return title;
+  return excerpt(memo.content);
+};
+
+/* 内容摘要：走项目统一的 markdown 渲染（md.render）再剥掉 HTML 标签，避免摘要里出现原始 markdown 语法 */
 const excerpt = (content: string) => {
   const text = md
     .render(content || '')

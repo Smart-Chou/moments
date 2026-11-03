@@ -40,6 +40,8 @@
           <span>RSS</span>
         </a>
       </div>
+      <!-- 封面标题下的扩展位（如留言板模板的留言统计），无内容时不占位 -->
+      <slot name="cover-extra" />
     </div>
 
     <div v-if="!props.hideUserInfo" class="absolute right-2 bottom-[-40px]">
@@ -91,14 +93,14 @@
     <div
       v-if="$route.path === '/'"
       :class="[
-        y > 100 ? 'bg-[#F2F2F2] dark:bg-neutral-800/80' : 'text-[#F5F5F5]',
+        y > 100 ? 'bg-[#FAFAFA] border-black/[0.04] dark:bg-[#111111]/80 dark:border-white/[0.06]' : 'text-[#F5F5F5] border-transparent',
         focusMode
           ? 'md:right-0 md:mx-auto md:w-content-focus'
           : y > 24
             ? 'md:top-8 md:left-m-content-half md:w-content'
             : 'md:absolute md:w-content',
       ]"
-      class="flex md:justify-end justify-between items-center px-4 h-12 w-full fixed top-0 left-0 z-10">
+      class="flex md:justify-end justify-between items-center px-4 h-12 w-full fixed top-0 left-0 z-10 border-b">
       <div v-show="y > 100" class="absolute inset-0 flex items-center justify-center pointer-events-none">
         <h1>{{ props.user.nickname }}</h1>
       </div>
@@ -128,7 +130,7 @@
         overlay: {
           base: 'fixed inset-0 bg-gray-900/50 backdrop-blur-sm',
         },
-        background: 'bg-white dark:bg-gray-900',
+        background: 'bg-white dark:bg-[#1E1E1E]',
         ring: '',
         rounded: '',
         shadow: 'shadow-xl',

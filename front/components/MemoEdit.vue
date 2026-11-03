@@ -11,7 +11,7 @@
     </div>
 
     <!-- 输入区 + 附件预览 + 上传按钮 + 功能按钮 -->
-    <div class="bg-white dark:bg-gray-800 rounded-xl overflow-visible">
+    <div class="bg-white dark:bg-gray-800 rounded-xl overflow-visible" @paste="handlePaste">
       <div class="p-4 relative space-y-3">
         <UInput
           v-model="state.title"
@@ -58,15 +58,62 @@
         <upload-image-preview :imgs="state.imgs" :inDrawer="props.inDrawer" @remove-image="handleRemoveImage" @drag-image="handleDragImage"/>
         <music-preview v-if="state.music && state.music.id && state.music.type && state.music.server"
                        v-bind="state.music"/>
-        <video-preview-iframe v-if="state.video.type === 'bilibili' && state.video.value" :url="state.video.value"/>
-        <video-preview v-if="state.video.type === 'online' && state.video.value" :url="state.video.value"/>
+        <div v-if="state.music.server === 'local' && state.music.id" class="flex items-center gap-2">
+          <UInput v-model="state.music.title" placeholder="歌曲名称（选填）" size="sm" class="flex-1"/>
+          <UInput v-model="state.music.artist" placeholder="歌手名称（选填）" size="sm" class="flex-1"/>
+          <UButton color="gray" variant="ghost" size="sm" icon="i-carbon-close" title="移除音频" @click="clearLocalAudio"/>
+        </div>
+        <div v-if="state.video.value" class="relative group/video">
+          <video-preview-iframe v-if="state.video.type === 'bilibili' && state.video.value" :url="state.video.value"/>
+          <video-preview v-if="state.video.type === 'online' && state.video.value" :url="state.video.value"/>
+          <div class="absolute top-1 right-1 z-10 w-6 h-6 rounded-full bg-black/50 text-white flex items-center justify-center opacity-100 md:opacity-0 md:group-hover/video:opacity-100 transition-opacity cursor-pointer" title="移除视频" @click="clearVideo">
+            <UIcon name="i-weui-close-outlined" class="w-3.5 h-3.5"/>
+          </div>
+        </div>
         <external-url-preview :favicon="state.externalFavicon" :title="state.externalTitle" :url="state.externalUrl"/>
       </div>
 
-      <!-- 附件上传 -->
+      <!-- 附件上传：点击 + 直接选文件；链接模式为一体化输入组（输入框+添加+切换） -->
       <div class="px-4 pb-4">
-        <div @click="isAttachmentSlideoverOpen = true" class="w-20 h-20 bg-gray-100 dark:bg-gray-800 rounded-lg flex flex-col items-center justify-center cursor-pointer hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors relative">
-          <UIcon name="i-weui-add-outlined" class="w-8 h-8 text-gray-400"/>
+        <div class="flex items-end gap-1.5">
+          <div v-if="linkMode" class="flex-1 flex items-center gap-0.5 bg-gray-100 dark:bg-gray-800 rounded-lg pl-3 pr-1.5 h-10">
+            <UInput
+              v-model="imgUrlToAdd"
+              placeholder="粘贴图片链接，按 Enter 添加"
+              size="sm"
+              variant="none"
+              class="flex-1"
+              :ui="{
+                base: '!bg-transparent !shadow-none !ring-0 focus:!ring-0',
+                wrapper: '!bg-transparent !shadow-none !ring-0'
+              }"
+              @keyup.enter="addImgFromUrl"
+            />
+            <button class="group/transfer p-1.5 rounded-md flex items-center justify-center text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors" title="返回上传" @click="toggleLinkMode">
+              <UIcon name="i-weui-transfer2-outlined" class="w-5 h-5 block group-hover/transfer:hidden"/>
+              <UIcon name="i-weui-transfer2-filled" class="w-5 h-5 hidden group-hover/transfer:block"/>
+            </button>
+            <button class="p-1.5 rounded-md flex items-center justify-center text-[#07C160] hover:text-[#06AD56] transition-colors" title="添加图片" @click="addImgFromUrl">
+              <UIcon name="i-weui-add-outlined" class="w-5 h-5 block"/>
+            </button>
+          </div>
+          <template v-else>
+            <div class="relative w-20 h-20 bg-gray-100 dark:bg-gray-800 rounded-lg flex items-center justify-center cursor-pointer hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors" title="上传图片、视频或音频" @click="openFileDialog">
+              <UIcon name="i-weui-add-outlined" class="w-8 h-8 text-gray-400"/>
+              <input ref="fileInput" type="file" accept="image/*,video/*,audio/*" multiple class="hidden" @change="uploadFiles"/>
+            </div>
+            <button class="group/transfer rounded-md text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors" title="添加图片链接" @click="toggleLinkMode">
+              <UIcon name="i-weui-transfer2-outlined" class="w-5 h-5 block group-hover/transfer:hidden"/>
+              <UIcon name="i-weui-transfer2-filled" class="w-5 h-5 hidden group-hover/transfer:block"/>
+            </button>
+          </template>
+        </div>
+        <div v-if="isUploading" class="mt-2 max-w-xs space-y-1">
+          <div class="flex justify-between text-xs text-gray-500 dark:text-gray-400">
+            <span class="truncate">{{ uploadFilename }}</span>
+            <span class="flex-shrink-0 ml-2">{{ uploadCurrent }}/{{ uploadTotal }}</span>
+          </div>
+          <UProgress :value="uploadProgress" size="sm"/>
         </div>
       </div>
 
@@ -305,8 +352,8 @@
         </div>
 
         <div class="space-y-4 flex-1">
-          <UInput 
-            v-model="state.location" 
+          <UInput
+            v-model="state.location"
             placeholder="例如：北京 朝阳区 三里屯"
             size="md"
           />
@@ -318,93 +365,6 @@
         </div>
 
         <UButton color="primary" block @click="isLocationSlideoverOpen = false">完成</UButton>
-      </div>
-    </USlideover>
-
-    <!-- 附件上传 Slideover -->
-    <USlideover v-model="isAttachmentSlideoverOpen" :ui="{ width: 'w-full max-w-md' }">
-      <div class="p-4 space-y-4 h-full flex flex-col">
-        <!-- 标题栏 -->
-        <div class="flex items-center justify-between">
-          <h3 class="text-lg font-medium">上传附件</h3>
-          <UIcon name="i-carbon-close" class="w-5 h-5 cursor-pointer" @click="isAttachmentSlideoverOpen = false"/>
-        </div>
-
-        <div class="flex-1 overflow-y-auto p-4 space-y-4">
-          <!-- 上传区域 -->
-          <div class="border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg p-6 text-center hover:border-blue-400 dark:hover:border-blue-500 transition-colors duration-200">
-            <UIcon name="i-carbon-cloud-upload" class="w-12 h-12 text-gray-400 dark:text-gray-500 mx-auto mb-3 cursor-pointer hover:text-blue-500 transition-colors duration-200" @click="openFileDialog" />
-            <div class="text-sm text-gray-600 dark:text-gray-300 mb-2">
-              拖拽文件到此处或
-              <label class="text-blue-500 dark:text-blue-400 cursor-pointer hover:underline">
-                点击上传
-                <input ref="fileInput" type="file" accept="image/*,video/*,audio/*" multiple @change="uploadFiles" class="hidden" />
-              </label>
-            </div>
-            <p class="text-xs text-gray-400 dark:text-gray-500">支持图片、视频、音频</p>
-          </div>
-
-          <!-- 上传进度 -->
-          <div v-if="isUploading" class="space-y-2">
-            <div class="flex justify-between text-sm">
-              <span class="text-gray-600 dark:text-gray-300">{{ uploadFilename }}</span>
-              <span class="text-gray-500 dark:text-gray-400">{{ uploadCurrent }}/{{ uploadTotal }}</span>
-            </div>
-            <UProgress :value="uploadProgress" size="sm" />
-          </div>
-
-          <!-- 已添加图片列表 -->
-          <div v-if="imgList.length > 0" class="space-y-2">
-            <h4 class="text-sm font-medium text-gray-700 dark:text-gray-300">已添加 {{ imgList.length }} 张图片</h4>
-            <div class="grid grid-cols-4 gap-2">
-              <div v-for="(img, index) in imgList" :key="index" class="relative group aspect-square">
-                <img :src="img" class="w-full h-full object-cover rounded-md border border-gray-200 dark:border-gray-600" />
-                <div class="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-50 transition-opacity duration-200 rounded-md flex items-center justify-center">
-                  <UIcon name="i-carbon-close" class="w-5 h-5 text-white opacity-0 group-hover:opacity-100 cursor-pointer" @click="removeImg(index)" />
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- 在线视频 -->
-          <div v-if="state.video.value && state.video.type === 'online'" class="p-3 bg-green-50 dark:bg-green-900/20 rounded-lg">
-            <div class="flex items-center gap-2">
-              <UIcon name="i-carbon-video-player" class="w-5 h-5 text-green-500"/>
-              <span class="text-sm text-green-700 dark:text-green-300 truncate flex-1">视频: {{ state.video.value }}</span>
-              <UIcon name="i-carbon-close" class="w-5 h-5 text-gray-400 cursor-pointer" @click="clearVideo"/>
-            </div>
-          </div>
-
-          <!-- 本地音频 -->
-          <div v-if="uploadedAudioUrl || (state.music.server === 'local' && state.music.id)" class="space-y-3">
-            <div class="p-3 bg-green-50 dark:bg-green-900/20 rounded-lg">
-              <div class="flex items-center gap-2">
-                <UIcon name="i-carbon-music" class="w-5 h-5 text-green-500"/>
-                <span class="text-sm text-green-700 dark:text-green-300 truncate flex-1">音频已添加</span>
-                <UIcon name="i-carbon-close" class="w-5 h-5 text-gray-400 cursor-pointer" @click="clearLocalAudio"/>
-              </div>
-            </div>
-            <UInput v-model="musicTitle" placeholder="歌曲名称（选填）" size="sm" />
-            <UInput v-model="musicArtist" placeholder="歌手名称（选填）" size="sm" />
-          </div>
-
-          <!-- 图片URL输入 -->
-          <div class="space-y-2">
-            <label class="text-sm text-gray-600 dark:text-gray-300">添加图片链接</label>
-            <div class="flex gap-2">
-              <UInput v-model="imgUrlToAdd" placeholder="输入图片URL" class="flex-1" size="sm" />
-              <UButton @click="addImgFromUrl" size="sm" color="primary">
-                <UIcon name="i-carbon-add" class="w-4 h-4" />
-              </UButton>
-            </div>
-          </div>
-        </div>
-
-        <!-- 底部按钮 -->
-        <div class="flex gap-2">
-          <UButton @click="confirmAttachments" color="primary" class="flex-1 justify-center">确定</UButton>
-          <UButton color="white" @click="clearAllAttachments">清空</UButton>
-        </div>
       </div>
     </USlideover>
 
@@ -487,9 +447,7 @@ const existTags = ref<string[]>([])
 const reset = () => {
   Object.assign(state, defaultState)
   selectedTags.value = []
-  uploadedAudioUrl.value = ''
-  musicTitle.value = ''
-  musicArtist.value = ''
+  linkMode.value = false
   imgUrlToAdd.value = ''
 }
 
@@ -525,7 +483,6 @@ const isLocationSlideoverOpen = ref(false)
 const isVideoSlideoverOpen = ref(false)
 const isMusicSlideoverOpen = ref(false)
 const isLinkSlideoverOpen = ref(false)
-const isAttachmentSlideoverOpen = ref(false)
 
 const openPermissionSlideover = () => {
   isPermissionSlideoverOpen.value = true
@@ -593,6 +550,7 @@ const handleExternalUrlConfirm = ({ url, title, favicon }: { url: string, title:
 
 // 附件上传相关
 const fileInput = ref<HTMLInputElement | null>(null)
+const linkMode = ref(false)
 
 const isUploading = ref(false)
 const uploadProgress = ref(0)
@@ -600,12 +558,14 @@ const uploadFilename = ref('')
 const uploadTotal = ref(0)
 const uploadCurrent = ref(0)
 const imgUrlToAdd = ref('')
-const uploadedAudioUrl = ref('')
-const musicTitle = ref('')
-const musicArtist = ref('')
 
 const openFileDialog = () => {
   fileInput.value?.click()
+}
+
+const toggleLinkMode = () => {
+  linkMode.value = !linkMode.value
+  if (!linkMode.value) imgUrlToAdd.value = ''
 }
 
 const filesToFileList = (files: File[]): FileList => {
@@ -618,9 +578,12 @@ const uploadFiles = async (event: Event) => {
   const target = event.target as HTMLInputElement
   const files = target.files
   if (!files || files.length === 0) return
+  await uploadFileList(Array.from(files))
+  target.value = ''
+}
 
-  const fileArray = Array.from(files)
-
+// 上传核心：文件选择与粘贴共用
+const uploadFileList = async (fileArray: File[]) => {
   const imageFiles = fileArray.filter(file => file.type.startsWith('image/'))
   const videoFiles = fileArray.filter(file => file.type.startsWith('video/'))
   const audioFiles = fileArray.filter(file => file.type.startsWith('audio/'))
@@ -663,14 +626,38 @@ const uploadFiles = async (event: Event) => {
       })
       if (result.length) {
         toast.success("音频上传成功")
-        uploadedAudioUrl.value = result[0]
+        state.music = {
+          id: result[0],
+          api: '',
+          server: 'local',
+          type: 'song',
+          title: '',
+          artist: '',
+          lyrics: state.music.lyrics || ''
+        }
       }
     }
   } finally {
     isUploading.value = false
     uploadProgress.value = 0
-    target.value = ''
   }
+}
+
+// 粘贴上传：在编辑卡片内任意位置粘贴图片/视频/音频文件直接上传
+const handlePaste = async (e: ClipboardEvent) => {
+  const items = e.clipboardData?.items
+  if (!items || items.length === 0) return
+  const files: File[] = []
+  for (const item of items) {
+    if (item.kind === 'file') {
+      const f = item.getAsFile()
+      if (f) files.push(f)
+    }
+  }
+  const supported = files.filter(f => /^(image|video|audio)\//.test(f.type))
+  if (supported.length === 0) return
+  e.preventDefault() // 有可上传文件时阻止默认粘贴（如把图片当文本插入）
+  await uploadFileList(supported)
 }
 
 const addImgFromUrl = () => {
@@ -682,20 +669,11 @@ const addImgFromUrl = () => {
   imgUrlToAdd.value = ''
 }
 
-const removeImg = (index: number) => {
-  const imgsArr = state.imgs.split(',').filter(Boolean)
-  imgsArr.splice(index, 1)
-  state.imgs = imgsArr.join(',')
-}
-
 const clearVideo = () => {
   state.video = { type: 'bilibili', value: '' }
 }
 
 const clearLocalAudio = () => {
-  uploadedAudioUrl.value = ''
-  musicTitle.value = ''
-  musicArtist.value = ''
   if (state.music.server === 'local') {
     state.music = {
       id: '',
@@ -708,35 +686,6 @@ const clearLocalAudio = () => {
     }
   }
 }
-
-const confirmAttachments = () => {
-  // 如果有上传的本地音频，更新state.music
-  if (uploadedAudioUrl.value) {
-    state.music = {
-      id: uploadedAudioUrl.value,
-      api: '',
-      server: 'local',
-      type: 'song',
-      title: musicTitle.value,
-      artist: musicArtist.value,
-      lyrics: state.music.lyrics || ''
-    }
-  }
-  isAttachmentSlideoverOpen.value = false
-  toast.success("附件已保存")
-}
-
-const clearAllAttachments = () => {
-  state.imgs = ''
-  state.video = { type: 'bilibili', value: '' }
-  clearLocalAudio()
-  isAttachmentSlideoverOpen.value = false
-}
-
-// 外部链接相关 - 用于附件上传中的链接输入
-const externalUrlInput = ref('')
-const externalTitleInput = ref('')
-const externalFaviconInput = ref('')
 
 const handleDragImage = (imgs: string[]) => {
   state.imgs = imgs.filter(Boolean).join(",")
@@ -813,16 +762,6 @@ onMounted(async () => {
     Object.assign(state.video, ext.video)
     selectedLabel.value = res.tags ? res.tags.substring(0,res.tags.length-1).split(',') : []
     state.createdAt = dayjs(res.createdAt).format()
-    
-    externalUrlInput.value = state.externalUrl
-    externalTitleInput.value = state.externalTitle
-    externalFaviconInput.value = state.externalFavicon
-
-    if (state.music.server === 'local' && state.music.id) {
-      uploadedAudioUrl.value = state.music.id
-      musicTitle.value = state.music.title || ''
-      musicArtist.value = state.music.artist || ''
-    }
   }
   await loadTags()
 })

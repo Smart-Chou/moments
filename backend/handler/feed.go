@@ -1,6 +1,7 @@
 package handler
 
 import (
+	_ "embed"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -19,6 +20,9 @@ import (
 	"github.com/microcosm-cc/bluemonday"
 )
 
+//go:embed feed.xsl
+var feedXSL []byte
+
 type FeedHandler struct {
 	base BaseHandler
 }
@@ -29,6 +33,7 @@ func NewFeedHandler(injector do.Injector) *FeedHandler {
 	}
 }
 
+// GetFeed 恒输出 RSS XML；浏览器访问时由 /feed.xsl 渲染成可视化订阅页，RSS 阅读器忽略样式表
 func (r FeedHandler) GetFeed(c echo.Context) error {
 	frontendHost := fmt.Sprintf("%s://%s", c.Scheme(), c.Request().Host)
 	feed, err := r.generateFeed(frontendHost)
@@ -36,9 +41,24 @@ func (r FeedHandler) GetFeed(c echo.Context) error {
 		return FailRespWithMsg(c, Fail, "Feed生成失败")
 	}
 
-	c.Response().Header().Set(echo.HeaderContentType, "application/rss+xml; charset=utf-8")
+	// 必须用 application/xml：Chrome 对 application/rss+xml 不套用 xml-stylesheet，页面无法渲染（litebbs 同为 application/xml）
+	c.Response().Header().Set(echo.HeaderContentType, "application/xml; charset=utf-8")
 
-	return c.String(http.StatusOK, feed)
+	return c.String(http.StatusOK, injectRssStylesheet(feed))
+}
+
+// GetFeedXSL 下发 RSS 可视化样式表
+func (r FeedHandler) GetFeedXSL(c echo.Context) error {
+	return c.Blob(http.StatusOK, "text/xsl; charset=utf-8", feedXSL)
+}
+
+// injectRssStylesheet 在 XML 声明后插入 xsl 样式表处理指令（查看源码仍是原始 RSS XML）
+func injectRssStylesheet(feed string) string {
+	const pi = `<?xml-stylesheet type="text/xsl" href="/feed.xsl"?>`
+	if idx := strings.Index(feed, "?>"); idx != -1 {
+		return feed[:idx+2] + "\n" + pi + feed[idx+2:]
+	}
+	return pi + "\n" + feed
 }
 
 func (r FeedHandler) generateFeed(host string) (string, error) {
@@ -74,16 +94,6 @@ func (r FeedHandler) generateFeed(host string) (string, error) {
 	generatedFeed := generateFeedItems(memos, &sysConfigVO, &user, host)
 
 	return generatedFeed.ToRss()
-
-	// // 将RSS内容写入/feed/default_feed.xml
-	// target := "/feed/default_feed.xml"
-	// dir := filepath.Dir(target)
-	// if err := os.MkdirAll(dir, os.ModePerm); err != nil {
-	// 	return "", fmt.Errorf("创建目录失败: %w", err)
-	// }
-	// if err := os.WriteFile(target, []byte(feed), 0644); err != nil {
-	// 	return "", fmt.Errorf("写入Feed失败: %w", err)
-	// }
 }
 
 func generateFeedItems(memos []db.Memo, sysConfigVO *vo.FullSysConfigVO, user *db.User, host string) *feeds.Feed {
@@ -94,6 +104,8 @@ func generateFeedItems(memos []db.Memo, sysConfigVO *vo.FullSysConfigVO, user *d
 		Description: user.Slogan,
 		Author:      &feeds.Author{Name: user.Nickname, Email: user.Email},
 		Created:     now,
+		// 站点头像（管理员头像），可视化订阅页与支持 <image> 的阅读器使用
+		Image: &feeds.Image{Url: user.AvatarUrl, Title: sysConfigVO.Title, Link: host},
 	}
 
 	feed.Items = []*feeds.Item{}

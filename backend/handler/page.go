@@ -175,6 +175,7 @@ func (h PageHandler) SavePage(c echo.Context) error {
 		existing.Status = page.Status
 		existing.SortOrder = page.SortOrder
 		existing.EnableComment = page.EnableComment
+		existing.Template = page.Template
 		existing.Ext = page.Ext
 
 		if err := h.base.db.Save(&existing).Error; err != nil {

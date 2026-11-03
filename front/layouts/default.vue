@@ -1,5 +1,5 @@
 <template>
-  <div class="relative min-h-screen dark:bg-neutral-900">
+  <div class="relative min-h-screen dark:bg-[#111111]">
     <!-- 专注模式提示 -->
     <Transition name="fade">
       <div
@@ -13,13 +13,13 @@
     <!-- 统一布局容器：PC 三栏 / 专注模式 / 移动端 -->
     <div class="min-h-screen md:flex md:justify-center" :class="focusMode ? '' : 'md:pt-6'">
       <div
-        class="w-full min-h-screen bg-white dark:bg-neutral-900 md:shrink-0 md:overflow-clip md:shadow-2xl dark:md:shadow-black/40"
-        :class="focusMode ? 'md:w-content-focus' : 'md:w-window md:rounded-t-md'"
+        class="w-full min-h-screen bg-white dark:bg-[#111111] md:bg-[#E0E0E0] md:dark:bg-[#1E1E1E] md:shrink-0 md:overflow-clip md:shadow-2xl dark:md:shadow-black/40"
+        :class="focusMode ? 'md:w-content-focus' : 'md:w-window md:rounded-t-lg'"
       >
         <!-- 顶部标题栏：横跨三栏，仅 PC 非专注模式显示 -->
         <div
           v-show="!focusMode"
-          class="sticky top-0 z-10 h-8 bg-[#DBDBDB] dark:bg-neutral-800 backdrop-blur-md hidden md:flex items-center justify-end px-3 shrink-0"
+          class="sticky top-0 z-10 h-8 bg-[#E0E0E0] dark:bg-[#1E1E1E] backdrop-blur-md hidden md:flex items-center justify-end px-3 shrink-0"
         >
           <div class="flex items-center">
             <button
@@ -35,7 +35,7 @@
               class="w-8 h-8 flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
               title="专注模式"
             >
-              <UIcon name="i-carbon-screen" class="w-4 h-4 text-gray-700 dark:text-gray-300" />
+              <UIcon name="i-weui-pad-outlined" class="w-4 h-4 text-gray-700 dark:text-gray-300" />
             </button>
             <button
               @click="goHome"
@@ -48,11 +48,11 @@
         </div>
 
         <!-- 三栏 -->
-        <div class="flex items-start">
+        <div class="flex items-start md:items-stretch">
           <!-- 左栏：图标导航 -->
           <aside
             v-show="!focusMode"
-            class="hidden md:block w-sidebar flex-shrink-0 self-start sticky top-8 h-[calc(100vh-2rem)] bg-[#DBDBDB] dark:bg-neutral-800 backdrop-blur-md z-40"
+            class="hidden md:block w-sidebar flex-shrink-0 self-start sticky top-8 h-[calc(100vh-2rem)] bg-[#E0E0E0] dark:bg-[#1E1E1E] backdrop-blur-md z-40"
           >
             <div class="h-full flex flex-col items-center pt-2.5 pb-5">
               <!-- 站长头像：点击弹出资料卡 -->
@@ -75,7 +75,7 @@
                   <div
                     v-if="showProfileCard"
                     ref="profilePanelRef"
-                    class="absolute left-8 top-0 ml-3 w-[280px] bg-white dark:bg-neutral-800 rounded-lg shadow-xl ring-1 ring-black/5 dark:ring-white/10 overflow-hidden"
+                    class="absolute left-8 top-0 ml-3 w-[280px] bg-white dark:bg-[#242424] rounded-lg shadow-xl ring-1 ring-black/5 dark:ring-white/10 overflow-hidden"
                   >
                     <div>
                       <!-- 基本信息 -->
@@ -92,7 +92,7 @@
                           <p class="mt-1 text-xs text-gray-500 dark:text-gray-400 truncate">地区：{{ currentUser?.location || '贵州 黔西南' }}</p>
                         </div>
                       </div>
-                      <div class="mx-5 h-px bg-gray-100 dark:bg-neutral-700"></div>
+                      <div class="mx-5 h-px bg-gray-100 dark:bg-white/10"></div>
 
                       <div class="pl-5 pr-4 py-4 flex items-center">
                         <span class="w-20 shrink-0 text-[15px] text-gray-800 dark:text-gray-200">动态</span>
@@ -106,7 +106,7 @@
                           <UIcon name="i-weui-arrow-outlined" class="w-3.5 h-3.5 text-gray-400 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity"/>
                         </div>
                       </div>
-                      <div class="mx-5 h-px bg-gray-100 dark:bg-neutral-700"></div>
+                      <div class="mx-5 h-px bg-gray-100 dark:bg-white/10"></div>
 
                       <div class="pl-5 pr-4 py-4 flex items-start">
                         <span class="w-20 shrink-0 text-[15px] text-gray-800 dark:text-gray-200">相册</span>
@@ -118,7 +118,7 @@
                           <UIcon name="i-weui-arrow-outlined" class="absolute right-1 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity"/>
                         </div>
                       </div>
-                      <div class="mx-5 h-px bg-gray-100 dark:bg-neutral-700"></div>
+                      <div class="mx-5 h-px bg-gray-100 dark:bg-white/10"></div>
 
                       <!-- 发动态：仅登录用户可见 -->
                       <div v-if="global.userinfo.token" class="py-4 flex justify-center">
@@ -194,7 +194,7 @@
           <!-- 中间栏：列表导航 -->
           <aside
             v-show="!focusMode"
-            class="hidden md:block w-list flex-shrink-0 self-start sticky top-8 h-[calc(100vh-2rem)] bg-[#F2F2F2] dark:bg-neutral-800/80 relative z-30"
+            class="hidden md:block w-list flex-shrink-0 self-start sticky top-8 h-[calc(100vh-2rem)] bg-[#F2F2F2] dark:bg-[#232323] rounded-tl-lg relative z-30"
           >
             <div class="h-full flex flex-col">
               <!-- 顶部标题 -->
@@ -297,6 +297,11 @@
                     icon="i-weui-comment-outlined"
                     @click="scrollToSection('comment-section')"
                   />
+                  <MenuItem
+                    label="返回"
+                    icon="i-carbon-arrow-left"
+                    @click="goBack(router)"
+                  />
                 </template>
 
                 <!-- 发表/编辑 -->
@@ -345,7 +350,7 @@
 
           <!-- 右栏：管理态保持标准 596px 宽，管理页面自行适配；移动端底部导航可见时预留其高度 + iOS 安全区 -->
           <main
-            class="flex-1 min-w-0 flex flex-col bg-white dark:bg-neutral-900 relative"
+            class="flex-1 min-w-0 flex flex-col bg-white dark:bg-[#111111] relative"
             :class="mobileNavVisible ? 'pb-[calc(3.5rem+env(safe-area-inset-bottom))] md:pb-0' : ''"
           >
             <slot />
@@ -358,7 +363,7 @@
     <!-- 专注模式右侧胶囊导航 -->
     <div
       v-show="focusMode"
-      class="fixed right-4 top-1/2 -translate-y-1/2 z-50 hidden md:flex flex-col items-center py-3 px-2 rounded-full bg-white/90 dark:bg-neutral-800/90 backdrop-blur-md shadow-xl border border-gray-200/60 dark:border-neutral-700/60"
+      class="fixed right-4 top-1/2 -translate-y-1/2 z-50 hidden md:flex flex-col items-center py-3 px-2 rounded-full bg-white/90 dark:bg-[#242424]/90 backdrop-blur-md shadow-xl border border-gray-200/60 dark:border-white/10"
     >
       <button
         v-for="item in mainNav"
@@ -418,7 +423,7 @@
       <Transition name="fade">
         <div
           v-if="tooltip.show"
-          class="fixed z-[100] px-2.5 py-1 rounded-md bg-gray-900/90 dark:bg-gray-700/90 text-white text-xs whitespace-nowrap pointer-events-none"
+          class="fixed z-[100] px-2.5 py-1 rounded-md bg-gray-900/90 dark:bg-[#3A3A3A]/95 text-white text-xs whitespace-nowrap pointer-events-none"
           :style="tooltip.style"
         >
           {{ tooltip.text }}

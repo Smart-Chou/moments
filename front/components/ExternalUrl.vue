@@ -31,7 +31,7 @@
         </UFormGroup>
 
         <div v-if="loading" class="text-center py-4">
-          <UIcon name="i-carbon-loading" class="w-6 h-6 animate-spin text-blue-500"/>
+          <UIcon name="i-carbon-circle-dash" class="w-6 h-6 animate-spin text-blue-500"/>
           <span class="ml-2 text-sm text-gray-500">正在获取网站信息...</span>
         </div>
       </div>

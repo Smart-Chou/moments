@@ -1,8 +1,8 @@
 <template>
-  <div v-if="item" class="min-h-screen bg-gray-100 dark:bg-neutral-900 md:bg-white md:dark:bg-neutral-900 flex flex-col">
-    <div class="w-full mx-auto bg-white dark:bg-neutral-800 flex-1 flex flex-col">
+  <div v-if="item" class="min-h-screen bg-gray-100 dark:bg-[#111111] md:bg-white md:dark:bg-[#111111] flex flex-col">
+    <div class="w-full mx-auto bg-white dark:bg-[#1E1E1E] flex-1 flex flex-col">
       <div
-        class="sticky top-0 z-20 bg-[#F2F2F2] dark:bg-neutral-800/80 flex items-center justify-between px-4 h-12"
+        class="sticky top-0 z-20 bg-[#FAFAFA] dark:bg-[#181818] border-b border-black/[0.04] dark:border-white/[0.06] flex items-center justify-between px-4 h-12"
         :class="focusMode ? 'md:top-0' : 'md:top-8'"
       >
         <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
@@ -12,11 +12,11 @@
           <UIcon name="i-carbon-chevron-left" class="w-5 h-5 cursor-pointer" />
         </button>
 
-        <div v-if="global.userinfo.id === 1 || global.userinfo.id === item.userId" class="relative flex items-center">
+        <div v-if="global.userinfo.id === 1 || global.userinfo.id === item.userId" ref="moreMenuRef" class="relative flex items-center">
           <UIcon name="i-weui-more-filled" class="w-5 h-5 cursor-pointer text-gray-800 dark:text-gray-100"
             @click="moreToolbar = !moreToolbar" />
 
-          <div v-if="moreToolbar" class="absolute top-full right-0 mt-2 w-52 bg-white dark:bg-neutral-800 rounded-xl shadow-xl z-[160] p-2 space-y-1 border border-black/5 dark:border-white/10">
+          <div v-if="moreToolbar" class="absolute top-full right-0 mt-2 w-36 bg-white dark:bg-[#242424] rounded-xl shadow-xl z-[160] p-2 space-y-1 border border-black/5 dark:border-white/10">
             <button v-if="global.userinfo.id === 1" class="w-full px-4 py-2.5 rounded-lg text-left text-[15px] text-gray-800 dark:text-gray-200 hover:bg-[#F0F0F0] dark:hover:bg-white/5 transition-colors flex items-center gap-2.5" @click="setPinned(item.id); moreToolbar = false">
               <UIcon :name="item.pinned ? 'i-carbon-pin-filled' : 'i-carbon-pin'" class="w-4 h-4 shrink-0" />
               {{ item.pinned ? '取消置顶' : '置顶动态' }}
@@ -25,7 +25,7 @@
               <UIcon name="i-carbon-edit" class="w-4 h-4 shrink-0" />
               编辑
             </button>
-            <button v-if="global.userinfo.id === 1 || global.userinfo.id === item.userId" class="w-full px-4 py-2.5 rounded-lg text-left text-[15px] text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors flex items-center gap-2.5" @click="confirmDelete; moreToolbar = false">
+            <button v-if="global.userinfo.id === 1 || global.userinfo.id === item.userId" class="w-full px-4 py-2.5 rounded-lg text-left text-[15px] text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors flex items-center gap-2.5" @click="confirmDelete()">
               <UIcon name="i-carbon-trash-can" class="w-4 h-4 shrink-0" />
               删除
             </button>
@@ -62,14 +62,14 @@
 
             <div class="flex justify-between items-center mt-3 relative">
               <div class="flex text-xs text-[#9DA4B0] items-center gap-2">
-                <span>{{ formatTime(item.createdAt) }}</span>
-                <div v-if="item.location" class="flex items-center gap-0.5"><UIcon name="i-carbon-location" /><span>{{ formatLocation(item.location) }}</span></div>
+                <span>{{ formatFullTime(item.createdAt) }}</span>
+                <div v-if="item.location" class="flex items-center gap-0.5 text-[#576b95]"><span>{{ formatLocation(item.location) }}</span></div>
                 <UBadge v-if="item.pinned" size="xs" color="yellow" variant="soft" class="mr-1">
                   <UIcon name="i-carbon-pin-filled" class="w-3 h-3 mr-0.5" />置顶
                 </UBadge>
                 <UIcon v-if="item.showType === 0" name="i-carbon-locked" />
               </div>
-              <div @click="showToolbar = !showToolbar" class="px-2 py-1 bg-[#f7f7f7] dark:bg-slate-700 hover:bg-[#dedede] cursor-pointer rounded flex items-center justify-center">
+              <div @click="showToolbar = !showToolbar" class="px-2 py-1 bg-[#f7f7f7] dark:bg-[#2E2E2E] hover:bg-[#dedede] cursor-pointer rounded flex items-center justify-center">
                 <img class="w-3 h-3" :src="moreIconSvg" />
               </div>
               <div v-if="showToolbar" ref="toolbarRef" class="absolute top-[-8px] right-[32px] bg-[#4c4c4c] rounded text-white p-2 z-20 whitespace-nowrap">
@@ -91,10 +91,10 @@
           </div>
         </div>
 
-        <!-- 互动与评论区（朋友圈风格：左侧图标列 + 右侧内容） -->
-        <div id="comment-section" v-if="(likeInfo?.length > 0) || item.viewCount || (sysConfig.enableComment && item.comments?.length > 0)" class="mt-3 bg-gray-50 dark:bg-neutral-700/50 rounded-lg px-3">
+        <!-- 互动与评论区（左侧图标列 + 右侧内容） -->
+        <div id="comment-section" v-if="(likeInfo?.length > 0) || item.viewCount || (sysConfig.enableComment && item.comments?.length > 0)" class="mt-3 bg-gray-50 dark:bg-[#181818] rounded-lg px-3 mb-20">
           <!-- 点赞区：左侧心形图标 + 右侧头像墙 -->
-          <div v-if="(likeInfo?.length > 0) || item.viewCount" class="flex gap-2.5 py-3" :class="{ 'border-b border-gray-200/80 dark:border-gray-600': sysConfig.enableComment && item.comments?.length > 0 }">
+          <div v-if="(likeInfo?.length > 0) || item.viewCount" class="flex gap-2.5 py-3" :class="{ 'border-b border-gray-200/80 dark:border-white/10': sysConfig.enableComment && item.comments?.length > 0 }">
             <div class="flex-shrink-0 w-8 flex justify-center pt-1">
               <UIcon name="i-weui-like-outlined" class="w-5 h-5 text-gray-400 dark:text-gray-500" />
             </div>
@@ -103,9 +103,9 @@
                 <template v-for="like in visibleLikeInfo.slice(0, 30)" :key="like.id">
                   <img v-if="like.avatarUrl" :src="like.avatarUrl" class="w-7 h-7 rounded-sm object-cover" :title="like.name || '访客'" />
                   <div v-else-if="like.name && like.name !== String(like.id)" class="w-7 h-7 rounded-sm flex items-center justify-center text-xs font-medium text-white" :style="{ backgroundColor: getAvatarColor(like.name) }" :title="like.name">{{ like.name.charAt(0).toUpperCase() }}</div>
-                  <div v-else class="w-7 h-7 rounded-sm bg-gray-200 dark:bg-neutral-600 flex items-center justify-center" :title="like.name || '访客'"><UIcon name="i-weui-me-outlined" class="w-4 h-4 text-gray-400 dark:text-gray-500" /></div>
+                  <div v-else class="w-7 h-7 rounded-sm bg-gray-200 dark:bg-[#2E2E2E] flex items-center justify-center" :title="like.name || '访客'"><UIcon name="i-weui-me-outlined" class="w-4 h-4 text-gray-400 dark:text-gray-500" /></div>
                 </template>
-                <div v-if="likeInfo.length > 30" class="w-7 h-7 rounded-sm bg-gray-200 dark:bg-neutral-600 flex items-center justify-center text-xs text-gray-500 dark:text-gray-400">+{{ likeInfo.length - 30 }}</div>
+                <div v-if="likeInfo.length > 30" class="w-7 h-7 rounded-sm bg-gray-200 dark:bg-[#2E2E2E] flex items-center justify-center text-xs text-gray-500 dark:text-gray-400">+{{ likeInfo.length - 30 }}</div>
               </div>
               <div v-if="guestLikeNum > 0 || item.viewCount || !likeInfo?.length" class="flex items-center justify-between text-xs text-gray-500 dark:text-gray-400" :class="likeInfo?.length > 0 ? 'mt-1.5' : 'leading-7'">
                 <span v-if="guestLikeNum > 0">{{ guestLikeNum }} 人觉得很赞</span>
@@ -120,12 +120,32 @@
             <div class="flex-shrink-0 w-8 flex justify-center pt-4">
               <UIcon name="i-weui-comment-outlined" class="w-5 h-5 text-gray-400 dark:text-gray-500" />
             </div>
-            <div class="flex-1 min-w-0 divide-y divide-gray-200/80 dark:divide-gray-600">
+            <div class="flex-1 min-w-0 divide-y divide-gray-200/80 dark:divide-white/10">
               <div v-for="comment in sortedComments" :key="comment.id" class="flex gap-2.5 items-start py-3">
-                <div class="flex-shrink-0 w-8">
-                  <img v-if="comment.avatarUrl" :src="comment.avatarUrl" class="w-8 h-8 rounded object-cover" />
-                  <div v-else-if="comment.username && comment.username !== '游客'" class="w-8 h-8 rounded flex items-center justify-center text-xs font-medium text-white" :style="{ backgroundColor: getAvatarColor(comment.username) }">{{ comment.username.charAt(0).toUpperCase() }}</div>
-                  <div v-else class="w-8 h-8 rounded bg-gray-200 dark:bg-neutral-600 flex items-center justify-center"><UIcon name="i-weui-me-outlined" class="w-4 h-4 text-gray-400" /></div>
+                <!-- 头像即入口：点击弹出精选/编辑/删除菜单，无权限时点击无菜单 -->
+                <div class="flex-shrink-0 w-8 relative">
+                  <button class="block cursor-pointer" title="更多" @click.stop="toggleCommentMenu(comment)">
+                    <img v-if="comment.avatarUrl" :src="comment.avatarUrl" class="w-8 h-8 rounded object-cover" />
+                    <div v-else-if="comment.username && comment.username !== '游客'" class="w-8 h-8 rounded flex items-center justify-center text-xs font-medium text-white" :style="{ backgroundColor: getAvatarColor(comment.username) }">{{ comment.username.charAt(0).toUpperCase() }}</div>
+                    <div v-else class="w-8 h-8 rounded bg-gray-200 dark:bg-[#2E2E2E] flex items-center justify-center"><UIcon name="i-weui-me-outlined" class="w-4 h-4 text-gray-400" /></div>
+                  </button>
+                  <div
+                    v-if="openCommentMenuId === comment.id && hasCommentActions(comment)"
+                    class="absolute top-full mt-1.5 left-0 w-32 py-1 bg-white dark:bg-[#242424] rounded-lg shadow-lg border border-black/5 dark:border-white/10 z-30"
+                  >
+                    <button v-if="canFeatureComment(comment)" @click="toggleFeature(comment); closeCommentMenu()" class="w-full flex items-center gap-2 px-3 py-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-white/5 transition-colors">
+                      <UIcon :name="comment.featured ? 'i-carbon-star' : 'i-carbon-star-filled'" class="w-4 h-4" :class="comment.featured ? '' : 'text-amber-500'" />
+                      <span>{{ comment.featured ? '取消精选' : '精选' }}</span>
+                    </button>
+                    <button v-if="canEditComment(comment)" @click="startEdit(comment); closeCommentMenu()" class="w-full flex items-center gap-2 px-3 py-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-white/5 transition-colors">
+                      <UIcon name="i-weui-pencil-outlined" class="w-4 h-4" />
+                      <span>编辑</span>
+                    </button>
+                    <button v-if="canDeleteComment(comment)" @click="removeComment(comment.id); closeCommentMenu()" class="w-full flex items-center gap-2 px-3 py-2 text-sm text-red-500 hover:bg-gray-50 dark:hover:bg-white/5 transition-colors">
+                      <UIcon name="i-weui-delete-outlined" class="w-4 h-4" />
+                      <span>删除</span>
+                    </button>
+                  </div>
                 </div>
                 <div class="flex-1 min-w-0">
                   <div class="flex items-center justify-between gap-2">
@@ -136,33 +156,9 @@
                       <span v-if="comment.author === item.userId" class="text-[10px] leading-none px-1 py-0.5 bg-[#07C160]/10 text-[#07C160] rounded-sm flex-shrink-0">作者</span>
                       <span v-if="comment.featured" class="text-[10px] leading-none px-1 py-0.5 bg-amber-500/10 text-amber-600 dark:text-amber-400 rounded-sm flex-shrink-0 inline-flex items-center gap-0.5"><UIcon name="i-carbon-star-filled" class="w-2.5 h-2.5" />精选</span>
                     </div>
-                    <div class="flex items-center gap-1 flex-shrink-0">
-                      <span class="text-xs text-gray-400 dark:text-gray-500">{{ formatTime(comment.createdAt) }}</span>
-                      <UPopover v-if="hasCommentActions(comment)" :popper="{ placement: 'bottom-end' }" mode="click">
-                        <button class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors" title="更多">
-                          <UIcon name="i-weui-more-filled" class="w-4 h-4" />
-                        </button>
-                        <template #panel="{ close }">
-                          <div class="w-32 py-1">
-                            <button v-if="canFeatureComment(comment)" @click="toggleFeature(comment); close()" class="w-full flex items-center gap-2 px-3 py-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-neutral-700 transition-colors">
-                              <UIcon :name="comment.featured ? 'i-carbon-star' : 'i-carbon-star-filled'" class="w-4 h-4" :class="comment.featured ? '' : 'text-amber-500'" />
-                              <span>{{ comment.featured ? '取消精选' : '精选' }}</span>
-                            </button>
-                            <button v-if="canEditComment(comment)" @click="startEdit(comment); close()" class="w-full flex items-center gap-2 px-3 py-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-neutral-700 transition-colors">
-                              <UIcon name="i-weui-pencil-outlined" class="w-4 h-4" />
-                              <span>编辑</span>
-                            </button>
-                            <button v-if="canDeleteComment(comment)" @click="removeComment(comment.id); close()" class="w-full flex items-center gap-2 px-3 py-2 text-sm text-red-500 hover:bg-gray-50 dark:hover:bg-neutral-700 transition-colors">
-                              <UIcon name="i-weui-delete-outlined" class="w-4 h-4" />
-                              <span>删除</span>
-                            </button>
-                          </div>
-                        </template>
-                      </UPopover>
-                    </div>
+                    <span class="text-xs text-gray-400 dark:text-gray-500 flex-shrink-0">{{ formatTime(comment.createdAt) }}</span>
                   </div>
                   <div
-                    v-if="editingCommentId !== comment.id"
                     class="text-[15px] text-gray-900 dark:text-gray-100 leading-snug break-all comment-content"
                     :class="{ 'cursor-pointer': !isSelfComment(comment) }"
                     @click="handleCommentClick(comment)"
@@ -172,14 +168,6 @@
                     </template>
                     <span v-html="renderedCommentContent(comment.content)"></span>
                   </div>
-                  <CommentEditBox
-                    v-else
-                    v-model:content="editContent"
-                    :saving="editSaving"
-                    :maxlength="sysConfig.maxCommentLength || 2000"
-                    @save="saveEdit"
-                    @cancel="cancelEdit"
-                  />
                 </div>
               </div>
             </div>
@@ -188,50 +176,28 @@
       </div>
     </div>
 
-    <CommentBox 
-      v-if="sysConfig.enableComment" 
+    <CommentBox
+      v-if="sysConfig.enableComment"
       ref="commentBoxRef"
-      :comment-id="0" 
-      :memo-id="item.id" 
+      :comment-id="0"
+      :memo-id="item.id"
       :memo-user-id="item.user.id"
       :reply-to="replyTo"
       :reply-email="replyEmail"
       :is-detail-page="true"
       :focus-mode="focusMode"
+      @commented="onCommentBoxCommented"
       class="transition-all duration-300 ease-in-out"
       :class="{ 'opacity-0 pointer-events-none translate-y-full': !showCommentBox }"
     />
 
-    <UModal
+    <Confirm
       v-model="showDeleteModal"
-      :ui="{
-        container: 'flex justify-center items-center backdrop-blur-sm',
-        width: 'sm:max-w-md',
-        rounded: 'rounded-xl',
-        shadow: 'shadow-2xl'
-      }"
-    >
-      <div class="bg-white dark:bg-gray-800 rounded-xl overflow-hidden">
-        <div class="px-6 py-4 border-b border-gray-100 dark:border-gray-700">
-          <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-full bg-red-100 dark:bg-red-900/30 flex items-center justify-center flex-shrink-0">
-              <UIcon name="i-weui-delete-outlined" class="w-5 h-5 text-red-600 dark:text-red-400" />
-            </div>
-            <div>
-              <h3 class="text-base font-medium text-gray-900 dark:text-white">{{ deleteConfig.title }}</h3>
-              <p class="text-xs text-gray-500 dark:text-gray-400">此操作不可逆</p>
-            </div>
-          </div>
-        </div>
-        <div class="p-6">
-          <p class="text-sm text-gray-600 dark:text-gray-400 mb-6">{{ deleteConfig.message }}</p>
-          <div class="flex justify-end gap-3">
-            <UButton color="gray" variant="ghost" @click="showDeleteModal = false">取消</UButton>
-            <UButton :loading="deleting" color="red" @click="doDelete">确认</UButton>
-          </div>
-        </div>
-      </div>
-    </UModal>
+      :title="deleteConfig.title"
+      :message="deleteConfig.message"
+      :loading="deleting"
+      @confirm="doDelete"
+    />
   </div>
 </template>
 
@@ -239,7 +205,6 @@
 import type { ExtDTO, MemoVO, SysConfigVO, CommentVO } from "~/types"
 import { toast } from "vue-sonner"
 import { memoChangedEvent, memoReloadEvent, messageChangedEvent } from "~/event"
-import CommentEditBox from "~/components/CommentEditBox.vue"
 import { useGlobalState } from "~/store"
 import { useWindowScroll, onClickOutside } from "@vueuse/core";
 import { formatViewCount, getAvatarColor, formatLocation, parseTags, parseExtJSON, renderMarkdown, renderMarkdownInline, formatWebsite, useLike, sortCommentsByFeatured } from "~/utils"
@@ -264,7 +229,7 @@ const avatarClass = computed(() => {
 })
 
 const moreIconSvg = "data:image/svg+xml,%3csvg%20t='1709204592505'%20class='icon'%20viewBox='0%200%201024%201024'%20version='1.1'%20xmlns='http://www.w3.org/2000/svg'%20p-id='16237'%20width='16'%20height='16'%3e%3cpath%20d='M229.2%20512m-140%200a140%20140%200%201%200%20280%200%20140%20140%200%201%200-280%200Z'%20p-id='16238'%20fill='%238a8a8a'%3e%3c/path%3e%3cpath%20d='M794.8%20512m-140%200a140%20140%200%201%200%20280%200%20140%20140%200%201%200-280%200Z'%20p-id='16239'%20fill='%238a8a8a'%3e%3c/path%3e%3c/svg%3e"
-const tagBadgeClass = "px-3 py-1.5 text-xs transition-all duration-300 hover:scale-105 hover:shadow-lg cursor-pointer bg-gradient-to-r from-gray-50 to-gray-100 dark:from-gray-800/50 dark:to-gray-700/50 hover:from-gray-100 hover:to-gray-200 dark:hover:from-gray-700/70 dark:hover:to-gray-600/70 border border-gray-200/50 dark:border-gray-600/30"
+const tagBadgeClass = "px-3 py-1.5 text-xs transition-all duration-300 hover:scale-105 hover:shadow-lg cursor-pointer bg-gradient-to-r from-gray-50 to-gray-100 dark:from-white/5 dark:to-white/[0.03] hover:from-gray-100 hover:to-gray-200 dark:hover:from-white/10 dark:hover:to-white/[0.06] border border-gray-200/50 dark:border-white/10"
 
 const showToolbar = ref(false)
 const toolbarRef = ref(null)
@@ -315,6 +280,8 @@ const handleCommentClick = (comment: CommentVO) => {
 
 // 删除相关状态
 const moreToolbar = ref(false)
+const moreMenuRef = ref<HTMLElement | null>(null)
+onClickOutside(moreMenuRef, () => { moreToolbar.value = false })
 const showDeleteModal = ref(false)
 const deleting = ref(false)
 const deleteType = ref<'memo' | 'comment'>('memo')
@@ -329,8 +296,8 @@ const deleteConfig = computed(() => {
     }
   }
   return {
-    title: '确认删除',
-    message: '确定要删除此内容吗？'
+    title: '删除动态',
+    message: '确定要删除这条动态吗？'
   }
 })
 
@@ -352,7 +319,7 @@ const goBack = () => {
 const go2Edit = (id: number) => navigateTo(`/edit/${id}`)
 
 const setPinned = async (id: number) => {
-  try { await useMyFetch(`/memo/setPinned?id=${id}`); toast.success('操作成功'); moreToolbar.value = false; memoReloadEvent.emit() }
+  try { await useMyFetch(`/memo/setPinned?id=${id}`); toast.success('操作成功'); moreToolbar.value = false; memoChangedEvent.emit(item.value.id); memoReloadEvent.emit() }
   catch (error) { toast.error('操作失败') }
 }
 
@@ -403,6 +370,7 @@ const doDelete = async () => {
 
 const renderedCommentContent = (content: string) => renderMarkdownInline(content)
 const formatTime = (time: string) => sysConfig.value.timeFormat === 'timeAgo' ? useDayjs()(time).fromNow() : useDayjs()(time).format('YYYY-MM-DD HH:mm')
+const formatFullTime = (time: string) => useDayjs()(time).format('YYYY年MM月DD日 HH:mm')
 
 const sortedComments = computed(() => sortCommentsByFeatured(item.value.comments || []))
 
@@ -440,45 +408,32 @@ const toggleFeature = async (comment: CommentVO) => {
   }
 }
 
-/** 编辑评论相关状态（行内编辑） */
-const editingCommentId = ref<number | null>(null)
-const editingComment = ref<CommentVO | null>(null)
-const editContent = ref('')
-const editSaving = ref(false)
-
+/** 编辑评论：复用底部评论框编辑模式，与回复互斥 */
 const startEdit = (comment: CommentVO) => {
-  editingCommentId.value = comment.id
-  editingComment.value = comment
-  editContent.value = comment.content
+  replyTo.value = ''
+  replyEmail.value = ''
+  showCommentBox.value = true
+  nextTick(() => {
+    commentBoxRef.value?.startEdit({ id: comment.id, content: comment.content })
+    commentBoxRef.value?.focusInput()
+  })
 }
 
-const cancelEdit = () => {
-  editingCommentId.value = null
-  editingComment.value = null
-  editContent.value = ''
+// 底部评论框新增/编辑成功后刷新动态（列表页与详情页共用 memoChangedEvent 通道）
+const onCommentBoxCommented = () => {
+  memoChangedEvent.emit(item.value.id)
 }
 
-const saveEdit = async () => {
-  if (!editingComment.value) return
-  const content = editContent.value.trim()
-  if (!content) {
-    toast.warning('评论内容不能为空')
-    return
-  }
-  editSaving.value = true
-  try {
-    await useMyFetch('/comment/update', { id: editingComment.value.id, content })
-    editingComment.value.content = content
-    toast.success('评论已更新')
-    editingCommentId.value = null
-    editingComment.value = null
-    editContent.value = ''
-  } catch {
-    toast.error('编辑失败')
-  } finally {
-    editSaving.value = false
-  }
+// 评论操作菜单挂在头像上：openCommentMenuId 标记当前展开项，点击页面其他区域自动收起
+const openCommentMenuId = ref<number | null>(null)
+const closeCommentMenu = () => { openCommentMenuId.value = null }
+const toggleCommentMenu = (comment: CommentVO) => {
+  if (!hasCommentActions(comment)) return
+  openCommentMenuId.value = openCommentMenuId.value === comment.id ? null : comment.id
 }
+const onDocClick = () => closeCommentMenu()
+onMounted(() => document.addEventListener('click', onDocClick))
+onUnmounted(() => document.removeEventListener('click', onDocClick))
 
 onMounted(async () => {
   await getLike()

@@ -29,8 +29,9 @@ RUN if [ -d .git ]; then \
         echo -n "" > handler/commits_raw.txt; \
     fi
 COPY --from=front /app/.output/public /app/public
-RUN --mount=type=cache,target=/root/go/pkg/mod \
-    go install github.com/swaggo/swag/cmd/swag@latest && \
+# swag 版本与 go.mod 固定版本一致：依赖已在 go mod download/tidy 时进入模块缓存，无需重新联网拉取
+RUN --mount=type=cache,target=/go/pkg/mod \
+    go install github.com/swaggo/swag/cmd/swag@v1.16.4 && \
     swag init
 RUN go build -tags prod -ldflags="-s -w -X main.version=${VERSION} -X main.commitId=${COMMIT_ID}" -o /app/moments
 

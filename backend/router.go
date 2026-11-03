@@ -18,6 +18,7 @@ func setupRouter(injector do.Injector) {
 	fileHandler := handler.NewFileHandler(injector)
 	tagHandler := handler.NewTagHandler(injector)
 	feedHandler := handler.NewFeedHandler(injector)
+	musicHandler := handler.NewMusicHandler(injector)
 	messageHandler := handler.NewMessageHandler(injector)
 	pageHandler := handler.NewPageHandler(injector)
 	e := do.MustInvoke[*echo.Echo](injector)
@@ -61,6 +62,7 @@ func setupRouter(injector do.Injector) {
 	memoGroup.POST("/view", memoHandler.ViewMemo)
 	memoGroup.GET("/totalViews", memoHandler.GetTotalViews)
 	memoGroup.GET("/viewsTrend", memoHandler.GetViewsTrend)
+	memoGroup.GET("/musicList", musicHandler.GetMusicList)
 
 	commentGroup := apiGroup.Group("/comment")
 	commentGroup.POST("/add", commentHandler.AddComment)
@@ -93,6 +95,9 @@ func setupRouter(injector do.Injector) {
 	fileGroup.POST("/s3PreSigned", fileHandler.S3PreSigned)
 	fileGroup.POST("/list", fileHandler.List)
 	fileGroup.POST("/delete", fileHandler.Delete)
+	fileGroup.POST("/recycle/list", fileHandler.RecycleList)
+	fileGroup.POST("/recycle/restore", fileHandler.RecycleRestore)
+	fileGroup.POST("/recycle/clear", fileHandler.RecycleClear)
 
 	uploadGroup := e.Group("/upload")
 	uploadGroup.Use(middleware.StaticWithConfig(middleware.StaticConfig{
@@ -105,6 +110,10 @@ func setupRouter(injector do.Injector) {
 	feedGroup := e.Group("/feed")
 	feedGroup.GET("", feedHandler.GetFeed)
 	feedGroup.GET("/", feedHandler.GetFeed)
+	e.GET("/feed.html", feedHandler.GetFeed)
+	e.GET("/feed.xml", feedHandler.GetFeed)
+	// RSS 可视化样式表（浏览器渲染 /feed 用，阅读器忽略）
+	e.GET("/feed.xsl", feedHandler.GetFeedXSL)
 
 	commitHandler, err := handler.NewCommitHandler(injector)
 	if err == nil {

@@ -83,6 +83,12 @@
             >
               评论
             </span>
+            <span
+              v-if="getPageTemplate(page.template).key !== 'default'"
+              class="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-medium shrink-0 bg-purple-50 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400"
+            >
+              {{ getPageTemplate(page.template).label }}
+            </span>
           </div>
           <div class="flex items-center gap-2 mt-0.5 min-w-0">
             <code class="text-xs text-gray-400 dark:text-gray-500 font-mono shrink-0">/{{ page.slug }}</code>
@@ -224,6 +230,35 @@
             placeholder="路径标识，如 about"
             class="mx-1 px-2 py-1 min-w-0 flex-1 bg-yellow-100 dark:bg-yellow-900/30 text-gray-900 dark:text-white rounded outline-none focus:ring-2 focus:ring-yellow-300 dark:focus:ring-yellow-700"
           />
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">模板</label>
+          <USelectMenu
+            v-model="formState.template"
+            :options="templateOptions"
+            value-attribute="value"
+            option-attribute="label"
+            placeholder="选择模板"
+            :popper="{ placement: 'bottom-start' }"
+            size="md"
+            class="w-full"
+            @change="handleTemplateChange"
+          >
+            <template #leading>
+              <UIcon :name="getPageTemplate(formState.template).icon" class="w-4 h-4 shrink-0 text-[#07C160]" />
+            </template>
+            <template #option="{ option }">
+              <div class="flex items-start gap-2.5 w-full py-0.5">
+                <UIcon :name="option.icon" class="w-4 h-4 mt-0.5 shrink-0 text-[#07C160]" />
+                <div class="min-w-0 flex-1">
+                  <div class="text-sm font-medium text-gray-900 dark:text-white leading-5">{{ option.label }}</div>
+                  <div class="text-xs text-gray-400 dark:text-gray-500 leading-4 mt-0.5">{{ option.description }}</div>
+                </div>
+              </div>
+            </template>
+          </USelectMenu>
+          <p class="mt-1.5 text-xs text-gray-400 dark:text-gray-500">{{ getPageTemplate(formState.template).description }}</p>
         </div>
 
         <div>
@@ -502,26 +537,13 @@
       </div>
     </USlideover>
 
-    <UModal v-model="showDeleteModal">
-      <div class="p-6">
-        <div class="flex items-center space-x-4 pb-6 mb-6 border-b border-black/5 dark:border-white/10">
-          <div class="w-12 h-12 rounded-full bg-red-50 dark:bg-red-900/20 flex items-center justify-center flex-shrink-0">
-            <UIcon name="i-carbon-warning" class="w-6 h-6 text-red-500 dark:text-red-400" />
-          </div>
-          <div>
-            <h3 class="text-lg font-semibold text-gray-900 dark:text-white">确认删除</h3>
-            <p class="text-sm text-gray-500 dark:text-gray-400 mt-0.5">此操作不可逆</p>
-          </div>
-        </div>
-        <p class="text-base text-gray-700 dark:text-gray-300 leading-relaxed mb-8">
-          确定要删除「{{ deletingPage?.title || deletingProject?.name || deletingFriend?.name }}」吗？
-        </p>
-        <div class="flex justify-end gap-2">
-          <UButton variant="ghost" size="sm" @click="closeDeleteModal" class="px-5">取消</UButton>
-          <UButton @click="doDelete" :loading="deleting || projectSaving" size="sm" color="red" class="px-6 bg-red-600 hover:bg-red-700 text-white font-medium shadow-sm">删除</UButton>
-        </div>
-      </div>
-    </UModal>
+    <Confirm
+      v-model="showDeleteModal"
+      :title="deletingPage ? '删除页面' : deletingProject ? '删除项目' : '删除友链'"
+      :message="`确定要删除「${deletingPage?.title || deletingProject?.name || deletingFriend?.name}」吗？`"
+      :loading="deleting || projectSaving"
+      @confirm="doDelete"
+    />
   </div>
 </template>
 
@@ -529,6 +551,7 @@
 import type { PageVO, ProjectItem, Friend } from '~/types'
 import { toast } from 'vue-sonner'
 import { useMyFetch, useUpload, renderMarkdown } from '~/utils'
+import { pageTemplates, getPageTemplate } from '~/utils/pageTemplates'
 
 const drawerUi = {
   width: 'w-screen max-w-md',
@@ -607,6 +630,7 @@ const formState = reactive({
   status: 1,
   sortOrder: 0,
   enableComment: false,
+  template: 'default',
 })
 
 const pageCoverInput = ref<HTMLInputElement | null>(null)
@@ -645,6 +669,7 @@ const openCreateModal = () => {
     status: 1,
     sortOrder: 0,
     enableComment: false,
+    template: 'default',
   })
   showPreview.value = false
   showModal.value = true
@@ -662,9 +687,19 @@ const editPage = (page: PageVO) => {
     status: page.status,
     sortOrder: page.sortOrder,
     enableComment: page.enableComment,
+    template: page.template || 'default',
   })
   showPreview.value = false
   showModal.value = true
+}
+
+const templateOptions = pageTemplates.map(t => ({ value: t.key, label: t.label, icon: t.icon, description: t.description }))
+
+// 用户切换模板时联动（程序赋值不触发）：留言板模板依赖评论区，选择时自动开启
+const handleTemplateChange = () => {
+  if (formState.template === 'guestbook') {
+    formState.enableComment = true
+  }
 }
 
 const savePage = async () => {
@@ -688,6 +723,7 @@ const savePage = async () => {
       status: formState.status,
       sortOrder: formState.sortOrder,
       enableComment: formState.enableComment,
+      template: formState.template,
       ext: editingPage.value?.ext || '',
     })
     if (res) {
