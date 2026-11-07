@@ -36,7 +36,7 @@
           <template #default="{ open }">
             <UIcon 
               class="text-gray-400 dark:text-gray-300 w-7 h-7 cursor-pointer hover:text-[#07C160] dark:hover:text-[#07C160] transition-colors block" 
-              :name="open ? 'weui-keyboard-outlined' : 'ri:user-4-fill'" 
+              :name="open ? 'i-weui-keyboard-outlined' : 'i-weui-contacts-filled'"
             />
           </template>
           <template #panel="{ close }">
@@ -64,7 +64,7 @@
 
         <UIcon 
           class="text-gray-400 dark:text-gray-300 w-7 h-7 cursor-pointer select-none hover:text-[#07C160] dark:hover:text-[#07C160] transition-colors block" 
-          :name="emojiShow ? 'weui-keyboard-outlined' : 'weui-sticker-outlined'" 
+          :name="emojiShow ? 'i-weui-keyboard-outlined' : 'i-weui-sticker-outlined'"
           @click="toggleEmoji"
         />
         <button
@@ -106,7 +106,7 @@
             <template #default="{ open }">
               <UIcon 
                 class="text-gray-400 dark:text-gray-300 w-7 h-7 cursor-pointer hover:text-[#07C160] dark:hover:text-[#07C160] transition-colors block" 
-                :name="open ? 'weui-keyboard-outlined' : 'ri:user-4-fill'" 
+                :name="open ? 'i-weui-keyboard-outlined' : 'i-weui-contacts-filled'"
               />
             </template>
             <template #panel="{ close }">
@@ -134,7 +134,7 @@
 
           <UIcon 
             class="text-gray-400 dark:text-gray-300 w-7 h-7 cursor-pointer select-none hover:text-[#07C160] dark:hover:text-[#07C160] transition-colors block" 
-            :name="emojiShow ? 'weui-keyboard-outlined' : 'weui-sticker-outlined'" 
+            :name="emojiShow ? 'i-weui-keyboard-outlined' : 'i-weui-sticker-outlined'"
             @click="toggleEmoji"
           />
         </div>

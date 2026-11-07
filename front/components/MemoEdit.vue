@@ -120,7 +120,7 @@
       <!-- 在线功能按钮组 -->
       <div class="px-4 pb-4 flex flex-wrap gap-2 relative">
         <UButton color="gray" variant="ghost" size="sm" @click="toggleEmoji" title="表情">
-          <UIcon :name="emojiShow ? 'weui-keyboard-outlined' : 'i-weui-sticker-outlined'" class="w-5 h-5"/>
+          <UIcon :name="emojiShow ? 'i-weui-keyboard-outlined' : 'i-weui-sticker-outlined'" class="w-5 h-5"/>
         </UButton>
         <!-- 表情面板 - 在按钮下方展示 -->
         <div v-if="emojiShow" class="absolute top-full left-0 mt-2 z-50 w-full">
