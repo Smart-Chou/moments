@@ -81,11 +81,11 @@ const isUploading = ref(false)
 const fileInput = ref<HTMLInputElement | null>(null)
 
 const items = [{
-  slot: 'onlineUrl',
-  label: '在线视频'
-}, {
   slot: 'uploadVideo',
   label: '本地上传'
+}, {
+  slot: 'onlineUrl',
+  label: '在线视频'
 }]
 
 watch(() => video.value, () => {
