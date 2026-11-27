@@ -300,10 +300,14 @@ const closeDrawer = () => {
 
 // 同步未读数到全局状态（铃铛红点 / 未读胶囊共用），并记录第一条未读消息头像（胶囊展示用）
 const unreadAvatarState = useState<string>("messageUnreadAvatar", () => "");
+const latestIdState = useState<number>("messageLatestId", () => 0);
 const syncUnread = () => {
   const firstUnread = messages.value.find((msg: any) => !msg.isRead);
   unreadAvatarState.value = firstUnread?.fromUserAvatar || "";
   unreadState.value = messages.value.filter((msg: any) => !msg.isRead).length;
+  latestIdState.value = messages.value.reduce(
+    (max: number, msg: any) => Math.max(max, Number(msg.id) || 0), 0
+  );
 };
 
 const messages = ref<any[]>([]);

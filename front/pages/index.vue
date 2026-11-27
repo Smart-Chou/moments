@@ -2,13 +2,13 @@
   <Header v-bind:user="currentUser"/>
   <!-- 未读互动通知条，仅专注模式/移动端，位于封面与列表之间 -->
   <div
-    v-if="currentUser.id && unreadCount > 0"
+    v-if="showMessageCapsule"
     class="flex justify-center px-3 pb-3"
     :class="focusMode ? '' : 'md:hidden'"
   >
     <button
       class="flex items-center gap-3.5 pl-1.5 pr-4 py-1.5 bg-[#3B3B3B]/90 dark:bg-[#2E2E2E]/90 backdrop-blur-md rounded-md hover:bg-[#3B3B3B] dark:hover:bg-[#2E2E2E] transition-colors"
-      @click="messageDrawerOpen = true"
+      @click="openMessageDrawer"
     >
       <img
         v-if="unreadAvatar"
@@ -33,7 +33,7 @@
 import type {MemoVO, SysConfigVO, UserVO} from "~/types";
 import Memo from "~/components/Memo.vue";
 import {memoChangedEvent, memoReloadEvent} from "~/event";
-import {useElementVisibility} from '@vueuse/core'
+import {useElementVisibility, useLocalStorage} from '@vueuse/core'
 
 const currentUser = useState<UserVO>('userinfo')
 const sysConfig = useState<SysConfigVO>('sysConfig')
@@ -41,6 +41,18 @@ const focusMode = inject<Ref<boolean>>('focusMode', ref(false))
 const unreadCount = useState<number>('messageUnreadCount', () => 0)
 const unreadAvatar = useState<string>('messageUnreadAvatar', () => '')
 const messageDrawerOpen = useState<boolean>('messageDrawerOpen', () => false)
+const latestMessageId = useState<number>('messageLatestId', () => 0)
+
+// 微信朋友圈式：点开消息抽屉即视为“已查看”，按用户记录当时最新消息 ID；
+// 之后只有更新的消息才会再次弹出胶囊，与消息是否已读无关
+const capsuleViewedMap = useLocalStorage<Record<string, number>>('moments-message-capsule-viewed', {})
+const capsuleViewedId = computed(() => capsuleViewedMap.value[String(currentUser.value?.id || '')] || 0)
+const showMessageCapsule = computed(() =>
+  !!currentUser.value?.id && unreadCount.value > 0 && latestMessageId.value > capsuleViewedId.value
+)
+const openMessageDrawer = () => {
+  messageDrawerOpen.value = true
+}
 
 const loadMoreEle = ref(null)
 const targetIsVisible = useElementVisibility(loadMoreEle)

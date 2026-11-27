@@ -40,7 +40,7 @@
 <script setup lang="ts">
 import { useGlobalState } from "~/store";
 import { messageChangedEvent } from "~/event";
-import { useEventListener } from "@vueuse/core";
+import { useEventListener, useLocalStorage } from "@vueuse/core";
 
 const global = useGlobalState();
 const focusMode = inject<Ref<boolean>>("focusMode", ref(false));
@@ -52,7 +52,20 @@ const showDrawer = useState<boolean>("messageDrawerOpen", () => false);
 const unreadState = useState<number>("messageUnreadCount", () => 0);
 const unreadAvatarState = useState<string>("messageUnreadAvatar", () => "");
 const totalCount = useState<number>("messageTotalCount", () => 0);
+const latestIdState = useState<number>("messageLatestId", () => 0);
 const unreadCount = computed(() => unreadState.value);
+
+// 抽屉一旦打开即视为“已查看”，按用户记住当时最新消息 ID。
+// 之后只有更新的消息才会让首页胶囊再次出现，与消息是否已读无关。
+const capsuleViewedMap = useLocalStorage<Record<string, number>>("moments-message-capsule-viewed", {});
+watch(showDrawer, (open) => {
+  if (!open) return;
+  const userId = String(global.value.userinfo?.id || "");
+  const viewedId = capsuleViewedMap.value[userId] || 0;
+  if (userId && latestIdState.value > viewedId) {
+    capsuleViewedMap.value = { ...capsuleViewedMap.value, [userId]: latestIdState.value };
+  }
+});
 
 // 页面滚动时自动收起消息盒子（面板内部滚动不会触发 window scroll）
 useEventListener(window, "scroll", () => {
@@ -76,6 +89,9 @@ const fetchUnreadCount = async () => {
     unreadState.value = unreadList.length;
     totalCount.value = list.length;
     unreadAvatarState.value = unreadList[0]?.fromUserAvatar || "";
+    latestIdState.value = list.reduce(
+      (max: number, m: any) => Math.max(max, Number(m.id) || 0), 0
+    );
   } catch (error) {
     console.error("获取未读消息数失败:", error);
   }
@@ -90,6 +106,7 @@ onMounted(() => {
   const unsubscribe = messageChangedEvent.on((change) => {
     if (change > 0) {
       unreadState.value += change;
+      latestIdState.value += change;
     }
     fetchUnreadCount();
   });
