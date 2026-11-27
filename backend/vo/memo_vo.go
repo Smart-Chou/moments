@@ -24,6 +24,7 @@ type Music struct {
 	Title  string `json:"title,omitempty"`  //音乐标题
 	Artist string `json:"artist,omitempty"` //艺术家/歌手
 	Lyrics string `json:"lyrics,omitempty"` //LRC格式歌词
+	Cover  string `json:"cover,omitempty"`  //本地音乐封面地址
 }
 
 type MemoExt struct {

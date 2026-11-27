@@ -72,6 +72,23 @@
                   <UInput v-model="musicArtist" placeholder="输入歌手名称" size="sm"/>
                 </UFormGroup>
 
+                <UFormGroup label="歌曲封面" :ui="{label:{base:'font-bold text-sm'}}">
+                  <template #hint>
+                    <div class="text-xs text-gray-400">选填，展示在动态音乐卡片上</div>
+                  </template>
+                  <div class="flex items-center gap-3">
+                    <div class="w-14 h-14 rounded-lg overflow-hidden bg-gray-100 dark:bg-white/10 flex items-center justify-center flex-shrink-0">
+                      <img v-if="musicCover" :src="musicCover" class="w-full h-full object-cover" alt="歌曲封面" />
+                      <UIcon v-else name="i-carbon-image" class="w-5 h-5 text-gray-400" />
+                    </div>
+                    <div class="flex flex-col items-start gap-1">
+                      <UButton size="xs" color="gray" variant="soft" :loading="uploadingCover" @click="openCoverFileDialog">上传封面</UButton>
+                      <UButton v-if="musicCover" size="xs" color="gray" variant="ghost" @click="musicCover = ''">移除</UButton>
+                    </div>
+                    <input ref="coverInput" type="file" accept="image/*" class="hidden" @change="uploadCover" />
+                  </div>
+                </UFormGroup>
+
                 <UFormGroup label="歌词" :ui="{label:{base:'font-bold text-sm'}}">
                   <template #hint>
                     <div class="text-xs text-gray-400">支持 LRC 格式，播放时会自动滚动</div>
@@ -107,7 +124,8 @@
                       :api="isLocalAudio ? '' : api"
                       :title="musicTitle"
                       :artist="musicArtist"
-                      :lyrics="musicLyrics" />
+                      :lyrics="musicLyrics"
+                      :cover="musicCover" />
       </div>
 
       <!-- 底部按钮 -->
@@ -132,10 +150,11 @@ const props = withDefaults(defineProps<MusicDTO>(), {
   api: "https://api.i-meto.com/meting/api?server=:server&type=:type&id=:id&r=:r",
   title: "",
   artist: "",
-  lyrics: ""
+  lyrics: "",
+  cover: ""
 })
 
-const emit = defineEmits(['confirm'])
+const emit = defineEmits(['confirm', 'update:cover'])
 
 const isOpen = defineModel<boolean>('open', { default: false })
 
@@ -146,6 +165,9 @@ const api = ref<string>(props.api)
 const musicTitle = ref<string>('')
 const musicArtist = ref<string>('')
 const musicLyrics = ref<string>('')
+const musicCover = ref<string>('')
+const coverInput = ref<HTMLInputElement>()
+const uploadingCover = ref(false)
 const localMusicPath = ref<string>('')
 const uploadedAudioUrl = ref('')
 
@@ -179,6 +201,14 @@ watch(() => [props.id, props.server, props.type, props.title, props.artist, prop
   musicArtist.value = props.artist || ''
   musicLyrics.value = props.lyrics || ''
 }, { immediate: true })
+
+// 封面单独双向同步：编辑页与抽屉任意一处上传/移除，另一处立即更新
+watch(() => props.cover, (value) => {
+  musicCover.value = value || ''
+}, { immediate: true })
+watch(musicCover, (value) => {
+  emit('update:cover', value)
+})
 
 const previewing = ref(false)
 const previewLoading = ref(false)
@@ -227,7 +257,8 @@ const confirm = () => {
     api: isLocal ? '' : api.value,
     title: musicTitle.value,
     artist: musicArtist.value,
-    lyrics: isLocal ? musicLyrics.value : ''
+    lyrics: isLocal ? musicLyrics.value : '',
+    cover: isLocal ? musicCover.value : ''
   })
   isOpen.value = false
 }
@@ -243,7 +274,8 @@ const reset = () => {
   musicTitle.value = ""
   musicArtist.value = ""
   musicLyrics.value = ""
-  emit('confirm', { id: "", server: "netease", type: "song", api: api.value, title: "", artist: "", lyrics: "" })
+  musicCover.value = ""
+  emit('confirm', { id: "", server: "netease", type: "song", api: api.value, title: "", artist: "", lyrics: "", cover: "" })
   isOpen.value = false
 }
 
@@ -322,6 +354,37 @@ const uploadAudio = async (event: Event) => {
     toast.error(`音频上传失败: ${error}`)
   } finally {
     uploadingAudio.value = false
+    target.value = ''
+  }
+}
+
+const openCoverFileDialog = () => {
+  coverInput.value?.click()
+}
+
+const uploadCover = async (event: Event) => {
+  const target = event.target as HTMLInputElement
+  const file = target.files?.[0]
+  if (!file) return
+  if (!file.type.startsWith('image/')) {
+    toast.error("只能上传图片文件")
+    target.value = ''
+    return
+  }
+
+  uploadingCover.value = true
+  try {
+    const result = await useUpload(target.files!)
+    if (result?.length) {
+      musicCover.value = result[0]
+      toast.success("封面上传成功")
+    } else {
+      toast.error("封面上传失败")
+    }
+  } catch (error) {
+    toast.error(`封面上传失败: ${error}`)
+  } finally {
+    uploadingCover.value = false
     target.value = ''
   }
 }

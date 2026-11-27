@@ -134,7 +134,8 @@ export type MusicDTO = {
     api?: string,
     title?: string,
     artist?: string,
-    lyrics?: string
+    lyrics?: string,
+    cover?: string
 }
 
 // 音乐模板独立页列表项（GET /api/memo/musicList）
@@ -144,6 +145,7 @@ export type MusicItemDTO = {
     title?: string,
     artist?: string,
     lyrics?: string,
+    cover?: string,
     username?: string,
     nickname?: string,
     createdAt?: string,

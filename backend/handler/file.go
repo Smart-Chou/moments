@@ -280,7 +280,8 @@ type memoFileExt struct {
 		Value string `json:"value"`
 	} `json:"video"`
 	Music struct {
-		Id string `json:"id"`
+		Id    string `json:"id"`
+		Cover string `json:"cover"`
 	} `json:"music"`
 }
 
@@ -467,6 +468,14 @@ func (f FileHandler) buildFileRefs() (map[string]bool, map[string]fileRefInfo, m
 		if ext.Music.Id != "" {
 			usedFilesMap[ext.Music.Id] = true
 			fileRefMap[ext.Music.Id] = info
+		}
+		if ext.Music.Cover != "" {
+			usedFilesMap[ext.Music.Cover] = true
+			fileRefMap[ext.Music.Cover] = info
+			// 图片上传会生成缩略图，一并标记避免被清理
+			coverExt := filepath.Ext(ext.Music.Cover)
+			coverWithoutExt := strings.TrimSuffix(ext.Music.Cover, coverExt)
+			usedFilesMap[fmt.Sprintf("%s_thumb%s", coverWithoutExt, coverExt)] = true
 		}
 	}
 

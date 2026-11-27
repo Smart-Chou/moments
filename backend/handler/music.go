@@ -26,6 +26,7 @@ type MusicItemVO struct {
 	Title     string     `json:"title,omitempty"`     //歌名
 	Artist    string     `json:"artist,omitempty"`    //歌手
 	Lyrics    string     `json:"lyrics,omitempty"`    //LRC格式歌词
+	Cover     string     `json:"cover,omitempty"`     //封面地址
 	Username  string     `json:"username,omitempty"`  //分享者用户名
 	Nickname  string     `json:"nickname,omitempty"`  //分享者昵称
 	CreatedAt *time.Time `json:"createdAt,omitempty"` //分享时间
@@ -80,6 +81,7 @@ func (h MusicHandler) GetMusicList(c echo.Context) error {
 			Title:     ext.Music.Title,
 			Artist:    ext.Music.Artist,
 			Lyrics:    ext.Music.Lyrics,
+			Cover:     ext.Music.Cover,
 			Username:  usernames[m.UserId],
 			Nickname:  nicknames[m.UserId],
 			CreatedAt: m.CreatedAt,

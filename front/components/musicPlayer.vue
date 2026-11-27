@@ -162,14 +162,13 @@ import { useDraggable, useLocalStorage, useWindowSize } from '@vueuse/core'
 import { usePlayer } from '~/composables/usePlayer'
 
 const {
-  songs, loaded, isPlaying, duration, seekValue, displayTitle, currentIndex, playMode,
+  songs, loaded, isPlaying, duration, seekValue, displayTitle, currentIndex, playMode, collapsed,
   togglePlay, playPrev, playNext, playSong, togglePlayMode, songTitle, songArtist, formatTime, loadSongs
 } = usePlayer()
 
 // 音乐模板页激活时隐藏（页面内已有完整播放器）；后台可整体关闭
 const musicPageActive = useState<boolean>('musicPageActive', () => false)
 const sysConfig = useState<SysConfigVO>('sysConfig')
-const collapsed = ref(true)
 
 const visible = computed(() =>
   sysConfig.value?.enableMusicPlayer !== false &&

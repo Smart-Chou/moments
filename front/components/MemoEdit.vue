@@ -59,9 +59,19 @@
         <music-preview v-if="state.music && state.music.id && state.music.type && state.music.server"
                        v-bind="state.music"/>
         <div v-if="state.music.server === 'local' && state.music.id" class="flex items-center gap-2">
+          <button
+            type="button"
+            class="w-9 h-9 rounded-lg overflow-hidden bg-gray-100 dark:bg-white/10 flex items-center justify-center flex-shrink-0 ring-1 ring-black/[0.06] dark:ring-white/10"
+            title="上传/更换歌曲封面"
+            @click="openMusicCoverDialog"
+          >
+            <img v-if="state.music.cover" :src="state.music.cover" class="w-full h-full object-cover" alt="歌曲封面" />
+            <UIcon v-else name="i-carbon-image" class="w-4 h-4 text-gray-400" />
+          </button>
           <UInput v-model="state.music.title" placeholder="歌曲名称（选填）" size="sm" class="flex-1"/>
           <UInput v-model="state.music.artist" placeholder="歌手名称（选填）" size="sm" class="flex-1"/>
           <UButton color="gray" variant="ghost" size="sm" icon="i-carbon-close" title="移除音频" @click="clearLocalAudio"/>
+          <input ref="musicCoverInput" type="file" accept="image/*" class="hidden" @change="uploadMusicCover" />
         </div>
         <div v-if="state.video.value" class="relative group/video">
           <video-preview-iframe v-if="state.video.type === 'bilibili' && state.video.value" :url="state.video.value"/>
@@ -206,6 +216,7 @@
       v-model:title="state.music.title"
       v-model:artist="state.music.artist"
       v-model:lyrics="state.music.lyrics"
+      v-model:cover="state.music.cover"
       v-model:open="isMusicSlideoverOpen"
       @confirm="handleMusicConfirm"
     />
@@ -412,7 +423,8 @@ const defaultState = {
     type: 'song' as MetingMusicType,
     title: '',
     artist: '',
-    lyrics: ''
+    lyrics: '',
+    cover: ''
   },
   video: {
     type: 'bilibili' as VideoType,
@@ -531,7 +543,8 @@ const handleMusicConfirm = (music: MusicDTO) => {
       api: music.api || 'https://api.i-meto.com/meting/api?server=:server&type=:type&id=:id&r=:r',
       title: music.title || '',
       artist: music.artist || '',
-      lyrics: music.lyrics || ''
+      lyrics: music.lyrics || '',
+      cover: music.cover || ''
     }
     toast.success("已添加音乐")
   } else {
@@ -633,7 +646,8 @@ const uploadFileList = async (fileArray: File[]) => {
           type: 'song',
           title: '',
           artist: '',
-          lyrics: state.music.lyrics || ''
+          lyrics: state.music.lyrics || '',
+          cover: ''
         }
       }
     }
@@ -682,8 +696,42 @@ const clearLocalAudio = () => {
       type: 'song',
       title: '',
       artist: '',
-      lyrics: ''
+      lyrics: '',
+      cover: ''
     }
+  }
+}
+
+const musicCoverInput = ref<HTMLInputElement>()
+
+const openMusicCoverDialog = () => {
+  musicCoverInput.value?.click()
+}
+
+const uploadMusicCover = async (event: Event) => {
+  const target = event.target as HTMLInputElement
+  const file = target.files?.[0]
+  if (!file) return
+  if (!file.type.startsWith('image/')) {
+    toast.error("只能上传图片文件")
+    target.value = ''
+    return
+  }
+
+  isUploading.value = true
+  try {
+    const result = await useUpload(filesToFileList([file]))
+    if (result?.length) {
+      state.music.cover = result[0]
+      toast.success("封面上传成功")
+    } else {
+      toast.error("封面上传失败")
+    }
+  } catch (error) {
+    toast.error(`封面上传失败: ${error}`)
+  } finally {
+    isUploading.value = false
+    target.value = ''
   }
 }
 

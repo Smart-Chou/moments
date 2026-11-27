@@ -19,6 +19,8 @@ export const usePlayer = createGlobalState(() => {
   const seekValue = ref(0)
   const isDragging = ref(false)
   const playMode = ref<'order' | 'random'>('order')
+  // 迷你播放器收起态提升到全局：动态卡片播放时可主动展开
+  const collapsed = ref(true)
 
   let audio: HTMLAudioElement | null = null
 
@@ -182,6 +184,7 @@ export const usePlayer = createGlobalState(() => {
     seekValue,
     isDragging,
     playMode,
+    collapsed,
     currentSong,
     displayTitle,
     displayArtist,
