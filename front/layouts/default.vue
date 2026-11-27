@@ -225,7 +225,7 @@
                 <template v-else-if="isHome">
                   <MenuItem
                     label="所有动态"
-                    icon="i-mingcute-moment-line"
+                    icon="i-carbon-aperture"
                     :active="true"
                     @click="goHome"
                   />
@@ -348,10 +348,10 @@
             </div>
           </aside>
 
-          <!-- 右栏：管理态保持标准 596px 宽，管理页面自行适配；移动端底部导航可见时预留其高度 + iOS 安全区 -->
+          <!-- 右栏：管理态保持标准 596px 宽，管理页面自行适配；移动端底部悬浮胶囊可见时预留其高度 + iOS 安全区 -->
           <main
             class="flex-1 min-w-0 flex flex-col bg-white dark:bg-[#111111] relative"
-            :class="mobileNavVisible ? 'pb-[calc(3.5rem+env(safe-area-inset-bottom))] md:pb-0' : ''"
+            :class="mobileNavVisible ? 'pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-0' : ''"
           >
             <slot />
             <Footer />
@@ -437,6 +437,7 @@
 import type { MemoVO, SysConfigVO, UserVO } from '~/types';
 import { useGlobalState } from '~/store';
 import { onClickOutside, useWindowScroll, useStorage } from '@vueuse/core';
+import type { MaybeElementRef } from '@vueuse/core';
 import { memoReloadEvent } from '~/event';
 
 const loginReg = useState<boolean>('loginReg', () => false);
@@ -609,7 +610,7 @@ const isActive = (path: string) => {
 
 const mainNav = computed(() => {
   return [
-    { icon: isActive('/') ? 'i-mingcute-moment-fill' : 'i-mingcute-moment-line', label: '动态', active: isActive('/'), onClick: goHome },
+    { icon: 'i-carbon-aperture', label: '动态', active: isActive('/'), onClick: goHome },
     { icon: 'i-heroicons-magnifying-glass', label: '搜索', active: false, onClick: openSearchDrawer },
     { icon: isActive('/pages') ? 'i-weui-discover-filled' : 'i-weui-discover-outlined', label: '发现', active: isActive('/pages'), onClick: () => navigateTo('/pages') },
     { icon: isActive('/user/settings') ? 'i-weui-me-filled' : 'i-weui-me-outlined', label: '我的', active: isActive('/user/settings'), onClick: goMe },
@@ -731,7 +732,7 @@ const goNewMemo = () => {
 };
 
 // 点击面板外关闭（点击头像本身由 toggle 处理，避免重复触发）
-onClickOutside(profilePanelRef, (event) => {
+onClickOutside(profilePanelRef as MaybeElementRef, (event) => {
   const target = event.target as Node | null;
   if (target && profileCardRef.value?.contains(target)) return;
   showProfileCard.value = false;
