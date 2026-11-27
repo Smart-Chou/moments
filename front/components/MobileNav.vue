@@ -41,16 +41,6 @@
     <button
       type="button"
       class="flex flex-col items-center gap-1 min-w-[44px] active:scale-95 transition-transform"
-      :title="`切换到${themeLabel}模式`"
-      @click="toggleMode"
-    >
-      <UIcon :name="themeIcon" class="w-6 h-6 text-gray-500 dark:text-gray-400" />
-      <span class="text-[10px] leading-none text-gray-500 dark:text-gray-400">{{ themeLabel }}</span>
-    </button>
-
-    <button
-      type="button"
-      class="flex flex-col items-center gap-1 min-w-[44px] active:scale-95 transition-transform"
       @click="handleMeClick"
     >
       <UIcon
@@ -59,6 +49,18 @@
         :class="$route.path === '/user/settings' ? 'text-[#07C160]' : 'text-gray-500 dark:text-gray-400'"
       />
       <span class="text-[10px] leading-none" :class="$route.path === '/user/settings' ? 'text-[#07C160] font-medium' : 'text-gray-500 dark:text-gray-400'">我的</span>
+    </button>
+
+    <div class="w-px h-6 bg-black/10 dark:bg-white/10 mx-0.5"></div>
+
+    <button
+      type="button"
+      class="flex flex-col items-center gap-1 min-w-[44px] active:scale-95 transition-transform"
+      :title="`切换到${themeLabel}模式`"
+      @click="toggleMode"
+    >
+      <UIcon :name="themeIcon" class="w-6 h-6 text-gray-500 dark:text-gray-400" />
+      <span class="text-[10px] leading-none text-gray-500 dark:text-gray-400">{{ themeLabel }}</span>
     </button>
   </div>
 </template>

@@ -105,13 +105,14 @@
         <h1>{{ props.user.nickname }}</h1>
       </div>
       <UIcon
+        v-show="y > 100"
         name="i-carbon-chevron-left"
         title="刷新"
-        class="mr-auto w-5 h-5 cursor-pointer hover:opacity-80 transition-opacity"
+        class="w-5 h-5 cursor-pointer hover:opacity-80 transition-opacity"
         :class="focusMode ? '' : 'md:hidden'"
         @click="refreshMoments"
       />
-      <div class="flex items-center gap-5 leading-none">
+      <div class="flex items-center gap-5 leading-none ml-auto">
         <MessageBox v-if="global.userinfo.token" :stuck="y > 100" />
         <UTooltip v-if="global.userinfo.token" text="发表">
           <UIcon
