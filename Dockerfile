@@ -1,17 +1,20 @@
 # syntax=docker/dockerfile:1
 FROM node:20-alpine AS front
+# 依赖源可通过 build-arg 切换：国内构建用腾讯镜像，GitHub Actions 用官方源
+ARG NPM_REGISTRY=https://mirrors.cloud.tencent.com/npm/
 WORKDIR /app
-RUN npm install -g pnpm@10.10.0 --registry=https://mirrors.cloud.tencent.com/npm/
+RUN npm install -g pnpm@10.10.0 --registry=${NPM_REGISTRY}
 COPY front/package.json front/pnpm-lock.yaml front/pnpm-workspace.yaml ./
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
-    pnpm install --registry=https://mirrors.cloud.tencent.com/npm/
+    pnpm install --registry=${NPM_REGISTRY}
 COPY front/. .
 RUN pnpm run generate
 
 FROM golang:1.26-alpine AS backend
 ARG VERSION
 ARG COMMIT_ID
-ENV GOPROXY="https://mirrors.cloud.tencent.com/go/" \
+ARG GO_PROXY=https://mirrors.cloud.tencent.com/go/
+ENV GOPROXY=${GO_PROXY} \
     CGO_ENABLED=0
 WORKDIR /app
 RUN apk add --no-cache tzdata git

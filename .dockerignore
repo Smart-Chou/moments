@@ -1,0 +1,34 @@
+# 注意：不要排除 .git —— Dockerfile 需要它生成 commits_raw.txt（后台"最近更新"用）
+.github
+.cnb
+.cnb.yml
+.devcontainer
+.gitignore
+
+# 前端依赖与产物由 Dockerfile 内部生成
+front/node_modules
+front/.nuxt
+front/.output
+front/.pnpm-store
+front/dist
+
+# 后端构建产物（backend/public 由 front stage 复制进来）
+backend/public
+backend/dist
+backend/docs/docs.go
+backend/docs/swagger.json
+backend/docs/swagger.yaml
+backend/handler/commits_raw.txt
+
+# 本地数据与杂项
+*.sqlite
+*.db
+upload
+data
+logs
+*.log
+.DS_Store
+.idea
+.fleet
+README.md
+LICENSE.txt
